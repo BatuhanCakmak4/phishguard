@@ -166,7 +166,9 @@ Elimizde phishing ve meşru olduğu bilinen binlerce e-posta var. Yeni bir e-pos
 
 Bayes kuralı bu soruyu hesaplanabilir hâle getirir:
 
-$$P(\text{phishing} \mid \text{metin}) = \frac{P(\text{metin} \mid \text{phishing}) \cdot P(\text{phishing})}{P(\text{metin})}$$
+```math
+P(\text{phishing} \mid \text{metin}) = \frac{P(\text{metin} \mid \text{phishing}) \cdot P(\text{phishing})}{P(\text{metin})}
+```
 
 İki sınıfı karşılaştırırken $P(\text{metin})$ iki tarafta da aynıdır, o yüzden hesaba katılmaz.
 
@@ -174,7 +176,9 @@ $$P(\text{phishing} \mid \text{metin}) = \frac{P(\text{metin} \mid \text{phishin
 
 Bir metnin tamamının olasılığını doğrudan ölçemeyiz, çünkü aynı metin eğitimde büyük ihtimalle hiç geçmemiştir. Naive Bayes bunu basitleştirir ve **her ifadenin diğerlerinden bağımsız olduğunu varsayar**:
 
-$$P(\text{metin} \mid c) \approx \prod_{t} P(t \mid c)$$
+```math
+P(\text{metin} \mid c) \approx \prod_{t} P(t \mid c)
+```
 
 Bu varsayım doğru değildir. "verify" geçen metinde "account" görme ihtimali artar. Yöntem yine de işe yarar, çünkü karar için kesin olasılık değil, hangi sınıfın önde olduğu yeterlidir. Bedeli, modelin kendinden gereğinden fazla emin görünmesidir. Skorun olasılık olarak sunulmamasının bir nedeni budur.
 
@@ -207,7 +211,9 @@ Tek başına "your" pek bir şey anlatmaz, "verify your account" ise güçlü bi
 
 Her parçaya bir ağırlık verilir. **TF** parçanın bu e-postada ne kadar geçtiğini, **IDF** tüm e-postalar içinde ne kadar nadir olduğunu ölçer:
 
-$$x_t = (1 + \ln \text{tf}_t) \cdot \left(\ln\frac{1+n}{1+\text{df}_t} + 1\right)$$
+```math
+x_t = (1 + \ln \text{tf}_t) \cdot \left(\ln\frac{1+n}{1+\text{df}_t} + 1\right)
+```
 
 $n$ eğitimdeki e-posta sayısı, $\text{df}_t$ parçayı içeren e-posta sayısıdır. Sonra tüm ağırlıklar, vektörün uzunluğu 1 olacak şekilde ölçeklenir. Örneğimizde `your` için IDF 1,62, daha nadir olan `your account now` için 6,91'dir.
 
@@ -215,7 +221,9 @@ $n$ eğitimdeki e-posta sayısı, $\text{df}_t$ parçayı içeren e-posta sayıs
 
 Eğitimde her sınıf için, her parçanın toplam ağırlığı bulunur ve sınıfın toplamına bölünür:
 
-$$\hat P(t \mid c) = \frac{N_{t,c} + 1}{N_c + |V|}$$
+```math
+\hat P(t \mid c) = \frac{N_{t,c} + 1}{N_c + |V|}
+```
 
 - $N_{t,c}$: parçanın o sınıftaki toplam TF-IDF ağırlığı
 - $N_c$: sınıftaki tüm parçaların toplam ağırlığı
@@ -223,9 +231,13 @@ $$\hat P(t \mid c) = \frac{N_{t,c} + 1}{N_c + |V|}$$
 
 Paydaki **+1**, Laplace smoothing'dir. Neden gerektiğini örnek gösteriyor: `verify your` eğitimdeki meşru e-postalarda **hiç geçmemiş**. +1 olmasaydı $P(\text{verify your} \mid \text{meşru}) = 0$ olurdu ve bu tek sıfır, çarpımın tamamını sıfırlardı. Gerçek sayılarla:
 
-$$\hat P(\text{verify your} \mid \text{phishing}) = \frac{27{,}02 + 1}{57\,402 + 100\,000} \approx 0{,}000178$$
+```math
+\hat P(\text{verify your} \mid \text{phishing}) = \frac{27{,}02 + 1}{57\,402 + 100\,000} \approx 0{,}000178
+```
 
-$$\hat P(\text{verify your} \mid \text{meşru}) = \frac{0 + 1}{133\,081 + 100\,000} \approx 0{,}0000043$$
+```math
+\hat P(\text{verify your} \mid \text{meşru}) = \frac{0 + 1}{133\,081 + 100\,000} \approx 0{,}0000043
+```
 
 Bu ifade phishing sınıfında yaklaşık 41 kat daha olası.
 
@@ -233,7 +245,9 @@ Bu ifade phishing sınıfında yaklaşık 41 kat daha olası.
 
 Binlerce küçük sayıyı çarpmak bilgisayarda sıfıra yuvarlanır. Logaritma çarpmayı toplamaya çevirir:
 
-$$L = \sum_t x_t \cdot \ln\frac{\hat P(t \mid \text{phishing})}{\hat P(t \mid \text{meşru})}$$
+```math
+L = \sum_t x_t \cdot \ln\frac{\hat P(t \mid \text{phishing})}{\hat P(t \mid \text{meşru})}
+```
 
 $L$ pozitifse metin phishing'e, negatifse meşruya yakındır. Sınıfların başlangıç olasılıkları eşit alınır, çünkü veri setindeki phishing oranı gerçek bir posta kutusundaki oranı yansıtmaz.
 
@@ -254,7 +268,9 @@ $L$ pozitifse metin phishing'e, negatifse meşruya yakındır. Sınıfların ba�
 
 $L$, doğrulama setinde öğrenilen iki sayıyla 0–100 aralığına taşınır:
 
-$$s = \frac{100}{1 + e^{-(0{,}781 \cdot L + 1{,}372)}} \approx 99{,}9$$
+```math
+s = \frac{100}{1 + e^{-(0{,}781 \cdot L + 1{,}372)}} \approx 99{,}9
+```
 
 ### 7. adım: Kararı açıklamak
 
@@ -303,7 +319,9 @@ Yalnızca en üstteki `Authentication-Results` başlığına güvenilir. Alttaki
 
 ## Hibrit risk skoru
 
-$$\text{skor} = 100 \cdot \left(1 - \prod_{m}\left(1 - w_m \cdot \frac{s_m}{100}\right)\right)$$
+```math
+\text{skor} = 100 \cdot \left(1 - \prod_{m}\left(1 - w_m \cdot \frac{s_m}{100}\right)\right)
+```
 
 $s_m$ modülün skoru, $w_m$ modülün tek başına verebileceği en yüksek risktir.
 
