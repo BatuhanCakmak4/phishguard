@@ -1,0 +1,570 @@
+{
+  "trained_at": "2026-12-21T23:40:29+00:00",
+  "sklearn_version": "1.10.0",
+  "model": {
+    "algorithm": "MultinomialNB",
+    "laplace_alpha": 1.0,
+    "ngram_range": [
+      1,
+      3
+    ],
+    "vocabulary": 100000,
+    "min_df": 5,
+    "max_features": 100000,
+    "search": [
+      {
+        "min_df": 2,
+        "max_features": 20000,
+        "average_precision": 0.97907
+      },
+      {
+        "min_df": 2,
+        "max_features": 50000,
+        "average_precision": 0.98118
+      },
+      {
+        "min_df": 2,
+        "max_features": 100000,
+        "average_precision": 0.98236
+      },
+      {
+        "min_df": 5,
+        "max_features": 20000,
+        "average_precision": 0.97893
+      },
+      {
+        "min_df": 5,
+        "max_features": 50000,
+        "average_precision": 0.98114
+      },
+      {
+        "min_df": 5,
+        "max_features": 100000,
+        "average_precision": 0.98239
+      }
+    ]
+  },
+  "scoring": {
+    "weights": {
+      "content": 0.6,
+      "url": 0.8,
+      "header": 0.1
+    },
+    "suspicious_threshold": 29.0,
+    "phishing_threshold": 53.0,
+    "top_grid": [
+      {
+        "content": 0.6,
+        "url": 0.8,
+        "header": 1.0,
+        "phishing_threshold": 53.0,
+        "suspicious_threshold": 31.5,
+        "recall": 0.9172
+      },
+      {
+        "content": 0.6,
+        "url": 0.9,
+        "header": 1.0,
+        "phishing_threshold": 54.0,
+        "suspicious_threshold": 32.5,
+        "recall": 0.9159
+      },
+      {
+        "content": 0.6,
+        "url": 0.8,
+        "header": 0.8,
+        "phishing_threshold": 53.0,
+        "suspicious_threshold": 29.5,
+        "recall": 0.9152
+      },
+      {
+        "content": 0.6,
+        "url": 0.8,
+        "header": 0.9,
+        "phishing_threshold": 53.0,
+        "suspicious_threshold": 30.0,
+        "recall": 0.9152
+      },
+      {
+        "content": 0.6,
+        "url": 0.9,
+        "header": 0.9,
+        "phishing_threshold": 54.0,
+        "suspicious_threshold": 31.5,
+        "recall": 0.9145
+      },
+      {
+        "content": 0.6,
+        "url": 1.0,
+        "header": 1.0,
+        "phishing_threshold": 55.5,
+        "suspicious_threshold": 33.0,
+        "recall": 0.9145
+      },
+      {
+        "content": 0.6,
+        "url": 0.8,
+        "header": 0.7,
+        "phishing_threshold": 53.0,
+        "suspicious_threshold": 29.5,
+        "recall": 0.9138
+      },
+      {
+        "content": 0.6,
+        "url": 0.9,
+        "header": 0.8,
+        "phishing_threshold": 54.0,
+        "suspicious_threshold": 31.5,
+        "recall": 0.9138
+      },
+      {
+        "content": 0.6,
+        "url": 0.8,
+        "header": 0.6,
+        "phishing_threshold": 53.0,
+        "suspicious_threshold": 29.5,
+        "recall": 0.9131
+      },
+      {
+        "content": 0.7,
+        "url": 1.0,
+        "header": 0.9,
+        "phishing_threshold": 62.0,
+        "suspicious_threshold": 35.5,
+        "recall": 0.9131
+      }
+    ]
+  },
+  "dataset": {
+    "read": {
+      "phishing_pot": {
+        "read": 12864,
+        "short": 246,
+        "language": 6522
+      },
+      "nazario": {
+        "read": 7143,
+        "short": 258,
+        "language": 580
+      },
+      "nazario_2024_2025": {
+        "read": 883,
+        "short": 3,
+        "language": 158
+      },
+      "spamassassin_ham": {
+        "read": 4150,
+        "short": 0,
+        "language": 534
+      },
+      "enron_ham": {
+        "read": 15791,
+        "short": 87,
+        "language": 3167
+      },
+      "ceas08_ham": {
+        "read": 17312,
+        "short": 6,
+        "language": 2492
+      },
+      "trec07_ham": {
+        "read": 24358,
+        "short": 0,
+        "language": 5954
+      }
+    },
+    "used": {
+      "external": {
+        "trec07_ham": 12576,
+        "nazario_2024_2025": 475
+      },
+      "test": {
+        "ceas08_ham": 600,
+        "enron_ham": 600,
+        "spamassassin_ham": 472,
+        "phishing_pot": 366,
+        "nazario": 354
+      },
+      "train": {
+        "ceas08_ham": 3544,
+        "enron_ham": 3224,
+        "spamassassin_ham": 2468,
+        "phishing_pot": 2384,
+        "nazario": 2375
+      },
+      "validation": {
+        "ceas08_ham": 600,
+        "enron_ham": 600,
+        "spamassassin_ham": 471,
+        "phishing_pot": 366,
+        "nazario": 353
+      }
+    }
+  },
+  "top_terms": {
+    "phishing": [
+      "your account",
+      "verify your",
+      "claim your",
+      "paypal",
+      "spins",
+      "free spins",
+      "wallet",
+      "[sayı] free spins",
+      "confirm your",
+      "email list by",
+      "all email list",
+      "from all email",
+      "list by replying",
+      "usaa",
+      "your mailbox",
+      "online banking",
+      "dear customer",
+      "reward",
+      "ledger",
+      "account will",
+      "account has",
+      "your paypal",
+      "paypal account",
+      "casino",
+      "account",
+      "account will be",
+      "your wallet",
+      "emails list",
+      "our emails list",
+      "ebay",
+      "your account information",
+      "all email",
+      "unsubscribe from all",
+      "to your account",
+      "yourself from our",
+      "from our emails",
+      "these emails you",
+      "update your account",
+      "on your account",
+      "your account will"
+    ],
+    "legitimate": [
+      "python",
+      "wrote",
+      "list [e-posta]",
+      "mailing list [e-posta]",
+      "list [e-posta] [bağlantı]",
+      "[e-posta] [bağlantı]",
+      "mailing list",
+      "dev",
+      "python dev",
+      "linux",
+      "python [sayı]",
+      "original message from",
+      "re python",
+      "[bağlantı] date",
+      "url [bağlantı] date",
+      "[bağlantı] unsubscribe [bağlantı]",
+      "perl",
+      "[e-posta] [bağlantı] unsubscribe",
+      "cc subject",
+      "opensuse",
+      "[bağlantı] unsubscribe",
+      "ilug",
+      "pm to",
+      "[sayı] pm to",
+      "gas",
+      "cc",
+      "louise",
+      "rpm",
+      "forwarded by",
+      "subject re",
+      "original message",
+      "mailing",
+      "conference",
+      "razor",
+      "dev mailing list",
+      "dev mailing",
+      "irish linux",
+      "maintainer",
+      "linux users",
+      "url [bağlantı]"
+    ]
+  },
+  "evaluations": [
+    {
+      "name": "Test: hibrit, Phishing kategorisi",
+      "n": 2392,
+      "n_phishing": 720,
+      "n_legitimate": 1672,
+      "accuracy": 0.9666,
+      "precision": 0.9762,
+      "recall": 0.9111,
+      "f1": 0.9425,
+      "fpr": 0.0096,
+      "fnr": 0.0889,
+      "confusion": {
+        "tn": 1656,
+        "fp": 16,
+        "fn": 64,
+        "tp": 656
+      },
+      "by_source": {
+        "ceas08_ham": {
+          "n": 600,
+          "flagged": 0.02
+        },
+        "enron_ham": {
+          "n": 600,
+          "flagged": 0.0017
+        },
+        "nazario": {
+          "n": 354,
+          "flagged": 0.9322
+        },
+        "phishing_pot": {
+          "n": 366,
+          "flagged": 0.8907
+        },
+        "spamassassin_ham": {
+          "n": 472,
+          "flagged": 0.0064
+        }
+      }
+    },
+    {
+      "name": "Test: hibrit, Suspicious ve üzeri",
+      "n": 2392,
+      "n_phishing": 720,
+      "n_legitimate": 1672,
+      "accuracy": 0.9666,
+      "precision": 0.9178,
+      "recall": 0.9764,
+      "f1": 0.9462,
+      "fpr": 0.0377,
+      "fnr": 0.0236,
+      "confusion": {
+        "tn": 1609,
+        "fp": 63,
+        "fn": 17,
+        "tp": 703
+      },
+      "by_source": {
+        "ceas08_ham": {
+          "n": 600,
+          "flagged": 0.055
+        },
+        "enron_ham": {
+          "n": 600,
+          "flagged": 0.0267
+        },
+        "nazario": {
+          "n": 354,
+          "flagged": 0.9887
+        },
+        "phishing_pot": {
+          "n": 366,
+          "flagged": 0.9645
+        },
+        "spamassassin_ham": {
+          "n": 472,
+          "flagged": 0.0297
+        }
+      }
+    },
+    {
+      "name": "Test: başlıksız metin girişi, Phishing kategorisi",
+      "n": 2392,
+      "n_phishing": 720,
+      "n_legitimate": 1672,
+      "accuracy": 0.9653,
+      "precision": 0.9761,
+      "recall": 0.9069,
+      "f1": 0.9402,
+      "fpr": 0.0096,
+      "fnr": 0.0931,
+      "confusion": {
+        "tn": 1656,
+        "fp": 16,
+        "fn": 67,
+        "tp": 653
+      },
+      "by_source": {
+        "ceas08_ham": {
+          "n": 600,
+          "flagged": 0.02
+        },
+        "enron_ham": {
+          "n": 600,
+          "flagged": 0.0017
+        },
+        "nazario": {
+          "n": 354,
+          "flagged": 0.9322
+        },
+        "phishing_pot": {
+          "n": 366,
+          "flagged": 0.8825
+        },
+        "spamassassin_ham": {
+          "n": 472,
+          "flagged": 0.0064
+        }
+      }
+    },
+    {
+      "name": "Test: yalnızca Naive Bayes, 50 eşiği",
+      "n": 2392,
+      "n_phishing": 720,
+      "n_legitimate": 1672,
+      "accuracy": 0.9649,
+      "precision": 0.938,
+      "recall": 0.9458,
+      "f1": 0.9419,
+      "fpr": 0.0269,
+      "fnr": 0.0542,
+      "confusion": {
+        "tn": 1627,
+        "fp": 45,
+        "fn": 39,
+        "tp": 681
+      },
+      "by_source": {
+        "ceas08_ham": {
+          "n": 600,
+          "flagged": 0.0367
+        },
+        "enron_ham": {
+          "n": 600,
+          "flagged": 0.0267
+        },
+        "nazario": {
+          "n": 354,
+          "flagged": 0.9435
+        },
+        "phishing_pot": {
+          "n": 366,
+          "flagged": 0.9481
+        },
+        "spamassassin_ham": {
+          "n": 472,
+          "flagged": 0.0148
+        }
+      }
+    },
+    {
+      "name": "Harici kaynak: hibrit, Phishing kategorisi",
+      "n": 13051,
+      "n_phishing": 475,
+      "n_legitimate": 12576,
+      "accuracy": 0.9912,
+      "precision": 0.8475,
+      "recall": 0.9242,
+      "f1": 0.8842,
+      "fpr": 0.0063,
+      "fnr": 0.0758,
+      "confusion": {
+        "tn": 12497,
+        "fp": 79,
+        "fn": 36,
+        "tp": 439
+      },
+      "by_source": {
+        "nazario_2024_2025": {
+          "n": 475,
+          "flagged": 0.9242
+        },
+        "trec07_ham": {
+          "n": 12576,
+          "flagged": 0.0063
+        }
+      }
+    },
+    {
+      "name": "Harici kaynak: hibrit, Suspicious ve üzeri",
+      "n": 13051,
+      "n_phishing": 475,
+      "n_legitimate": 12576,
+      "accuracy": 0.943,
+      "precision": 0.3876,
+      "recall": 0.9768,
+      "f1": 0.555,
+      "fpr": 0.0583,
+      "fnr": 0.0232,
+      "confusion": {
+        "tn": 11843,
+        "fp": 733,
+        "fn": 11,
+        "tp": 464
+      },
+      "by_source": {
+        "nazario_2024_2025": {
+          "n": 475,
+          "flagged": 0.9768
+        },
+        "trec07_ham": {
+          "n": 12576,
+          "flagged": 0.0583
+        }
+      }
+    },
+    {
+      "name": "Harici kaynak: başlıksız metin girişi, Phishing kategorisi",
+      "n": 13051,
+      "n_phishing": 475,
+      "n_legitimate": 12576,
+      "accuracy": 0.9912,
+      "precision": 0.8475,
+      "recall": 0.9242,
+      "f1": 0.8842,
+      "fpr": 0.0063,
+      "fnr": 0.0758,
+      "confusion": {
+        "tn": 12497,
+        "fp": 79,
+        "fn": 36,
+        "tp": 439
+      },
+      "by_source": {
+        "nazario_2024_2025": {
+          "n": 475,
+          "flagged": 0.9242
+        },
+        "trec07_ham": {
+          "n": 12576,
+          "flagged": 0.0063
+        }
+      }
+    },
+    {
+      "name": "Harici kaynak: yalnızca Naive Bayes, 50 eşiği",
+      "n": 13051,
+      "n_phishing": 475,
+      "n_legitimate": 12576,
+      "accuracy": 0.9772,
+      "precision": 0.6188,
+      "recall": 0.9705,
+      "f1": 0.7557,
+      "fpr": 0.0226,
+      "fnr": 0.0295,
+      "confusion": {
+        "tn": 12292,
+        "fp": 284,
+        "fn": 14,
+        "tp": 461
+      },
+      "by_source": {
+        "nazario_2024_2025": {
+          "n": 475,
+          "flagged": 0.9705
+        },
+        "trec07_ham": {
+          "n": 12576,
+          "flagged": 0.0226
+        }
+      }
+    }
+  ],
+  "limitations": [
+    "Model yalnızca İngilizce metinle eğitildi. Diğer dillerde içerik modülü skora katılmaz.",
+    "Meşru e-postalar çoğunlukla 2000'li yıllardan, phishing örnekleri ise 2005–2026 arasından. Model kısmen dönem farkını da öğrenmiş olabilir; güncel meşru e-postalarda yanlış pozitif oranı bu tablodakinden yüksek çıkar. Elle yapılan denemede sıradan bir kargo bildirimi ve bir oturum açma bildirimi Phishing olarak işaretlendi.",
+    "Meşru veri setlerinde SPF/DKIM/DMARC sonucu neredeyse yok. Başlık modülünün yanlış pozitif oranı bu yüzden gerçek posta kutusunda ayrıca ölçülmelidir.",
+    "Risk skoru doğrulanmış bir olasılık değildir."
+  ]
+}

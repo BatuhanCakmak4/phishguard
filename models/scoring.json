@@ -1,0 +1,9 @@
+{
+  "weights": {
+    "content": 0.6,
+    "url": 0.8,
+    "header": 0.1
+  },
+  "suspicious_threshold": 29.0,
+  "phishing_threshold": 53.0
+}
