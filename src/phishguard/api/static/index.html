@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>PhishGuard</title>
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><img src="/static/icon.svg" alt="" width="26" height="26"><span>PhishGuard</span></div>
+    <nav class="tabs" role="tablist" aria-label="Bölümler">
+      <button role="tab" id="tab-analyze" aria-controls="view-analyze" aria-selected="true" data-view="analyze">Analiz</button>
+      <button role="tab" id="tab-history" aria-controls="view-history" aria-selected="false" data-view="history">Geçmiş</button>
+      <button role="tab" id="tab-model" aria-controls="view-model" aria-selected="false" data-view="model">Model</button>
+    </nav>
+    <span class="health" id="health"></span>
+  </header>
+
+  <main>
+    <section id="view-analyze" role="tabpanel" aria-labelledby="tab-analyze">
+      <div class="workspace">
+        <form class="panel composer" id="form">
+          <div class="segmented" role="group" aria-label="Giriş türü">
+            <button type="button" data-mode="manual" aria-pressed="true">Metin gir</button>
+            <button type="button" data-mode="eml" aria-pressed="false">EML yükle</button>
+          </div>
+          <div id="mode-manual" class="stack">
+            <label>Konu<input id="subject" maxlength="1000" autocomplete="off"></label>
+            <label>E-posta metni<textarea id="body" rows="11" maxlength="200000" spellcheck="false"></textarea></label>
+            <div class="pair">
+              <label>Gönderen <small>isteğe bağlı</small><input id="sender" maxlength="500" placeholder="Ad &lt;adres@alan.com&gt;" autocomplete="off"></label>
+              <label>Reply-To <small>isteğe bağlı</small><input id="reply" maxlength="500" autocomplete="off"></label>
+            </div>
+          </div>
+          <div id="mode-eml" hidden>
+            <label class="drop" id="drop">
+              <input type="file" id="file" accept=".eml,message/rfc822">
+              <strong id="file-name">EML dosyasını buraya bırakın</strong>
+              <span>veya seçmek için tıklayın, en fazla 5 MB</span>
+            </label>
+          </div>
+          <p class="error" id="error" role="alert" hidden></p>
+          <div class="actions">
+            <button type="submit" class="primary" id="submit">Analiz et</button>
+            <button type="button" class="ghost" id="sample">Örnek doldur</button>
+          </div>
+          <p class="note">Bağlantılar hiçbir zaman açılmaz. Analiz bu sunucuda yapılır ve geçmişe kaydedilir.</p>
+        </form>
+        <div id="summary" class="panel summary" aria-live="polite"></div>
+      </div>
+      <div id="details" hidden></div>
+    </section>
+
+    <section id="view-history" role="tabpanel" aria-labelledby="tab-history" hidden>
+      <div class="toolbar">
+        <h1>Önceki analizler</h1>
+        <input id="search" type="search" placeholder="Konu veya gönderen ara" aria-label="Konu veya gönderen ara">
+        <select id="filter" aria-label="Kategori">
+          <option value="">Tüm kategoriler</option>
+          <option value="Phishing">Phishing</option>
+          <option value="Suspicious">Suspicious</option>
+          <option value="Legitimate">Legitimate</option>
+          <option value="Unknown">Değerlendirilemedi</option>
+        </select>
+      </div>
+      <div id="history"></div>
+      <div class="pager" id="pager" hidden>
+        <button class="ghost" id="prev">Önceki</button><span id="page"></span><button class="ghost" id="next">Sonraki</button>
+      </div>
+    </section>
+
+    <section id="view-model" role="tabpanel" aria-labelledby="tab-model" hidden><div id="model"></div></section>
+  </main>
+  <script src="/static/app.js" type="module"></script>
+</body>
+</html>
