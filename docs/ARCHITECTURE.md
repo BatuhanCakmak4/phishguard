@@ -1,0 +1,81 @@
+# Mimari
+
+## Genel akış
+
+```mermaid
+flowchart LR
+    A[Metin girişi veya .eml] --> B[parsing.py<br>ParsedEmail]
+    B --> C[İçerik modülü<br>TF-IDF + Naive Bayes]
+    B --> D[URL modülü<br>çevrimdışı kurallar]
+    B --> E[Başlık modülü<br>SPF, DKIM, DMARC, adresler]
+    C --> F[Hibrit skor]
+    D --> F
+    E --> F
+    F --> G[Kategori + gerekçeler]
+    G --> H[(SQLite)]
+    G --> I[FastAPI + dashboard]
+```
+
+Üç modül birbirini çağırmaz. Her biri `ParsedEmail` içinden kendi girdisini alır ve aynı biçimde bir `ModuleResult` döndürür: `score` (0–100), `available`, `findings`, `details`. İçerik modeli URL'leri `[bağlantı]` yer tutucusuyla görür, bu yüzden bir alan adının şüpheli olduğunu yalnızca URL modülü söyler.
+
+## Klasör yapısı
+
+```
+src/phishguard/
+  parsing.py            EML ve elle girilen metni ParsedEmail'e çevirir
+  schemas.py            Modüllerin ortak veri yapıları
+  detector.py           Üç modülü çalıştırır, sonucu birleştirir ve açıklar
+  config.py, cli.py     Ayarlar ve komut satırı
+  content/              Ön işleme, model, dil kalıbı adları
+  url/                  Bağlantı çıkarma, analiz, marka listesi
+  header/               Gönderen ve kimlik doğrulama analizi
+  scoring/              Ağırlıklar, eşikler, kategori
+  data/                 İndirme, yükleme, yakın kopya gruplama, bölme
+  training/             Eğitim, ayar seçimi, metrikler
+  storage/              SQLite geçmişi
+  api/                  FastAPI uygulaması ve statik arayüz
+models/                 Eğitilmiş model, eşikler, metrikler
+tests/                  Otomatik testler
+docs/                   Bu belgeler
+```
+
+## Hibrit skor
+
+Her modülün 0–1 arası bir ağırlığı vardır. Ağırlık, o modülün tek başına verebileceği en yüksek risktir.
+
+```
+skor = 100 · (1 − (1 − w_içerik·s_içerik/100) · (1 − w_url·s_url/100) · (1 − w_başlık·s_başlık/100))
+```
+
+İlk sürümde ağırlıklı ortalama denendi. Başlığında sorun görünmeyen phishing e-postalarının skoru düşüyordu ve Phishing kategorisindeki recall test setinde %31'de kalıyordu. Bu formülde temiz başlık veya temiz bağlantı riski azaltmaz, çünkü "sorun bulunamadı" güvenli olduğunun kanıtı değildir. Eksik bilgi de skoru değiştirmez.
+
+Ağırlıklar ve iki eşik doğrulama setinde seçilir:
+
+- **Phishing eşiği:** yanlış pozitif oranını en fazla %1 tutan en düşük eşik.
+- **Suspicious eşiği:** yanlış pozitif oranını en fazla %5 tutan en düşük eşik.
+- **Ağırlıklar:** Phishing eşiğinde recall'u en iyi değere bir puandan yakın olan bileşimler arasından, URL ve başlık kurallarına en az dayanan.
+
+Metin okunamadıysa (örneğin desteklenmeyen dil) ve diğer modüller de risk bulmadıysa sonuç `Legitimate` değil `Unknown` olur.
+
+## Güvenlik kararları
+
+- Hiçbir bağlantı açılmaz, çözümlenmez veya genişletilmez. Bunu denetleyen bir test vardır.
+- E-posta içeriği arayüze yalnızca metin düğümü olarak eklenir. `Content-Security-Policy` satır içi betiği engeller.
+- Yalnızca en üstteki `Authentication-Results` başlığına bakılır, çünkü alttakileri gönderen yazmış olabilir.
+- Gizlenmiş HTML öğeleri analizden önce atılır.
+- Sunucu varsayılan olarak `127.0.0.1` üzerinde çalışır ve oturum açma içermez. İnternete açılacaksa önüne kimlik doğrulama konmalıdır.
+- `models/*.joblib` pickle biçimindedir. Yalnızca kendi eğittiğiniz veya güvendiğiniz modeli yükleyin.
+
+## Geliştirme planı
+
+| Aşama | İçerik | Durum |
+|---|---|---|
+| 1 | Ayrıştırma, ortak veri yapıları | Tamam |
+| 2 | İçerik modülü | Tamam |
+| 3 | URL modülü | Tamam |
+| 4 | Başlık modülü | Tamam |
+| 5 | Veri hazırlama, eğitim, değerlendirme | Tamam |
+| 6 | Hibrit skor ve açıklamalar | Tamam |
+| 7 | API, geçmiş, dashboard | Tamam |
+| 8 | Güncel meşru e-postalarla yanlış pozitif ölçümü | Sırada |
+| 9 | Türkçe etiketli veri ve Türkçe model | Sırada |
