@@ -37,6 +37,10 @@ _STOPWORDS = frozenset(
 )
 
 _TURKISH_LETTERS = re.compile("[ğış]")
+# Common endings, for text typed without Turkish letters: "hesabiniz", "bilgileri", "ediliyor".
+_TURKISH_ENDING = re.compile(
+    r"\w{2,}(?:[iu]n[iu]z(?:[ae]|[iu]|d[ae]n?|[iu]n)?|[iu]yor\w*|l[ae]r[iu](?:n[iu]|n)?|m[iu]st[iu]r|m[ae]kt[ae]\w*)$"
+)
 # Without words such as "de", "en" and "ile", which also occur in French, Spanish or Portuguese.
 _TURKISH_WORDS = frozenset(
     "ve bir bu icin daha gibi olarak olan sizin size sizi siz biz lutfen merhaba sayin ancak veya cok "
@@ -110,9 +114,15 @@ def tokenize_turkish(text: str) -> list[str]:
 
 
 def turkish_ratio(words: list[str]) -> float:
-    """Share of words that are common Turkish function words or contain ğ, ı or ş."""
-    hits = sum(bool(_TURKISH_LETTERS.search(w)) or fold_turkish(w) in _TURKISH_WORDS for w in words)
-    return hits / len(words) if words else 0.0
+    """Share of words that contain ğ, ı or ş, have a Turkish ending or are common function words."""
+
+    def is_turkish(word: str) -> bool:
+        folded = fold_turkish(word)
+        return bool(
+            _TURKISH_LETTERS.search(word) or folded in _TURKISH_WORDS or _TURKISH_ENDING.match(folded)
+        )
+
+    return sum(map(is_turkish, words)) / len(words) if words else 0.0
 
 
 def detect_language(words: list[str], minimum: float = MIN_LANGUAGE_RATIO) -> str | None:
