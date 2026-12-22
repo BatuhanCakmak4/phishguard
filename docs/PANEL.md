@@ -27,7 +27,7 @@ Gerekenler: Docker kurulu bir sunucu ve ona yönlenen bir alan adı, örneğin `
 3. Başlatın: `docker compose up -d --build`
 4. İlk kullanıcıyı ekleyin: `docker compose exec panel phishguard-panel add-user deniz`
 5. `https://phishguard.firma.com` adresini açıp oturum açın.
-6. **Ayarlar**'da bir anahtar oluşturun ve çıkan metni eklentinin şirket ayarlarına yapıştırın.
+6. **Ayarlar**'da bir anahtar oluşturun. Tek bilgisayarda denemek için **Panelin adresi** ve **Gönderme anahtarı**'nı eklentinin ayarlarındaki aynı adlı kutulara yapıştırın. Herkese dağıtmak için alttaki hazır metni kullanın.
 
 Alan adı internetten erişilebiliyorsa HTTPS sertifikası kendiliğinden alınır. Yalnızca şirket ağında geçerli bir adda kendi sertifikanızı kullanın, `Caddyfile` içinde nasıl yapılacağı yazar. Çalışanların bilgisayarları bu sertifikaya güvenmelidir, yoksa eklenti gönderemez.
 
