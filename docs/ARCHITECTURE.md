@@ -34,6 +34,7 @@ src/phishguard/
   training/             Eğitim, ayar seçimi, metrikler
   storage/              SQLite geçmişi
   api/                  FastAPI uygulaması ve statik arayüz
+extension/              Gmail için Chrome eklentisi (Manifest V3)
 models/                 Eğitilmiş model, eşikler, metrikler
 tests/                  Otomatik testler
 docs/                   Bu belgeler
@@ -64,6 +65,8 @@ Metin okunamadıysa (örneğin desteklenmeyen dil) ve diğer modüller de risk b
 - Yalnızca en üstteki `Authentication-Results` başlığına bakılır, çünkü alttakileri gönderen yazmış olabilir.
 - Gizlenmiş HTML öğeleri analizden önce atılır.
 - Sunucu varsayılan olarak `127.0.0.1` üzerinde çalışır ve oturum açma içermez. İnternete açılacaksa önüne kimlik doğrulama konmalıdır.
+- Sunucu yalnızca `127.0.0.1` ve `localhost` adlarına yanıt verir. Böylece bir web sitesi kendi alan adını bu bilgisayara yönlendirip geçmişteki e-postaları okuyamaz. Başka adlar `PHISHGUARD_ALLOWED_HOSTS` ile eklenir.
+- Gmail eklentisinin tek ağ izni `127.0.0.1` adresidir. E-postayı göndermeden önce karşıdaki programın PhishGuard olduğunu denetler, sonucu kapalı bir shadow root içinde metin düğümleriyle gösterir.
 - `models/*.joblib` pickle biçimindedir. Yalnızca kendi eğittiğiniz veya güvendiğiniz modeli yükleyin.
 
 ## Geliştirme planı
@@ -77,5 +80,6 @@ Metin okunamadıysa (örneğin desteklenmeyen dil) ve diğer modüller de risk b
 | 5 | Veri hazırlama, eğitim, değerlendirme | Tamam |
 | 6 | Hibrit skor ve açıklamalar | Tamam |
 | 7 | API, geçmiş, dashboard | Tamam |
-| 8 | Güncel meşru e-postalarla yanlış pozitif ölçümü | Sırada |
+| 8 | Gmail eklentisinin ilk sürümü | Tamam |
+| 9 | Güncel meşru e-postalarla yanlış pozitif ölçümü | Sırada |
 | 9 | Türkçe etiketli veri ve Türkçe model | Sırada |
