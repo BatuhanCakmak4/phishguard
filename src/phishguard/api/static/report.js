@@ -100,6 +100,8 @@ function unchecked({ source, modules: { content, header } }) {
   const known = ["spf", "dkim", "dmarc"].some((k) => header.details[k] && header.details[k] !== "unknown");
   if (!known && source === "gmail") {
     items.push("Gönderenin gerçekliği: SPF, DKIM, DMARC ve Reply-To bilgisi okunamadı. Gmail'de e-postanın üç nokta menüsünden “Orijinali göster”i açarak bakabilirsiniz.");
+  } else if (!known && source === "outlook") {
+    items.push("Gönderenin gerçekliği: Outlook, SPF, DKIM ve DMARC sonucunu sayfada göstermediği için bakılamadı.");
   } else if (!known) {
     items.push("Gönderenin gerçekliği: SPF, DKIM ve DMARC sonucu yok.");
   }
