@@ -26,6 +26,9 @@ _SENSITIVE = re.compile(
     r"banking|wallet|billing|payment|unlock|suspend|recover|webscr|giris|dogrula|hesap|odeme",
     re.I,
 )
+# Domains that belong to one company. Hosting platforms stay out: anyone can get an address there.
+_HOSTING = {"onmicrosoft.com", "sharepoint.com", "azure.com", "googleapis.com", "amazonaws.com"}
+_OWN_SITES = {domain for official in BRANDS.values() for domain in official} - _HOSTING
 _DOMAIN_IN_TEXT = re.compile(r"(?:https?://)?((?:[\w-]+\.)+[a-z]{2,24})(?:[/:?#]\S*)?", re.I)
 _REDIRECT = re.compile(
     r"[?&](?:url|u|redirect|redirect_uri|next|target|dest|goto|link)=https?(?::|%3a)", re.I
@@ -201,9 +204,9 @@ def analyze_link(link: Link) -> dict:
     if ip:
         add("ip_host", "high", "Alan adı yerine IP adresi kullanılıyor", 50, ip)
     if len(url) > 150:
-        add("very_long_url", "low", "Çok uzun URL", 10, f"{len(url)} karakter")
+        add("very_long_url", "low", "Çok uzun URL", 5, f"{len(url)} karakter")
     elif len(url) > 90:
-        add("long_url", "low", "Uzun URL", 5, f"{len(url)} karakter")
+        add("long_url", "low", "Uzun URL", 3, f"{len(url)} karakter")
     if scheme == "http" and "://" in url:
         add("no_https", "low", "Bağlantı HTTPS kullanmıyor", 8)
     elif scheme == "https":
@@ -243,10 +246,12 @@ def analyze_link(link: Link) -> dict:
         }[kind]
         add(f"brand_{kind}", "high", title, points, f"{host} → taklit edilen marka: {brand}")
 
-    if _SENSITIVE.search(host):
+    if domain in _OWN_SITES:
+        pass  # accounts.google.com is where the real sign-in page lives.
+    elif _SENSITIVE.search(host):
         add("sensitive_host", "medium", "Alan adında oturum/hesap/ödeme çağrışımlı kelime", 20, host)
     elif _SENSITIVE.search(path):
-        add("sensitive_path", "low", "URL yolunda oturum/hesap/ödeme çağrışımlı kelime", 8)
+        add("sensitive_path", "low", "URL yolunda oturum/hesap/ödeme çağrışımlı kelime", 5)
     if _REDIRECT.search(url):
         add("open_redirect", "medium", "URL başka bir adrese yönlendirme içeriyor", 20)
     if len(re.findall(r"%[0-9a-f]{2}", url, re.I)) >= 10 or re.search(r"[\u200b-\u200f\u202a-\u202e]", url):

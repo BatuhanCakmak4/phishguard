@@ -100,3 +100,8 @@ def test_analysis_never_uses_the_network(monkeypatch):
 def test_helpers():
     assert registered_domain("a.b.example.co.uk") == "example.co.uk"
     assert edit_distance("paypal", "payapl") == 1
+
+
+def test_real_sign_in_hosts_are_not_suspicious():
+    assert analyze_link(Link("https://accounts.google.com/"))["score"] == 0
+    assert analyze_link(Link("https://account-verify.onmicrosoft.com/"))["score"] > 0
