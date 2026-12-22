@@ -4,7 +4,7 @@ import pytest
 
 from phishguard.parsing import parse_manual
 from phishguard.scoring.hybrid import ScoringConfig
-from phishguard.training.tune import hybrid_scores, threshold_for_fpr, tune
+from phishguard.training.tune import guarded_threshold, hybrid_scores, tune
 
 
 def test_combine_is_bounded_and_missing_equals_no_evidence():
@@ -38,7 +38,8 @@ def test_categories():
 
 def test_threshold_respects_the_false_positive_limit():
     scores, labels = np.arange(100.0), np.zeros(100, int)
-    assert np.mean(scores >= threshold_for_fpr(scores, labels, 0.05)) <= 0.05
+    groups = np.array(["en/corpus"] * 100)
+    assert np.mean(scores > guarded_threshold(scores, labels, groups, {"corpus": 0.05})) <= 0.05
 
 
 def test_tune_orders_thresholds():
@@ -47,7 +48,7 @@ def test_tune_orders_thresholds():
     table = pd.DataFrame(
         {m: np.clip(rng.normal(20 + 50 * labels, 15), 0, 100) for m in ("content", "url", "header")}
     )
-    config, _ = tune(table, labels)
+    config, _ = tune(table, labels, np.array(["en/corpus"] * 400))
     assert config.suspicious_threshold <= config.phishing_threshold
 
 

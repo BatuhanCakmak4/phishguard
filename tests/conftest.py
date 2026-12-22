@@ -33,7 +33,7 @@ def model() -> ContentModel:
 
 @pytest.fixture(scope="session")
 def detector(model) -> Detector:
-    return Detector(model, ScoringConfig())
+    return Detector({"en": model}, ScoringConfig())
 
 
 @pytest.fixture
@@ -53,6 +53,7 @@ def corpus() -> pd.DataFrame:
                 {
                     "source": source,
                     "label": label,
+                    "language": "en",
                     "text": text,
                     "url_score": 40.0 * label,
                     "header_score": None,
