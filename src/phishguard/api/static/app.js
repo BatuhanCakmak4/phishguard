@@ -1,4 +1,6 @@
 // All e-mail content is untrusted. It is only ever inserted as text nodes, never as HTML.
+import { explain } from "/static/report.js";
+
 const $ = (id) => document.getElementById(id);
 const PAGE = 20;
 const CATEGORY = { Phishing: "Phishing", Suspicious: "Suspicious", Legitimate: "Legitimate", Unknown: "Değerlendirilemedi" };
@@ -10,6 +12,7 @@ const ICONS = {
 };
 const MODULES = { content: "İçerik", url: "Bağlantılar", header: "Başlıklar" };
 const SEVERITY = { high: "Yüksek", medium: "Orta", low: "Düşük", info: "Bilgi" };
+const STRENGTH = { high: "Güçlü işaret", medium: "Orta işaret", low: "Zayıf işaret", info: "Bilgi" };
 const ADVICE = {
   Phishing: "Bağlantılara tıklamayın, bilgi paylaşmayın.",
   Suspicious: "Göndereni başka bir kanaldan doğrulayın.",
@@ -119,7 +122,7 @@ function termList(terms, peak) {
     el("span", {}, t.label), bar(Math.abs(t.impact) / peak), el("b", {}, number(Math.abs(t.impact), 2)))));
 }
 
-function renderDetails(result) {
+function detailPanels(result) {
   const { content, url, header } = result.modules;
   const terms = content.details.terms;
   const peak = Math.max(0.0001, ...[...terms.phishing, ...terms.legitimate].map((t) => Math.abs(t.impact)));
@@ -152,10 +155,39 @@ function renderDetails(result) {
   const headers = el("div", { class: "panel" }, el("h2", {}, "E-posta başlıkları"),
     el("table", {}, el("tbody", {}, facts.map(([k, v]) => el("tr", {}, el("th", { scope: "row" }, k), el("td", { class: "wrap" }, !v || v === "unknown" ? el("span", { class: "muted" }, "Bilgi yok") : v))))),
     el("ul", { class: "reasons" }, header.findings.map((f) => el("li", {}, el("span", { class: `sev ${f.severity}` }, SEVERITY[f.severity]), el("span", {}, f.title, el("span", { class: "muted" }, f.detail))))));
-  $("details").replaceChildren(el("div", { class: "duo" }, mail, learned), el("div", { class: "duo" }, urls, headers));
+  return [el("div", { class: "duo" }, mail, learned), el("div", { class: "duo" }, urls, headers)];
+}
+function show(result) {
+  renderSummary(result);
+  $("details").replaceChildren(...detailPanels(result));
   $("details").hidden = false;
 }
-function show(result) { renderSummary(result); renderDetails(result); }
+
+function renderReport(result) {
+  const text = explain(result);
+  const risky = result.category === "Phishing" || result.category === "Suspicious";
+  const list = (items) => el("ul", { class: "plain" }, items.map((t) => el("li", {}, t)));
+  const signs = (items, strength) => el("ul", { class: "signs" }, items.map((r) => el("li", {},
+    el("div", { class: "sign-head" }, el("strong", {}, r.title), strength ? el("span", { class: `sev ${r.severity}` }, STRENGTH[r.severity]) : null),
+    r.why ? el("p", {}, r.why) : null,
+    r.detail ? el("p", { class: "muted wrap" }, `Bu e-postada: ${r.detail}`) : null)));
+  const panel = (title, ...children) => el("section", { class: "panel" }, el("h2", {}, title), ...children);
+  const technical = el("details", { class: "technical" }, el("summary", {}, "Teknik ayrıntılar: işaretlenen metin, kelime katkıları, bağlantılar"), el("div", { class: "technical-body" }, detailPanels(result)));
+  $("report").replaceChildren(...[
+    el("header", { class: "report-head" }, el("h1", { class: "wrap" }, result.email.subject || "(konu yok)"),
+      el("p", { class: "muted wrap" }, [result.email.from, when(result.created_at)].filter(Boolean).join(" · "))),
+    el("section", { class: "panel" },
+      el("div", { class: "verdict" }, gauge(result.category === "Unknown" ? { ...result, score: null } : result), el("div", { class: result.category }, el("p", { class: "headline" }, text.headline), el("p", {}, text.summary))),
+      el("div", { class: "caution" }, el("strong", {}, "Bu kesin bir sonuç değildir."),
+        " Skor yalnızca 0–100 arası bir risk düzeyi gösterir. Yüzde olarak okunmaz: 60 puan, “%60 ihtimalle phishing” demek değildir. Gerçek bir e-posta yüksek, sahte bir e-posta düşük puan alabilir.")),
+    text.scored.length ? panel(risky ? "Neden phishing olabilir?" : "Skoru etkileyen işaretler", signs(text.scored, true)) : null,
+    text.cues.length ? panel("Metinde dikkat çeken ifadeler", el("p", { class: "muted" }, "Bunlar skoru değiştirmez, e-postayı okurken nelere bakacağınızı gösterir."), signs(text.cues, false)) : null,
+    risky && text.reassuring.length ? panel("Neden phishing olmayabilir?", list(text.reassuring), el("p", { class: "muted" }, "Bunların hiçbiri tek başına güvenli olduğunu kanıtlamaz.")) : null,
+    panel("Ne yapmalısınız?", list(text.steps)),
+    panel("Neler incelenemedi?", list(text.unchecked)),
+    technical,
+  ].filter(Boolean));
+}
 
 function resetSummary() {
   $("summary").replaceChildren(el("div", { class: "empty" }, el("strong", {}, "Henüz analiz yok"), el("span", {}, "Metin girin veya EML yükleyin; skor ve gerekçeler burada görünür.")));
@@ -167,6 +199,8 @@ function setView(name) {
     tab.setAttribute("aria-selected", active);
     $(`view-${tab.dataset.view}`).hidden = !active;
   }
+  $("view-report").hidden = name !== "report";
+  if (name !== "report" && location.hash) history.pushState(null, "", location.pathname);
   if (name === "history") loadHistory();
   if (name === "model") loadModel();
 }
@@ -218,7 +252,7 @@ async function loadHistory() {
   $("prev").disabled = offset === 0;
   $("next").disabled = offset + PAGE >= data.total;
   if (!data.items.length) return $("history").replaceChildren(el("div", { class: "empty" }, el("strong", {}, "Kayıt bulunamadı"), el("span", {}, "Yaptığınız analizler burada listelenir.")));
-  const open = async (id) => { try { show(await api(`/api/history/${id}`)); setView("analyze"); scrollTo(0, 0); } catch (e) { alertRow(e); } };
+  const open = (id) => { location.hash = `report-${id}`; };
   const remove = async (id) => { try { await api(`/api/history/${id}`, { method: "DELETE" }); loadHistory(); } catch (e) { alertRow(e); } };
   const alertRow = (e) => $("history").prepend(el("p", { class: "error" }, e.message));
   $("history").replaceChildren(el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Sonuç"), el("th", { class: "num" }, "Skor"), el("th", {}, "Konu"), el("th", { class: "hide-sm" }, "Gönderen"), el("th", { class: "hide-sm" }, "Tarih"), el("th", {}))),
@@ -269,13 +303,17 @@ $("filter").addEventListener("change", () => { offset = 0; loadHistory(); });
 $("prev").addEventListener("click", () => { offset = Math.max(0, offset - PAGE); loadHistory(); });
 $("next").addEventListener("click", () => { offset += PAGE; loadHistory(); });
 resetSummary();
-// The Gmail extension links here as /#analysis-12.
+// The history and the Gmail extension link to one message as /#report-12.
 async function openLinked() {
-  const id = /^#analysis-(\d+)$/.exec(location.hash)?.[1];
+  const id = /^#report-(\d+)$/.exec(location.hash)?.[1];
   if (!id) return;
-  setView("analyze");
-  try { show(await api(`/api/history/${id}`)); } catch (error) { fail(error.message); }
+  setView("report");
+  $("report").replaceChildren(el("p", { class: "muted" }, "Yükleniyor…"));
+  try { renderReport(await api(`/api/history/${id}`)); } catch (error) {
+    $("report").replaceChildren(el("div", { class: "panel empty" }, el("strong", {}, error.message), el("span", {}, "Kayıt silinmiş olabilir.")));
+  }
+  scrollTo(0, 0);
 }
-addEventListener("hashchange", openLinked);
+addEventListener("hashchange", () => (location.hash ? openLinked() : setView("history")));
 openLinked();
 api("/api/health").then((h) => { $("health").textContent = h.model_loaded ? "Model hazır" : "Model eğitilmedi"; $("health").classList.toggle("off", !h.model_loaded); }).catch(() => {});
