@@ -3,17 +3,20 @@ import { analyzeAttachments } from "./attachment.js";
 import { VERIFIED_TEXT_FACTOR, checkCompany, checkTrusted, judgeCompanyLink } from "./company.js";
 import { analyzeHeaders, first } from "./header.js";
 import { analyzeContent } from "./model.js";
+import { analyzePayment } from "./payment.js";
 import { rules } from "./rules.js";
 import { judgeListedSite } from "./sites.js";
 import { combinePoints, round, strip } from "./text.js";
 import { analyzeUrls, mergeLinks } from "./url.js";
 
 const { weights, suspicious_threshold: suspicious, phishing_threshold: phishing } = rules.scoring;
+const SPAM = 25; // Chosen by hand: enough for "Suspicious" on its own, not for "Phishing".
 const ORDER = { high: 0, medium: 1, low: 2, info: 3 };
 
 // models: {en, tr}; message: {subject, body (visible text), anchors: [{url, text}], headers: {name: [values]},
-// attachments: [file names]}; sites: the list of known phishing sites, see sites.js
-export function analyze(models, message, { companyDomains = [], trustedSenders = [] } = {}, sites = null) {
+// attachments: [file names], spam: the mail service put it in the spam folder, clipped: the page shows only the
+// first part}; sites: the list of known phishing sites, see sites.js; newSender: the address was not seen before
+export function analyze(models, message, { companyDomains = [], trustedSenders = [] } = {}, sites = null, newSender = false) {
   const body = message.body.slice(0, rules.limits.maxTextChars);
   const email = { subject: strip(message.subject), body, headers: message.headers };
   const company = checkCompany(email, companyDomains);
@@ -37,6 +40,17 @@ export function analyze(models, message, { companyDomains = [], trustedSenders =
     // Colleagues do send each other macros and web pages. A program or a disguised file stays a warning.
     used.attachment = verified && !attachment.findings.some((f) => f.severity === "high") ? VERIFIED_TEXT_FACTOR : 1;
   }
+  const payment = analyzePayment(email, modules[1].details.urls.map((u) => u.host), newSender);
+  if (payment) {
+    modules.push(payment);
+    // A new account number is asked for from stolen mailboxes too, so that warning stays.
+    used.payment = verified && !payment.details.changed ? VERIFIED_TEXT_FACTOR : 1;
+  }
+  if (message.spam) {
+    const finding = { code: "gmail_spam", severity: "medium", title: "Gmail bu e-postayı spam klasörüne koymuş", detail: "", points: SPAM };
+    modules.push({ name: "spam", available: true, score: SPAM, findings: [finding], details: {} });
+    used.spam = verified ? VERIFIED_TEXT_FACTOR : 1;
+  }
   if (company?.findings.length) {
     modules.push({ name: "company", available: true, score: combinePoints(company.findings.map((f) => f.points)), findings: company.findings, details: {} });
     used.company = 1;
@@ -59,6 +73,7 @@ export function analyze(models, message, { companyDomains = [], trustedSenders =
     thresholds: { suspicious, phishing },
     company: company && { status: company.status, domain: company.domain },
     trusted,
+    clipped: Boolean(message.clipped),
     reasons,
     modules: Object.fromEntries(modules.map((m) => [m.name, { ...m, weight: used[m.name], share: round(100 * (shares[m.name] ?? 0), 1) }])),
     email: { subject: email.subject, body: email.body, from: first(email.headers, "from") ?? "" },
