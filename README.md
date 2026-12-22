@@ -454,7 +454,7 @@ Tasarım kararları ve geliştirme planı: [docs/ARCHITECTURE.md](docs/ARCHITECT
 
 ```bash
 .venv/bin/python -m pip install pytest httpx ruff
-.venv/bin/python -m pytest          # 85 test, 3 tanesi Playwright ister
+.venv/bin/python -m pytest          # 86 test, 3 tanesi Playwright ister
 .venv/bin/ruff check .
 ```
 

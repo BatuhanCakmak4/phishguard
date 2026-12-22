@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark">
   <title>PhishGuard</title>
   <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/style.css?v=2">
 </head>
 <body>
   <header class="topbar">
@@ -76,6 +76,7 @@
 
     <section id="view-model" role="tabpanel" aria-labelledby="tab-model" hidden><div id="model"></div></section>
   </main>
-  <script src="/static/app.js" type="module"></script>
+  <!-- Version 1.0 was sent without Cache-Control; "?v=2" gets past copies browsers still hold. -->
+  <script src="/static/app.js?v=2" type="module"></script>
 </body>
 </html>

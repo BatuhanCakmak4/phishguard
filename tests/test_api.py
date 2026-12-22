@@ -67,6 +67,12 @@ def test_dashboard_and_security_headers(client):
     assert "default-src 'self'" in page.headers["content-security-policy"]
 
 
+def test_browsers_do_not_reuse_old_pages_or_store_mail(client):
+    for path in ("/", "/static/app.js", "/static/report.js", "/static/style.css"):
+        assert client.get(path).headers["cache-control"] == "no-cache"
+    assert client.get("/api/history").headers["cache-control"] == "no-store"
+
+
 def test_missing_model_is_reported(tmp_path):
     with TestClient(create_app(None, tmp_path / "db.sqlite", tmp_path), LOCAL) as client:
         assert client.get("/api/health").json()["model_loaded"] is False

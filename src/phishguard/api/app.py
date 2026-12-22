@@ -68,6 +68,10 @@ def create_app(
             response.headers["Content-Security-Policy"] = _CSP
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
+        # Pages are revalidated on every visit, or browsers keep showing the old ones after an update.
+        # API answers hold private mail and are not kept at all.
+        private = request.url.path.startswith("/api/")
+        response.headers["Cache-Control"] = "no-store" if private else "no-cache"
         return response
 
     # The history holds private mail. Without this check a web page could point its own domain at
