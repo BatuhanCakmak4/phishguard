@@ -120,6 +120,17 @@ AUTH = [
 ]
 
 
+RENT = """Merhaba,
+Şubat ayı Kira bedeli olan 18.500 TL tutarındaki ödemeyi ayın beşine kadar aşağıdaki
+hesaba yapmanızı rica ederim.
+IBAN: TR12 0001 2345 6789 0123 4567 89
+Teşekkür ederim.
+Saygılarımla,
+Kemal"""
+LANDLORD = "Selin Aydın <selin.aydin@example.com>"
+FREE = "https://ev.ornek-sayfa.workers.dev/#ust"
+
+
 def run(**payload) -> dict:
     process = subprocess.run(
         ["node", str(ROOT / "tests" / "engine_runner.mjs")],
@@ -196,7 +207,13 @@ def test_everyday_messages_get_the_same_result():
         expected.append(detector.analyze(ParsedEmail(subject, body, extract_urls_from_text(body), {})))
     languages = set()
     for i, (ours, theirs) in enumerate(zip(run(messages=messages)["results"], expected, strict=True)):
-        ours.pop("company"), ours.pop("trusted"), theirs.pop("disclaimer")
+        (
+            ours.pop("company"),
+            ours.pop("trusted"),
+            ours.pop("clipped"),
+            ours.pop("supplier"),
+            theirs.pop("disclaimer"),
+        )
         languages.add(ours["modules"]["content"]["details"]["language"])
         close(json.loads(json.dumps(theirs)), ours, f"mail {i}")
     assert languages == {"en", "tr"}
@@ -230,7 +247,8 @@ def test_whole_messages_get_the_same_result():
         links = _merge_links(own, extract_urls_from_text(body))
         expected.append(detector.analyze(ParsedEmail(subject, body, links, headers)))
     for i, (ours, theirs) in enumerate(zip(run(messages=messages)["results"], expected, strict=True)):
-        assert ours.pop("company") is None and ours.pop("trusted") is None
+        assert ours.pop("company") is None and ours.pop("trusted") is None and ours.pop("supplier") is None
+        assert ours.pop("clipped") is False
         theirs.pop("disclaimer")
         close(json.loads(json.dumps(theirs)), ours, f"message {i}")
 
@@ -246,7 +264,17 @@ def test_every_finding_has_an_english_text():
         for body, headers in zip(TEXTS * 2, [*senders, *auth, *company, *[{}] * len(TEXTS)], strict=False)
     ]
     anchors = [{"url": u, "text": t} for u, t in [*LINKS, ("https://firma-giris.com/", None)]]
-    messages.append({**messages[0], "anchors": anchors})
+    files = ["a.pdf.exe", "a.exe", "a.html", "a.docm"]
+    listed = ["paypa1.com"]
+    messages.append({**messages[0], "anchors": anchors, "attachments": files, "sites": listed})
+    pay = {"subject": "", "body": RENT.replace("Kira", "IBAN değişti. Kira"), "headers": {"from": [LANDLORD]}}
+    # One message for each finding about a supplier, and the link.
+    for sender in ("a@tedarikci-x.com", "a@tedarikci.net", "Tedarikci <a@b.com>", "a@tedarikci.com.tr"):
+        headers = {"from": [sender], "authentication-results": ["mx.google.com; dmarc=fail"]}
+        link = [{"url": "https://tedarikci-giris.com/", "text": None}]
+        mail = {"subject": "", "body": "", "headers": headers, "anchors": link}
+        messages.append(mail | {"suppliers": ["tedarikci.com.tr"]})
+    messages.append(pay | {"anchors": [{"url": FREE, "text": None}], "isNew": True, "spam": True})
     findings = [
         finding
         for result in run(messages=messages)["results"]
@@ -254,13 +282,13 @@ def test_every_finding_has_an_english_text():
         for part in [module, *module["details"].get("urls", [])]
         for finding in part["findings"]
     ]
-    assert len({f["code"] for f in findings}) > 40
+    assert len({f["code"] for f in findings}) > 45
     titles = sorted({f["title"] for f in findings})
     same = [a for a, b in zip(titles, run(english=titles)["english"], strict=True) if a == b]
     assert same == []
     # Details can quote the message, so only their fixed Turkish parts are checked.
     details = sorted({re.sub("“[^”]*”", "“x”", f["detail"]) for f in findings})
-    fixed = "gerçek|taklit|karakter|Sonuç|adı |adıyla|modül|skoru|içeriğin"
+    fixed = "imza|gerçek|taklit|karakter|Sonuç|adı |adıyla|modül|skoru|içeriğin"
     assert [d for d in run(english=details)["english"] if re.search(fixed, d)] == []
 
 
@@ -360,3 +388,261 @@ def test_company_domain_input():
     answers = run(domains=good + bad)["domains"]
     assert [a.get("domain") for a in answers] == ["firma.com.tr"] * 3 + ["mail.firma.com.tr"] + [None] * 5
     assert all(a["error"] for a in answers[4:])
+
+
+# --- Attachments and the list of known phishing sites exist only in the extension ---
+
+
+def with_files(names, **more):
+    message = {"subject": "", "body": "", "headers": {}, "anchors": [], "attachments": names}
+    return run(messages=[message | more])["results"][0]
+
+
+@pytest.mark.parametrize(
+    ("name", "code"),
+    [
+        ("fatura.pdf.exe", "attachment_disguised"),
+        ("fatura.pdf          .exe", "attachment_disguised"),
+        ("Ekstre.PDF.HTML", "attachment_disguised"),
+        ("fatura.pdf.com", "attachment_disguised"),
+        ("fatura\u202egpj.exe", "attachment_disguised"),
+        ("kurulum.exe", "attachment_program"),
+        ("kurulum.exe. ", "attachment_program"),
+        ("belge.iso", "attachment_program"),
+        ("ekstre.html", "attachment_page"),
+        ("rapor.xlsm", "attachment_macro"),
+        ("fatura.pdf", None),
+        ("rapor.v2.docx", None),
+        ("fotograflar.zip", None),
+        ("example.com", None),
+        ("html", None),
+        ("", None),
+    ],
+)
+def test_attachment_names(name, code):
+    result = with_files([name])
+    assert [r["code"] for r in result["reasons"]] == ([code] if code else [])
+    category = {"attachment_page": "Suspicious", "attachment_macro": "Suspicious", None: "Unknown"}
+    assert result["category"] == category.get(code, "Phishing")
+
+
+def test_attachment_from_a_verified_colleague():
+    mail = {"company": ["firma.com.tr"]}
+    mail["headers"] = {"from": ["IT <it@firma.com.tr>"], "authentication-results": [PASS]}
+    macro, program = (with_files([name], **mail)["score"] for name in ("rapor.xlsm", "kurulum.exe"))
+    assert macro < 10 and program == 70
+
+
+def test_listed_sites():
+    sites = ["evil.example.com\nwww.bad.com\r\nBAD-CO.com.tr\nx.vercel.app\n40.70.42.104\n"]
+    sites.append("sites.google.com\ns3.us-east-1.amazonaws.com\nbio.link\n111\nbad path.com\ncom.tr\n")
+    expected = {
+        "evil.example.com": "evil.example.com",
+        "a.b.evil.example.com": "evil.example.com",
+        "example.com": None,
+        "notevil.example.com": None,
+        "bad.com": "bad.com",
+        "www.bad.com": "bad.com",
+        "login.bad.com": "bad.com",
+        "bad.com.example.net": None,
+        "giris.bad-co.com.tr": "bad-co.com.tr",
+        "other.com.tr": None,
+        "x.vercel.app": "x.vercel.app",
+        "vercel.app": None,
+        "40.70.42.104": "40.70.42.104",
+        "70.42.104": None,
+        # Shared services stay out, although the list names them.
+        "sites.google.com": None,
+        "s3.us-east-1.amazonaws.com": None,
+        "bio.link": None,
+        "localhost": None,
+    }
+    assert dict(zip(expected, run(sites=sites, listed=list(expected))["listed"], strict=True)) == expected
+
+
+def test_link_to_a_listed_site_is_phishing_even_from_a_verified_sender():
+    mail = {"anchors": [{"url": "https://login.bad.com/x", "text": None}]}
+    assert with_files([], **mail)["category"] != "Phishing"
+    mail |= {"sites": ["bad.com"], "company": ["firma.com.tr"]}
+    mail["headers"] = {"from": ["IT <it@firma.com.tr>"], "authentication-results": [PASS]}
+    result = with_files([], **mail)
+    assert result["category"] == "Phishing"
+    assert ("listed_site", "bad.com") in [(r["code"], r["detail"]) for r in result["reasons"]]
+
+
+# --- Payment requests and Gmail's spam folder exist only in the extension ---
+
+
+def payment(body=RENT, sender=LANDLORD, link=None, **more):
+    anchors = [{"url": link, "text": None}] if link else []
+    message = {"subject": "", "body": body, "headers": {"from": [sender]}, "anchors": anchors}
+    result = run(messages=[message | more])["results"][0]
+    codes = {r["code"].removeprefix("payment_") for r in result["reasons"] if r["module"] == "payment"}
+    return result, codes - {"request"}
+
+
+def test_payment_signs_add_up():
+    result, codes = payment(isNew=True, link=FREE)
+    assert codes == {"other_name", "free_site", "new_sender"}
+    assert result["category"] == "Suspicious"
+    names = [r["detail"] for r in result["reasons"] if r["code"] == "payment_other_name"]
+    assert names == ["Gönderen: Selin Aydın, imza: Kemal"]
+
+
+@pytest.mark.parametrize("isNew", [False, True])
+def test_real_landlord_is_not_flagged(isNew):
+    result, codes = payment(sender="Kemal Usta <kemal@example.com>", isNew=isNew)
+    assert codes == ({"new_sender"} if isNew else set())
+    assert result["category"] == "Legitimate"
+
+
+INVOICE = """Dear customer,
+Please pay the invoice of €420 by 5 March to our bank account.
+IBAN DE12 3456 7890 1234 5678 90
+{}
+Kind regards,
+Laura Klein
+Accounts"""
+
+
+@pytest.mark.parametrize(
+    ("body", "sender", "codes"),
+    [
+        (INVOICE.format(""), "Laura Klein <laura@supplier.example>", set()),
+        # A company or a department is not a person whose name could differ.
+        (INVOICE.format(""), "Supplier Ltd <billing@supplier.example>", set()),
+        (INVOICE.format(""), "Finance Team <billing@supplier.example>", set()),
+        (INVOICE.format(""), "LK <laura.klein@supplier.example>", set()),
+        (INVOICE.format(""), "Mark Stone <mark@supplier.example>", {"other_name"}),
+        (
+            INVOICE.format("Our bank account has changed."),
+            "Laura Klein <l@supplier.example>",
+            {"new_account"},
+        ),
+        (RENT.replace("Kemal", "SELİN"), "Selin Aydın <x@example.com>", set()),
+        (RENT.replace("Saygılarımla,\nKemal", "Selin yazdı:\n> x"), LANDLORD, set()),
+        # The name below a quoted message is the reader's own.
+        (RENT.replace("Teşekkür", "3 Şub tarihinde Ali Veli şunu yazdı:\nTeşekkür"), LANDLORD, set()),
+    ],
+)
+def test_payment_names_and_accounts(body, sender, codes):
+    result, found = payment(body, sender)
+    assert found == codes
+    score = result["modules"].get("payment", {}).get("score", 0)
+    assert score == (32 if codes == {"new_account"} else 10 if codes else 0)
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "Ödemeniz alındı, teşekkürler.\nIBAN: TR12 0001 2345 6789 0123 4567 89",
+        "Toplantı notlarını cuma gününe kadar gönderin.\nIBAN: TR12 0001 2345 6789 0123 4567 89",
+        "Kira ödemesini ayın beşine kadar yapın.",
+        "Your payment was received.\nIBAN DE12 3456 7890 1234 5678 90",
+    ],
+)
+def test_no_payment_request(body):
+    assert "payment" not in payment(body, isNew=True, link=FREE)[0]["modules"]
+
+
+def test_changed_account_from_a_verified_colleague_stays_a_warning():
+    mail = {"sender": "Selin Aydın <selin@firma.com.tr>", "company": ["firma.com.tr"]}
+    mail["headers"] = {"from": [mail["sender"]], "authentication-results": [PASS]}
+    assert payment(link=FREE, **mail)[0]["category"] == "Legitimate"
+    assert payment("IBAN değişti.\n" + RENT, **mail)[0]["category"] == "Suspicious"
+
+
+def test_spam_folder_counts():
+    mail = {"body": "Perşembe günkü toplantının notlarını ekledim, görüşmek üzere."}
+    assert payment(**mail)[0]["category"] == "Legitimate"
+    result, _ = payment(**mail, spam=True)
+    assert result["category"] == "Suspicious" and "gmail_spam" in [r["code"] for r in result["reasons"]]
+    assert payment(spam=True, isNew=True, link=FREE)[0]["category"] == "Phishing"
+
+
+# --- Suppliers and the administrator's settings exist only in the extension ---
+
+SUPPLIERS = ["ozturklojistik.com.tr", "abc.com"]
+
+
+def supplier(sender, body="Merhaba, ekteki belgeyi inceler misiniz?", auth=None, **more):
+    headers = {"from": [sender]} | ({"authentication-results": [auth]} if auth else {})
+    message = {"subject": "", "body": body, "headers": headers, "anchors": [], "suppliers": SUPPLIERS}
+    result, plain = run(messages=[message | more, message | more | {"suppliers": []}])["results"]
+    return result, plain
+
+
+@pytest.mark.parametrize(
+    ("sender", "auth", "status"),
+    [
+        ("A <a@ozturklojistik.com.tr>", None, "unverified"),
+        ("A <a@mail.ozturklojistik.com.tr>", None, "unverified"),
+        ("A <a@ozturklojistik.com.tr>", PASS.replace("firma.com.tr", "ozturklojistik.com.tr"), "verified"),
+        ("A <a@ozturklojistik.com.tr>", "mx.google.com; dmarc=fail", "forged"),
+        ("A <a@ozturk-lojistik.com>", None, "lookalike"),
+        ("A <a@ozturkIojistik.com.tr>", None, "lookalike"),
+        ("A <a@ozturklojistik.net>", None, "lookalike"),
+        ("Öztürk Lojistik Muhasebe <ozturk123@gmail.com>", None, "lookalike"),
+        ("ABC <abc@example.com>", None, None),  # too short to compare names
+        ("Ayşe Öztürk <ayse@example.com>", None, None),
+    ],
+)
+def test_supplier_senders(sender, auth, status):
+    result, plain = supplier(sender, auth=auth)
+    assert (result["supplier"] or {}).get("status") == status
+    if status in ("forged", "lookalike"):
+        assert result["category"] in ("Suspicious", "Phishing") and result["score"] > plain["score"]
+    else:
+        assert result["score"] == plain["score"]
+
+
+def test_company_check_comes_before_the_supplier_check():
+    result, _ = supplier("IT <it@firma.com.tr>", company=["firma.com.tr"], suppliers=["firma.com.tr"])
+    assert result["company"]["status"] == "unverified" and result["supplier"] is None
+
+
+def test_link_to_a_supplier_lookalike():
+    link = [{"url": "https://ozturk-lojistik-odeme.com/", "text": None}]
+    result, plain = supplier("A <a@example.com>", anchors=link)
+    assert "supplier_link" in [r["code"] for r in result["reasons"]] and result["score"] > plain["score"]
+
+
+@pytest.mark.parametrize(
+    ("body", "flagged"),
+    [
+        ("IBAN'ımız değişti, yeni bilgiler ektedir.", True),
+        ("Banka hesap bilgilerimiz güncellenmiştir. Ekte bulabilirsiniz.", True),
+        ("IBAN numaramızı değiştirdik.", True),
+        ("Ödemelerinizi bundan sonra yeni banka hesabımıza yapınız.", True),
+        ("Our bank details have changed, please see the attachment.", True),
+        ("Please use our new bank account from now on.", True),
+        ("Hesabınızın şifresi değişti.", False),
+        ("Hesap yöneticiniz değişti, yeni temsilciniz Ayşe Hanım.", False),
+        ("IBAN bilgileriniz güncellendi.", False),
+        ("IBAN'ımız değişmedi, aynı hesabı kullanabilirsiniz.", False),
+        ("Banka hesabımız değişirse size telefonla haber veririz.", False),
+        ("Your bank account details have been updated.", False),
+    ],
+)
+def test_changed_account_without_a_number(body, flagged):
+    # Also from the supplier's real address: that mailbox may have been taken over.
+    auth = PASS.replace("firma.com.tr", "ozturklojistik.com.tr")
+    result, plain = supplier("A <a@ozturklojistik.com.tr>", body, auth)
+    assert ("payment_new_account" in [r["code"] for r in result["reasons"]]) == flagged
+    assert "payment" not in plain["modules"]
+    if flagged:
+        assert result["category"] in ("Suspicious", "Phishing")
+
+
+def test_administrator_settings_are_cleaned():
+    good = {"companyDomains": ["@Firma.com.tr", "firma.com.tr"], "suppliers": "abc.com", "autoCheck": False}
+    good |= {"panelUrl": "https://panel.firma.com.tr/x/", "panelKey": " k ", "other": 1}
+    bad = {"companyDomains": ["gmail.com"], "panelUrl": "http://panel.firma.com.tr", "autoCheck": "yes"}
+    first, second, empty = run(policies=[good, bad, {}])["policies"]
+    assert first == {
+        "companyDomains": ["firma.com.tr"], "suppliers": ["abc.com"], "autoCheck": False,
+        "panelUrl": "https://panel.firma.com.tr/x", "panelKey": "k",
+    }  # fmt: skip
+    assert second["companyDomains"] == [] and second["panelUrl"] == "" and "autoCheck" not in second
+    assert len(second["ignored"]) == 3
+    assert empty == {}

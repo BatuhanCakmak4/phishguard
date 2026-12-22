@@ -49,7 +49,12 @@ extension/
   extract.js                E-postanın HTML'ini metne ve bağlantılara çevirir
   content.js                Düğme ve sonuç kartı
   background.js             Analizi çalıştırır
-  engine/                   Python modüllerinin JavaScript karşılığı ve company.js
+  engine/                   Python modüllerinin JavaScript karşılığı ile yalnızca eklentide olan
+                            company.js, attachment.js (ek adları), sites.js (zararlı site araması),
+                            payment.js (para isteği), supplier.js (tedarikçi taklidi)
+  policy.js                 Yöneticinin dağıttığı ayarlar, kullanıcının ayarlarından önce gelir
+  panel.js                  Bildirimleri ve günlük sayıları şirketin paneline gönderir
+  sites.js                  Zararlı site listesini günde bir indirir, 53 bitlik özetler olarak saklar
   popup.html, popup.js      Araç çubuğundaki simgenin penceresi
   app.html, app.js          Açıklama sayfası, geçmiş, ayarlar
   store.js                  Ayarlar, geçmiş, bilinen gönderenler, haftalık özet (chrome.storage.local)
@@ -107,7 +112,7 @@ Metin okunamadıysa (örneğin desteklenmeyen dil) ve diğer modüller de risk b
 - Gizlenmiş HTML öğeleri analizden önce atılır.
 - Sunucu varsayılan olarak `127.0.0.1` üzerinde çalışır ve oturum açma içermez. İnternete açılacaksa önüne kimlik doğrulama konmalıdır.
 - Sunucu yalnızca `127.0.0.1` ve `localhost` adlarına yanıt verir. Böylece bir web sitesi kendi alan adını bu bilgisayara yönlendirip geçmişteki e-postaları okuyamaz. Başka adlar `PHISHGUARD_ALLOWED_HOSTS` ile eklenir.
-- Eklentinin ağ izni yoktur, yalnızca `storage` iznini ister. Sonucu kapalı bir shadow root içinde metin düğümleriyle gösterir.
+- Eklenti yalnızca `storage` iznini ister. `manifest.json` içindeki içerik güvenlik politikası ağ isteklerini Phishing.Database listesinin adresiyle sınırlar, istekte e-postaya ait bilgi bulunmaz. Sonucu kapalı bir shadow root içinde metin düğümleriyle gösterir.
 - Eklentide şirket alan adına güvenmek için üç koşul birden aranır: birebir aynı alan adı, en üstte Gmail'in kendi `Authentication-Results` satırı ve o alan adını kapsayan DMARC veya DKIM `pass`. Yalnızca adresin aynı olması skoru düşürmez.
 - `models/*.joblib` pickle biçimindedir. Yalnızca kendi eğittiğiniz veya güvendiğiniz modeli yükleyin.
 

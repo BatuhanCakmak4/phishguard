@@ -64,7 +64,7 @@ export const tokenize = (text) => (text.match(patterns.token) ?? []).filter((t) 
 // are exactly the ones that normalisation moves past another mark.
 const isCombining = (mark) => (mark + "\u0334").normalize("NFD")[0] === "\u0334" || ("\u0301" + mark).normalize("NFD")[0] !== "\u0301";
 // "ŞİFRENİZ", "şifreniz" and "sifreniz" are the same word.
-const foldTurkish = (text) => text.replaceAll("ı", "i").replaceAll("İ", "I").normalize("NFKD").replace(/\p{M}/gu, (m) => (isCombining(m) ? "" : m));
+export const foldTurkish = (text) => text.replaceAll("ı", "i").replaceAll("İ", "I").normalize("NFKD").replace(/\p{M}/gu, (m) => (isCombining(m) ? "" : m));
 const normalizeTurkish = (text) => foldTurkish(normalize(text.replaceAll("İ", "i")));
 // Turkish adds suffixes to the stem, so the first letters stand for the word.
 const tokenizeTurkish = (text) => tokenize(text).map((w) => (Object.hasOwn(rules.placeholders, w) ? w : [...w].slice(0, rules.limits.turkishPrefix).join("")));

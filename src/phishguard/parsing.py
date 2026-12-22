@@ -12,7 +12,7 @@ from bs4 import BeautifulSoup, MarkupResemblesLocatorWarning
 
 from .config import MAX_TEXT_CHARS
 from .schemas import Link, ParsedEmail
-from .url.extractor import extract_links_from_html, extract_urls_from_text
+from .url.extractor import extract_links_from_html, extract_urls_from_text, join_words
 
 warnings.filterwarnings("ignore", category=MarkupResemblesLocatorWarning)
 
@@ -58,6 +58,7 @@ def html_to_text(html: str) -> str:
     for tag in soup.find_all(style=_HIDDEN_STYLE):
         if not tag.decomposed:
             tag.decompose()
+    join_words(soup)
     for tag in soup.find_all(_BLOCK_TAGS):
         tag.append("\n")
     text = soup.get_text(" ")

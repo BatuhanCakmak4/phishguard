@@ -5,15 +5,17 @@
 const ORIGINAL = {
   // The account key in Gmail's inline scripts: the 10th entry of GLOBALS, or GM_ID_KEY.
   key: [/\bGLOBALS\s*=\s*\[(?:[^,]*,){9}\s*"([0-9a-f]{6,16})"/, /\bGM_ID_KEY\s*=\s*["']([0-9a-f]{6,16})["']/],
+  // The address of the open mailbox is the entry after it.
+  reader: /\bGLOBALS\s*=\s*\[(?:[^,]*,){10}\s*"([^"\s]+@[^"\s]+)"/,
   source: /<pre[^>]*\bid="raw_message_text"[^>]*>/,
 };
-const WANTED = new Set(["from", "reply-to", "return-path", "authentication-results", "received-spf", "dkim-signature"]);
+const WANTED = new Set(["from", "reply-to", "return-path", "authentication-results", "received-spf", "dkim-signature", "message-id"]);
 const MAX_PAGE = 400000; // Headers come first; the rest of a long message is not downloaded.
 const ENTITY = { lt: "<", gt: ">", quot: '"', amp: "&", "#39": "'" };
 
-function accountKey() {
+function findInScripts(patterns) {
   for (const script of document.scripts) {
-    for (const pattern of ORIGINAL.key) {
+    for (const pattern of patterns) {
       const found = pattern.exec(script.textContent);
       if (found) return found[1];
     }
@@ -57,7 +59,7 @@ function parseHeaders(page) {
 // `address` is the sender Gmail shows. A source with another sender belongs to another message.
 async function readOriginalHeaders(message, address) {
   try {
-    const key = accountKey(), id = messageId(message);
+    const key = findInScripts(ORIGINAL.key), id = messageId(message);
     if (!key || !id || !address) return null;
     const account = /^\/mail\/u\/\d+/.exec(location.pathname)?.[0] ?? "/mail/u/0";
     const query = new URLSearchParams({ ik: key, view: "om", permmsgid: id });

@@ -6,7 +6,7 @@
   <strong>Gmail ve Outlook'ta açtığınız e-postanın phishing riski taşıyıp taşımadığını gösteren, nedenini de açıklayan Chrome eklentisi</strong>
 </p>
 <p align="center">
-  <img alt="Sürüm 1.4.0" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.4.0-4fd1c5">
+  <img alt="Sürüm 1.7.0" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.7.0-4fd1c5">
   <img alt="Chrome 120 ve üzeri" src="https://img.shields.io/badge/Chrome-120%2B-4285F4?logo=googlechrome&logoColor=white">
   <img alt="Gmail ve tarayıcıdaki Outlook" src="https://img.shields.io/badge/Gmail%20%2B%20Outlook-web-EA4335">
   <img alt="Türkçe ve İngilizce" src="https://img.shields.io/badge/dil-T%C3%BCrk%C3%A7e%20%7C%20English-3776AB">
@@ -25,7 +25,7 @@
 
 Phishing e-postaları bankanızdan, kargo firmanızdan ya da iş yerinizden geliyormuş gibi görünür ve sizi sahte bir sayfaya şifrenizi yazmaya ikna etmeye çalışır. Çoğu zaman tek ipucu, gözden kaçan küçük bir ayrıntıdır: `www.paypal.com` yazan bir bağlantı aslında başka bir siteye gider.
 
-PhishGuard bu ayrıntılara sizin yerinize bakar. Açtığınız e-postanın **dilini**, **bağlantılarını** ve **gönderenini** inceler, üstüne 0–100 arası bir risk skoru koyar ve bu sonuca neden vardığını yazar. Hepsi tarayıcınızın içinde olur, e-postalarınız hiçbir sunucuya gönderilmez.
+PhishGuard bu ayrıntılara sizin yerinize bakar. Açtığınız e-postanın **dilini**, **bağlantılarını** ve **gönderenini** inceler, üstüne 0–100 arası bir risk skoru koyar ve bu sonuca neden vardığını yazar. Hepsi tarayıcınızın içinde olur. Bir e-posta, ancak siz şirketinizin bilgi işlem ekibine bildirirseniz bilgisayarınızdan çıkar.
 
 | Sonuç | Anlamı |
 |---|---|
@@ -42,9 +42,16 @@ PhishGuard bu ayrıntılara sizin yerinize bakar. Açtığınız e-postanın **d
 - [Otomatik kontrol](#otomatik-kontrol)
 - [Neden? sayfası](#neden-sayfası)
 - [Bağlantı uyarısı](#bağlantı-uyarısı)
+- [Tehlikeli ek uyarısı](#tehlikeli-ek-uyarısı)
+- [Bilinen zararlı siteler](#bilinen-zararlı-siteler)
+- [Para isteği kontrolü](#para-isteği-kontrolü)
+- [Gmail'in spam kararı](#gmailin-spam-kararı)
 - [Yeni gönderen uyarısı](#yeni-gönderen-uyarısı)
 - [Yanlış alarm düğmesi](#yanlış-alarm-düğmesi)
 - [Şirket alan adları](#şirket-alan-adları)
+- [Bilgi işleme bildir](#bilgi-işleme-bildir)
+- [Tedarikçi koruması](#tedarikçi-koruması)
+- [Şirket genelinde kurulum](#şirket-genelinde-kurulum)
 - [Araç çubuğu penceresi](#araç-çubuğu-penceresi)
 - [Haftalık özet ve geçmiş](#haftalık-özet-ve-geçmiş)
 - [Dil desteği](#dil-desteği)
@@ -84,9 +91,55 @@ Riskli görünen bir e-postada bağlantıya tıkladığınızda, sayfa açılmad
 
 <p align="center"><img src="docs/images/extension/link-warning.png" width="640" alt="Bağlantının paypal.com yerine başka bir siteye gittiğini gösteren uyarı penceresi"></p>
 
+### Tehlikeli ek uyarısı
+
+`Fatura_Mart.pdf.exe` bir fatura değil, bir programdır. PhishGuard eklerin dosya adına bakar ve tehlikeli türleri siz açmadan gösterir.
+
+| Ek | Sonuç |
+|---|---|
+| Türünü gizleyen dosya (`fatura.pdf.exe`, `ekstre.pdf.html`) | 🔴 Phishing olabilir |
+| Program veya betik (`.exe`, `.js`, `.lnk`, `.iso`) | 🔴 Phishing olabilir |
+| Web sayfası (`.html`, `.svg`) | 🟠 En az Şüpheli |
+| Makro içerebilen Office dosyası (`.docm`, `.xlsm`) | 🟠 En az Şüpheli |
+
+Son iki türde, kimliği doğrulanan şirket içi ve güvenli dediğiniz gönderenlerde ekin skora etkisi azalır.
+
+**Nasıl kullanılır?** Bir şey yapmanız gerekmez. **Tehlikeli ek** uyarısı görürseniz dosyayı açmayın, göndereni telefonla doğrulayın. Dosyanın içi incelenmez, bu yüzden uyarı çıkmaması ekin güvenli olduğunu göstermez.
+
+<p align="center"><img src="docs/images/extension/attachment.png" width="640" alt="Fatura_Mart.pdf.exe ekinin gerçek türünü gizlediğini söyleyen 90 puanlık sonuç"></p>
+
+### Bilinen zararlı siteler
+
+E-postadaki bağlantılar, phishing için kullanıldığı bildirilmiş yaklaşık 390 bin sitelik bir listeyle karşılaştırılır. Liste açık kaynaklı [Phishing.Database](https://github.com/Phishing-Database/Phishing.Database) projesinden günde bir kez indirilir. Karşılaştırma bilgisayarınızda yapılır.
+
+**Nasıl kullanılır?** Kendiliğinden çalışır. Listenin tarihini görmek ya da özelliği kapatmak için **Ayarlar > Bağlantıları bilinen zararlı sitelerle karşılaştır** satırına bakın. Yeni açılmış bir site listede olmayabilir, listede yanlışlıkla yer alan siteler de olabilir.
+
+<p align="center"><img src="docs/images/extension/listed-site.png" width="640" alt="Bağlantının bilinen bir zararlı siteye gittiğini söyleyen 59 puanlık sonuç"></p>
+
+### Para isteği kontrolü
+
+Kibar yazılmış sahte bir kira ya da fatura e-postasında tehdit de sahte marka adresi de olmayabilir. PhishGuard, bir banka hesabına para gönderilmesini isteyen e-postalarda şu işaretlere bakar:
+
+- Adresle ilk kez karşılaşılıyor
+- Gönderenin adı ile imzadaki ad farklı
+- Herkesin ücretsiz sayfa açabildiği bir siteye bağlantı var (`workers.dev`, `github.io` gibi)
+- Hesap bilgilerinin değiştiği söyleniyor
+
+IBAN ve ödeme isteği tek başına skoru değiştirmez, çünkü gerçek faturalarda da bulunur. İşaretlerden biri skoru az yükseltir. İkisi bir aradaysa ya da hesabın değiştiği söyleniyorsa sonuç en az **Şüpheli** olur. Kimliği doğrulanan şirket içi ve güvenli dediğiniz gönderenlerde etkisi azalır, hesap değişikliği uyarısı ise kalır.
+
+**Nasıl kullanılır?** Uyarıyı görürseniz ödemeden önce kişiyi, e-postada yazan değil **sizin bildiğiniz** numaradan arayın.
+
+<p align="center"><img src="docs/images/extension/payment.png" width="640" alt="Kira isteyen e-postada gönderen ve imzanın farklı olduğunu söyleyen 30 puanlık Şüpheli sonucu"></p>
+
+### Gmail'in spam kararı
+
+E-postayı Gmail'in spam klasöründe açarsanız kart bunu yazar ve sonuç en az **Şüpheli** olur. Gmail de yanılabildiği için bu tek başına "Phishing olabilir" sonucunu vermez.
+
+**Nasıl kullanılır?** Bir şey yapmanız gerekmez. E-postanın yanlışlıkla spam'e düştüğünden eminseniz Gmail'de **Spam olmadığını bildir**'e basın.
+
 ### Yeni gönderen uyarısı
 
-PhishGuard, daha önce kontrol ettiğiniz gönderenleri hatırlar. Bir adresle ilk kez karşılaşıyorsanız bunu söyler. Tanıdığınız bir **ad** bu kez farklı bir **adresten** yazıyorsa eski adresi de gösterir. Bu bilgi skoru değiştirmez, yalnızca dikkatinizi çeker.
+PhishGuard, daha önce kontrol ettiğiniz gönderenleri hatırlar. Bir adresle ilk kez karşılaşıyorsanız bunu söyler. Tanıdığınız bir **ad** bu kez farklı bir **adresten** yazıyorsa eski adresi de gösterir. Bu bilgi tek başına skoru değiştirmez, yalnızca dikkatinizi çeker. İlk kez yazan biri para istiyorsa [para isteği kontrolünde](#para-isteği-kontrolü) sayılır.
 
 **Nasıl kullanılır?** Aşağıdaki gibi bir not görürseniz yanıt vermeden önce kişiyi telefonla ya da eski adresinden doğrulayın.
 
@@ -128,6 +181,48 @@ Tanıdığınız bir gönderen riskli çıkarsa PhishGuard'a bunu söyleyebilirs
 | Bağlantı şirketin alan adına benziyor | Yükselir |
 
 Doğrulanmış bir çalışandan gelen e-postada bile bağlantı uyarıları tam ağırlıkla sayılır, çünkü hesap ele geçirilmiş olabilir.
+
+### Bilgi işleme bildir
+
+İnsan, skorun göremediğini fark edebilir. Şirketin paneli ayarlandıysa **skor kaç olursa olsun** her e-postada bu düğme çıkar ve bildirim bilgi işlem ekibinin paneline düşer.
+
+**Nasıl kullanılır?** Düğmeye basın, isterseniz neden şüphelendiğinizi yazın ve **Gönder**'e basın. O anda panele ulaşılamazsa bildirim saklanır, sonra kendiliğinden gönderilir. Panelin adresi ve anahtarı **Ayarlar > Bilgi işlem paneli** bölümüne yazılır ya da şirket tarafından dağıtılır.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/extension/report-button.png" alt="0 puanlık e-postanın üstünde de Bilgi işleme bildir düğmesi var"></td>
+    <td width="50%"><img src="docs/images/extension/report-dialog.png" alt="Nelerin gönderileceğini yazan, not ve adres alanları olan bildirim penceresi"></td>
+  </tr>
+  <tr>
+    <td align="center">Düşük puanlı e-postada da çıkar</td>
+    <td align="center">Gönderilmeden önce ne gideceği yazar</td>
+  </tr>
+</table>
+
+### Tedarikçi koruması
+
+Dolandırıcılar, çalıştığınız firmanın adıyla "IBAN'ımız değişti" yazıp ödemeyi kendi hesaplarına çevirmeye çalışır. Tedarikçilerinizin alan adlarını eklediğinizde PhishGuard şunları işaretler:
+
+| Durum | Sonuç |
+|---|---|
+| Tedarikçinin alan adına benzeyen adres (`ozturk-lojistik.com`) | 🔴 Phishing olabilir |
+| Tedarikçinin adresi ama kimlik doğrulaması başarısız | 🔴 Phishing olabilir |
+| Tedarikçinin adını kullanan başka bir adres, aynı ad ve farklı uzantı | 🟠 En az Şüpheli |
+| "IBAN'ımız / hesabımız değişti" diyen e-posta, gerçek adresten gelse bile | 🟠 En az Şüpheli |
+
+Gerçek tedarikçinin adresi skoru düşürmez, çünkü onun hesabı da ele geçirilmiş olabilir. Puanlar elle seçildi, başarısı ölçülmedi.
+
+**Nasıl kullanılır?** **Ayarlar > Tedarikçiler** bölümüne firmaların alan adlarını ekleyin. Hesap değişikliği uyarısı görürseniz ödemeden önce firmayı, e-postada yazan değil **sizin bildiğiniz** numaradan arayın.
+
+<p align="center"><img src="docs/images/extension/supplier.png" width="640" alt="Tedarikçiye benzeyen adresten gelen ve IBAN değişikliği bildiren e-postanın 75 puanlık sonucu"></p>
+
+### Şirket genelinde kurulum
+
+Yönetici şirket alan adlarını, tedarikçileri ve panel adresini tek yerden bütün çalışanlara dağıtabilir. Çalışanlar bu ayarları görür ama değiştiremez.
+
+**Nasıl kullanılır?** Adımlar bilgi işlem ekibi için ayrı bir belgede: [docs/COMPANY.md](docs/COMPANY.md)
+
+<p align="center"><img src="docs/images/extension/managed.png" width="560" alt="Bazı ayarları şirketiniz yönetiyor notu ve kilitli alanlarla ayarlar sayfası"></p>
 
 ### Araç çubuğu penceresi
 
@@ -181,10 +276,12 @@ Bilgi işlem, çalışanlara zararsız bir alıştırma e-postası gönderir ve 
 
 ## Gizlilik
 
-- **E-postalarınız bilgisayarınızdan çıkmaz.** Modeller eklentinin içindedir, PhishGuard'ın bir sunucusu yoktur.
+- **Kontrol bilgisayarınızda yapılır.** Modeller eklentinin içindedir. PhishGuard'ı geliştirenlerin bir sunucusu yoktur, onlara hiçbir bilgi gelmez.
+- **Şirket paneli ayarlanmadıysa hiçbir e-posta gönderilmez.** Ayarlandıysa şirketin kendi sunucusuna iki şey gider: sizin düğmeye basarak bildirdiğiniz e-postalar ve günlük sayılar (kaç kontrol, kaç riskli, hangi yöntemler). Sayılarda adınız, adresiniz ve e-posta içeriği bulunmaz.
 - **Bağlantılar ziyaret edilmez.** Yalnızca adresin yazılışına bakılır.
-- **Kayıtlar tarayıcınızda durur.** Ayarlar, son 100 kontrol, haftalık özet ve kontrol edilen gönderenlerin adresleri yalnızca orada saklanır, geçmiş sayfasından silinebilir.
-- **Yalnızca Gmail ve Outlook sayfalarında çalışır.** Chrome'dan istediği tek ek izin, ayarları saklamak için `storage` iznidir.
+- **Zararlı site listesi indirilir.** Liste günde bir kez GitHub'dan alınır. Bu istekte e-postanıza veya bağlantılarınıza ait bilgi bulunmaz, ama her indirmede olduğu gibi GitHub IP adresinizi görür. Ayarlardan kapatabilirsiniz.
+- **Kayıtlar tarayıcınızda durur.** Ayarlar, son 100 kontrol, haftalık özet ve kontrol edilen gönderenlerin adresleri orada saklanır, geçmiş sayfasından silinebilir.
+- **Yalnızca Gmail ve Outlook sayfalarında çalışır.** Chrome'dan iki izin ister: ayarları saklamak için `storage`, bekleyen bildirimi sonradan gönderebilmek için `alarms`.
 - Gönderenin doğrulama bilgisini okumak için, kontrol edilen e-postanın "Orijinali göster" sayfasını Gmail'in kendisinden ister.
 
 ## Kurulum
@@ -206,12 +303,18 @@ PhishGuard henüz Chrome Web Mağazası'nda değil, bu yüzden elle yüklenir. P
 |---|:---:|:---:|
 | Metin ve bağlantı analizi | ✓ | ✓ |
 | Bağlantı uyarısı, haftalık özet, geçmiş | ✓ | ✓ |
+| Bilinen zararlı siteler | ✓ | ✓ |
+| Tehlikeli ek uyarısı | ✓ | ✓ ² |
+| Para isteği kontrolü | ✓ | ✓ ¹ |
+| Spam klasöründeki e-postayı işaretleme | ✓ | – |
 | Taklit ve benzer alan adı uyarıları | ✓ | ✓ ¹ |
 | Yeni gönderen uyarısı, yanlış alarm düğmesi | ✓ | ✓ ¹ |
 | SPF, DKIM, DMARC ve Reply-To kontrolü | ✓ | – |
 | Doğrulanan gönderende skorun düşmesi | ✓ | – |
 
 ¹ Outlook bazı gönderenlerin yalnızca adını gösterir. Eklenti adresi sayfanın verisinde de bulamazsa gönderene bağlı kontroller yapılmaz ve kart bunu söyler.
+
+² Outlook ekleri sayfada sabit bir işaretle göstermez. Eklenti dosya adını e-postanın çevresindeki yazılardan bulur.
 
 Bilgisayara kurulan Outlook uygulamasında çalışmaz.
 
@@ -526,12 +629,15 @@ Tüm ölçümler: [docs/EVALUATION.md](docs/EVALUATION.md)
 - **Yalnızca İngilizce ve Türkçe metin değerlendirilir.** Diğer dillerde bağlantı ve başlık analizi çalışır, metin skora katılmaz.
 - **Hazır model ticari kullanıma uygun değildir.** Eğitimdeki phishing_pot verisi CC BY-NC lisanslıdır. Ayrıntı: [docs/DATASET.md](docs/DATASET.md)
 - **Başlıkların ağırlığı düşüktür.** Eldeki meşru veride SPF, DKIM ve DMARC sonucu neredeyse yok, bu yüzden katkıları güvenilir biçimde ölçülemedi.
-- **Ekler incelenmez.**
+- **Para isteği kontrolünün başarısı ölçülmedi.** Puanları elle seçildi, çünkü etiketli ödeme dolandırıcılığı verisi yok. Yalnızca IBAN veya hesap numarası içeren e-postalarda çalışır.
+- **Uzun e-postaların tamamı okunmaz.** Gmail yaklaşık 102 KB'den uzun e-postaları keser. Yalnızca görünen bölüm incelenir ve kart bunu söyler.
+- **Eklerin içi incelenmez.** Eklenti yalnızca dosya adına bakar, Python sürümü eklere hiç bakmaz.
 
 ## Eklentinin iç yapısı
 
-- `engine/` klasörü, Python'daki analiz modüllerinin JavaScript karşılığıdır. Testler aynı e-postalarda Python sürümüyle aynı sonucu verdiğini denetler. Şirket kuralları yalnızca eklentide vardır.
+- `engine/` klasörü, Python'daki analiz modüllerinin JavaScript karşılığıdır. Testler aynı e-postalarda Python sürümüyle aynı sonucu verdiğini denetler. Şirket, tedarikçi, ek, zararlı site, para isteği ve spam kuralları yalnızca eklentide vardır.
 - Doğrulanmış şirket adresinde metnin ağırlığı dörtte bire iner. Şirket kurallarının puanları elle seçildi. Etiketli şirket içi e-posta verisi olmadığı için başarıları ölçülmedi.
+- Eklentinin dışarıyla konuşan yalnızca iki dosyası vardır: [`sites.js`](extension/sites.js) site listesini indirir, [`panel.js`](extension/panel.js) şirket paneline gönderir. Yönetici ayarlarını [`policy.js`](extension/policy.js) okur.
 - SPF, DKIM, DMARC ve Reply-To, Gmail'in "Orijinali göster" sayfasından okunur. Bu sayfa belgelenmiş bir arayüz değildir. Değişirse e-posta bu bilgiler olmadan incelenir ve açıklama sayfası bunu söyler.
 - Gmail veya Outlook sayfa yapısını değiştirirse ilgili seçiciler [`gmail.js`](extension/gmail.js), [`gmail-original.js`](extension/gmail-original.js) ve [`outlook.js`](extension/outlook.js) dosyalarının başındadır.
 - Modeli, kuralları veya ortak arayüz dosyalarını değiştirdikten sonra `python scripts/build_extension.py` çalıştırın.
@@ -682,5 +788,7 @@ Hazır model scikit-learn 1.10.0 ile kaydedildi. Sürümü değiştirirseniz mod
 ## Lisans ve atıf
 
 Kod [MIT](LICENSE) lisanslıdır.
+
+Bilinen zararlı siteler listesi: [Phishing.Database](https://github.com/Phishing-Database/Phishing.Database), MIT, © 2018-2025 Mitchell Krog, Nissar Chababy ve katkıda bulunanlar. Liste bu depoda yer almaz, eklenti onu kaynağından indirir.
 
 Hazır model, ticari kullanıma kapalı (CC BY-NC 4.0) phishing_pot verisiyle eğitildi. Ticari kullanım için bu kaynak çıkarılıp model yeniden eğitilmelidir. Diğer kaynakların lisansları ve atıflar: [docs/DATASET.md](docs/DATASET.md)

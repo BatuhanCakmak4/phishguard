@@ -13,6 +13,9 @@ main h1 { font-size: 18px; } main p { margin: 6px 0 0; }
 .about span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .about span:first-child { color: var(--text); }
 .actions { margin-top: 16px; } .actions > * { flex: 1; text-align: center; color: var(--text); } .actions .primary { color: var(--accent-ink); }
 
+.tell { padding: 12px 20px; border-bottom: 1px solid var(--line); } .tell:not(:has(:not([hidden]))) { display: none; }
+.tell button { width: 100%; }
+
 .switches { padding: 8px 20px; border-bottom: 1px solid var(--line); } .switches .row { padding: 8px 0; }
 nav { padding: 6px 0 10px; }
 nav a { display: flex; justify-content: space-between; padding: 8px 20px; color: var(--text); text-decoration: none; }
