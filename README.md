@@ -259,10 +259,11 @@ Türkçe ve İngilizce e-postalar için ayrı modeller vardır, e-postanın dili
 
 Şirketler için, şirketin kendi sunucusunda çalışan bir site. Çalışanların bildirdiği e-postaları ve şirket genelindeki sayıları tek yerde gösterir. Bildirilen e-postalar yalnızca düz metin olarak görünür, bağlantılar tıklanamaz.
 
-**Nasıl kullanılır?** Bilgi işlem ekibi paneli kurar, bekleyen bildirimleri açar ve **Zararlı** ya da **Zararsız** olarak işaretler. Kurulum: [docs/PANEL.md](docs/PANEL.md)
+**Nasıl kullanılır?** Bilgi işlem ekibi paneli kurar, bekleyen bildirimleri açar ve **Zararlı** ya da **Zararsız** olarak işaretler. Girişte telefondaki doğrulama kodu istenir, kimin neyi değiştirebileceğini yönetici belirler. Kurulum: [docs/PANEL.md](docs/PANEL.md)
 
 <p align="center"><img src="docs/images/panel/overview.png" width="720" alt="Panelin genel bakış sayfası: kontrol edilen, riskli ve bildirilen e-posta sayıları, günlük çubuklar ve en sık görülen yöntemler"></p>
 <p align="center"><img src="docs/images/panel/reports.png" width="720" alt="Çalışanların bildirdiği e-postalar, PhishGuard skoru ve bilgi işlemin kararı"></p>
+<p align="center"><img src="docs/images/panel/users.png" width="720" alt="Kullanıcılar sayfası: her kullanıcının yetkisi, tatbikat izni ve kullanıcı ekleme formu"></p>
 
 ### Phishing tatbikatı
 

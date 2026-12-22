@@ -45,4 +45,10 @@ export async function api(path, { method = "GET", body } = {}) {
   return data;
 }
 
+// A text to copy, with its button.
+export function secret(title, text) {
+  const copy = button("Kopyala", async () => { await navigator.clipboard.writeText(text); copy.textContent = "Kopyalandı"; });
+  return el("div", { className: "secret" }, el("div", {}, el("strong", {}, title), copy), el("pre", {}, text));
+}
+
 export const whenText = (iso) => new Date(iso).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });

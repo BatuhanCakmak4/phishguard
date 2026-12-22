@@ -70,12 +70,14 @@ Model ve kural tabloları Python tarafından dışa aktarılır, böylece iki s�
 src/phishguard/panel/
   app.py                    API: /api/v1 eklenti için, /api/panel oturum açan kullanıcı için
   store.py                  SQLite: bildirimler, sayılar, kullanıcılar, anahtarlar
+  accounts.py               Giriş adımları, yetkiler, kullanıcı yönetimi
+  two_step.py               Doğrulama uygulamasının kodları ve QR kodu
   security.py               Parola özeti, anahtar üretimi, deneme sınırı
   drills.py                 Tatbikat: kurallar, gönderim, bildirilen tatbikatı tanıma
   drill_store.py            Tatbikat kayıtları, 30 gün sonra adreslerin silinmesi
   drill_mail.py             Posta sunucusu ve DNS ile alan adı doğrulama
   drill_templates.py        Hazır e-postalar ve bağlantının açtığı eğitim sayfası
-  cli.py, demo.py           phishguard-panel serve, add-user, remove-user, drills, demo
+  cli.py, demo.py           phishguard-panel serve, demo, add-user, remove-user, reset-two-step, drills
   static/                   Sayfalar. safe.js bildirilen metni zararsız hâle getirir
 deploy/panel/               Docker ve HTTPS (Caddy) kurulumu
 ```

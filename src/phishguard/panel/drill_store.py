@@ -92,7 +92,20 @@ class DrillStore:
 
     def is_manager(self, user: str) -> bool:
         with self._connect() as db:
-            return bool(db.execute("SELECT 1 FROM drill_managers WHERE user = ?", (user,)).fetchone())
+            return bool(
+                db.execute(
+                    "SELECT 1 FROM drill_managers JOIN users ON name = user"
+                    " WHERE user = ? AND role != 'viewer'",
+                    (user,),
+                ).fetchone()
+            )
+
+    def managers(self) -> set[str]:
+        with self._connect() as db:
+            rows = db.execute(
+                "SELECT user FROM drill_managers JOIN users ON name = user WHERE role != 'viewer'"
+            )
+            return {r["user"] for r in rows}
 
     @staticmethod
     def _note(db: sqlite3.Connection, user: str, action: str, drill: int | None = None, detail="") -> None:

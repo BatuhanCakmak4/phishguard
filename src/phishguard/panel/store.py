@@ -12,22 +12,42 @@ from datetime import UTC, date, datetime, timedelta
 from email.utils import parseaddr
 from pathlib import Path
 
-from . import security
+from . import security, two_step
 
 STATUSES = ("new", "malicious", "harmless")
 DEFAULT_REPORT_DAYS = 90
 COUNT_DAYS = 400
 SESSION_HOURS = 12
+SIGN_IN_MINUTES = 10  # for the steps after the password
+TEMPORARY_DAYS = 7
+LOG_DAYS = 365
+# viewer: looks. analyst: also decides on reports. admin: also deletes, users, keys, settings.
+ROLES = ("viewer", "analyst", "admin")
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
     name TEXT PRIMARY KEY,
-    password TEXT NOT NULL
+    password TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'viewer',
+    temporary_until TEXT,  -- set while the password is one that an administrator handed out
+    totp TEXT,
+    totp_step INTEGER NOT NULL DEFAULT 0,  -- the last code used, so that none works twice
+    last_login TEXT
 );
+-- verified: the code of the authenticator app was given. new_totp: a setup that is not confirmed yet.
 CREATE TABLE IF NOT EXISTS sessions (
     token TEXT PRIMARY KEY,
     user TEXT NOT NULL REFERENCES users (name) ON DELETE CASCADE,
-    expires_at TEXT NOT NULL
+    expires_at TEXT NOT NULL,
+    verified INTEGER NOT NULL,
+    new_totp TEXT
+);
+CREATE TABLE IF NOT EXISTS panel_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at TEXT NOT NULL,
+    user TEXT NOT NULL,
+    action TEXT NOT NULL,
+    detail TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS keys (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -70,6 +90,10 @@ _COLUMNS = "number, received_at, reporter, sender, subject, score, category, sta
 _NUMBERS = ("checked", "phishing", "suspicious", "unknown", "false_alarms")
 
 
+class LastAdmin(Exception):
+    """Without an administrator nobody could manage the panel any more."""
+
+
 def _now() -> datetime:
     return datetime.now(UTC)
 
@@ -92,7 +116,26 @@ class Store:
         path.touch(mode=0o600)
         with self._connect() as db:
             db.execute("PRAGMA journal_mode = WAL")
+            self._upgrade(db)
             db.executescript(_SCHEMA)
+
+    @staticmethod
+    def _upgrade(db: sqlite3.Connection) -> None:
+        """From the version without roles, where everybody had all rights and keeps them."""
+        db.execute("BEGIN IMMEDIATE")
+        columns = {row["name"] for row in db.execute("PRAGMA table_info(users)")}
+        if columns and "role" not in columns:
+            for column in (
+                "role TEXT NOT NULL DEFAULT 'viewer'",
+                "temporary_until TEXT",
+                "totp TEXT",
+                "totp_step INTEGER NOT NULL DEFAULT 0",
+                "last_login TEXT",
+            ):
+                db.execute(f"ALTER TABLE users ADD COLUMN {column}")
+            db.execute("UPDATE users SET role = 'admin'")
+            db.execute("DROP TABLE sessions")  # everybody signs in again
+        db.commit()
 
     @contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:
@@ -106,50 +149,157 @@ class Store:
         finally:
             db.close()
 
-    # Users and sessions
+    # Users
 
-    def set_password(self, name: str, password: str) -> None:
-        """Create the user or change the password, which also ends that user's sessions."""
+    def add_user(self, name: str, password: str, role: str, temporary: bool = False) -> bool:
+        """False when the name is taken."""
+        hashed, until = security.hash_password(password), self._until(temporary)
+        with self._connect() as db:
+            return (
+                db.execute(
+                    "INSERT OR IGNORE INTO users (name, password, role, temporary_until) VALUES (?, ?, ?, ?)",
+                    (name, hashed, role, until),
+                ).rowcount
+                > 0
+            )
+
+    @staticmethod
+    def _until(temporary: bool) -> str | None:
+        return _iso(_now() + timedelta(days=TEMPORARY_DAYS)) if temporary else None
+
+    def set_password(self, name: str, password: str, temporary: bool = False) -> bool:
+        """Also ends that user's sessions."""
         hashed = security.hash_password(password)
         with self._connect() as db:
-            db.execute(
-                "INSERT INTO users (name, password) VALUES (?, ?)"
-                " ON CONFLICT (name) DO UPDATE SET password = excluded.password",
-                (name, hashed),
-            )
+            changed = db.execute(
+                "UPDATE users SET password = ?, temporary_until = ? WHERE name = ?",
+                (hashed, self._until(temporary), name),
+            ).rowcount
             db.execute("DELETE FROM sessions WHERE user = ?", (name,))
+        return changed > 0
 
-    def password_of(self, name: str) -> str | None:
+    def user(self, name: str) -> dict | None:
         with self._connect() as db:
-            row = db.execute("SELECT password FROM users WHERE name = ?", (name,)).fetchone()
-        return row["password"] if row else None
+            row = db.execute("SELECT * FROM users WHERE name = ?", (name,)).fetchone()
+        return dict(row) if row else None
 
-    def users(self) -> list[str]:
+    def users(self) -> list[dict]:
+        """For the list in the panel, so without passwords and secrets."""
         with self._connect() as db:
-            return [r["name"] for r in db.execute("SELECT name FROM users ORDER BY name")]
+            rows = db.execute(
+                "SELECT name, role, last_login, temporary_until, totp IS NOT NULL AS two_step"
+                " FROM users ORDER BY name"
+            ).fetchall()
+        now = _iso(_now())
+        return [
+            {
+                "name": r["name"],
+                "role": r["role"],
+                "last_login": r["last_login"],
+                "two_step": bool(r["two_step"]),
+                "password": "own"
+                if r["temporary_until"] is None
+                else "temporary"
+                if r["temporary_until"] > now
+                else "expired",
+            }
+            for r in rows
+        ]
 
-    def remove_user(self, name: str) -> bool:
+    @staticmethod
+    def _keep_an_admin(db: sqlite3.Connection) -> None:
+        # Runs after the change and in its transaction. The error undoes the change.
+        if not db.execute("SELECT 1 FROM users WHERE role = 'admin'").fetchone():
+            raise LastAdmin
+
+    def set_role(self, name: str, role: str) -> bool:
         with self._connect() as db:
-            return db.execute("DELETE FROM users WHERE name = ?", (name,)).rowcount > 0
+            changed = db.execute("UPDATE users SET role = ? WHERE name = ?", (role, name)).rowcount
+            if changed:
+                self._keep_an_admin(db)
+        return changed > 0
 
-    def start_session(self, user: str) -> str:
+    def remove_user(self, name: str, force: bool = False) -> bool:
+        with self._connect() as db:
+            removed = db.execute("DELETE FROM users WHERE name = ?", (name,)).rowcount
+            if removed and not force:
+                self._keep_an_admin(db)
+        return removed > 0
+
+    # Two-step sign-in
+
+    def set_two_step(self, name: str, secret: str | None, step: int = 0) -> bool:
+        """Also ends that user's sessions."""
+        with self._connect() as db:
+            changed = db.execute(
+                "UPDATE users SET totp = ?, totp_step = ? WHERE name = ?", (secret, step, name)
+            ).rowcount
+            db.execute("DELETE FROM sessions WHERE user = ?", (name,))
+        return changed > 0
+
+    def use_code(self, name: str, code: str) -> bool:
+        """Every code works once, also when two requests bring it at the same moment."""
+        user = self.user(name)
+        if user is None or user["totp"] is None:
+            return False
+        step = two_step.matching_step(user["totp"], code, user["totp_step"])
+        if step is None:
+            return False
+        with self._connect() as db:
+            return (
+                db.execute(
+                    "UPDATE users SET totp_step = ? WHERE name = ? AND totp = ? AND totp_step < ?",
+                    (step, name, user["totp"], step),
+                ).rowcount
+                > 0
+            )
+
+    # Sessions
+
+    def start_session(self, user: str, verified: bool, complete: bool) -> str:
+        """complete: signed in. Otherwise steps are missing and there is little time for them."""
         token = security.new_token()
-        expires = _iso(_now() + timedelta(hours=SESSION_HOURS))
+        length = timedelta(hours=SESSION_HOURS) if complete else timedelta(minutes=SIGN_IN_MINUTES)
         with self._connect() as db:
-            db.execute("INSERT INTO sessions VALUES (?, ?, ?)", (security.digest(token), user, expires))
+            db.execute(
+                "INSERT INTO sessions (token, user, expires_at, verified) VALUES (?, ?, ?, ?)",
+                (security.digest(token), user, _iso(_now() + length), verified),
+            )
+            if complete:
+                db.execute("UPDATE users SET last_login = ? WHERE name = ?", (_iso(_now()), user))
         return token
 
-    def session_user(self, token: str) -> str | None:
+    def session(self, token: str) -> dict | None:
+        """The user of a session together with how far the sign-in is."""
         with self._connect() as db:
             row = db.execute(
-                "SELECT user FROM sessions WHERE token = ? AND expires_at > ?",
+                "SELECT users.*, verified, new_totp FROM sessions JOIN users ON name = user"
+                " WHERE token = ? AND expires_at > ?",
                 (security.digest(token), _iso(_now())),
             ).fetchone()
-        return row["user"] if row else None
+        return dict(row) if row else None
+
+    def offer_two_step(self, token: str, secret: str) -> None:
+        with self._connect() as db:
+            db.execute("UPDATE sessions SET new_totp = ? WHERE token = ?", (secret, security.digest(token)))
 
     def end_session(self, token: str) -> None:
         with self._connect() as db:
             db.execute("DELETE FROM sessions WHERE token = ?", (security.digest(token),))
+
+    # Record of who managed what
+
+    def note(self, user: str, action: str, detail: str = "") -> None:
+        with self._connect() as db:
+            db.execute(
+                "INSERT INTO panel_log (at, user, action, detail) VALUES (?, ?, ?, ?)",
+                (_iso(_now()), user, action, detail),
+            )
+
+    def log(self) -> list[dict]:
+        with self._connect() as db:
+            rows = db.execute("SELECT at, user, action, detail FROM panel_log ORDER BY id DESC LIMIT 100")
+            return [dict(r) for r in rows]
 
     # Keys that let the extension send
 
@@ -202,6 +352,7 @@ class Store:
             db.execute("DELETE FROM reports WHERE received_at < ?", (reports,))
             db.execute("DELETE FROM counts WHERE day < ?", (counts,))
             db.execute("DELETE FROM sessions WHERE expires_at <= ?", (_iso(_now()),))
+            db.execute("DELETE FROM panel_log WHERE at < ?", (_iso(_now() - timedelta(days=LOG_DAYS)),))
         # The write-ahead log still holds the deleted text until it is emptied.
         self._empty_log()
 

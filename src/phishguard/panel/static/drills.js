@@ -1,5 +1,5 @@
 // Phishing drills: list, new drill, results.
-import { api, button, confirmButton, el, whenText } from "./dom.js";
+import { api, button, confirmButton, el, secret, whenText } from "./dom.js";
 import { reveal } from "./safe.js";
 
 const STATE = { sending: "Gönderiliyor", sent: "Gönderildi", stopped: "Durduruldu" };
@@ -44,15 +44,11 @@ function domains(list, redraw) {
         note.textContent = verified ? "Kayıt yerinde." : "Kayıt henüz görünmüyor. DNS değişikliğinin yayılması birkaç saat sürebilir.";
       } else redraw();
     }, note));
-    const field = (label, value) => {
-      const copy = button("Kopyala", async () => { await navigator.clipboard.writeText(value); copy.textContent = "Kopyalandı"; });
-      return el("div", { className: "secret" }, el("div", {}, el("strong", {}, label), copy), el("pre", {}, value));
-    };
     return el("li", {}, el("div", { className: "between" },
       el("div", {}, d.domain, el("small", {}, d.verified_at ? "Doğrulandı" : "Doğrulanmadı")),
       el("div", { className: "actions" }, check, confirmButton("Kaldır", "Emin misiniz? Kaldır", async () => { await post("/domains/remove", { domain: d.domain }); redraw(); }))),
     d.verified_at ? null : el("div", {}, el("p", { className: "muted step" }, "Alan adınızın DNS ayarlarına aşağıdaki TXT kaydını ekleyin, sonra Doğrula'ya basın."),
-      field("Ad", `_phishguard.${d.domain}`), field("Değer", d.code)), note);
+      secret("Ad", `_phishguard.${d.domain}`), secret("Değer", d.code)), note);
   });
   const input = el("input", { required: true, placeholder: "firma.com", autocapitalize: "none" });
   const note = el("p", { className: "error", role: "alert" });
@@ -80,7 +76,7 @@ export async function drawDrills(redraw) {
       el("tbody", {}, ...data.items.map(row))))
       : el("section", { className: "panel empty" }, el("strong", {}, "Henüz tatbikat yapılmadı"),
         el("span", {}, "Çalışanlarınıza zararsız bir phishing e-postası gönderip kaç kişinin fark ettiğini görürsünüz.")),
-    data.manager ? null : el("p", { className: "panel callout" }, "Tatbikat başlatmak ayrı bir yetkidir. Sunucuda ", el("code", {}, "phishguard-panel drills KULLANICI"), " komutuyla verilir."),
+    data.manager ? null : el("p", { className: "panel callout" }, "Tatbikat başlatmak ayrı bir yetkidir. Bir yönetici Kullanıcılar sayfasından verebilir."),
     data.manager && !data.mail ? el("p", { className: "panel callout" }, el("strong", {}, "Posta sunucusu ayarlı değil. "), "Sunucuda PHISHGUARD_SMTP_HOST ve ilgili ayarları yapıp paneli yeniden başlatın.") : null,
     data.manager ? domains(data.domains, redraw) : null,
     data.log.length ? el("details", { className: "panel" }, el("summary", {}, "Alan adı ve deneme kayıtları"), record(data.log)) : null,

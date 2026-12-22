@@ -16,7 +16,7 @@ Bilgi işlem, çalışanlara zararsız bir alıştırma e-postası gönderir ve 
    ```
 
    Varsayılan port 587 ve STARTTLS'tir. Gerekirse `SMTP_PORT` ve `SMTP_SECURITY` (`starttls`, `tls` veya parolasız iç sunucular için `none`) ekleyin. Hesabın, tatbikatın gönderen adresleriyle (örneğin `bildirim@`) göndermesine izin verilmelidir.
-2. **Yetki.** Tatbikat yapacak kişiye izin verin: `docker compose exec panel phishguard-panel drills deniz`
+2. **Yetki.** Bir yönetici, **Kullanıcılar** sayfasında tatbikat yapacak kişinin yanındaki **Tatbikat yapabilir** kutusunu işaretler. Görüntüleyenlere verilemez.
 3. **Alan adı.** Panelde **Tatbikat** sayfasında alan adınızı ekleyin, gösterilen TXT kaydını DNS ayarlarınıza yazın ve **Doğrula**'ya basın. Kayıt her tatbikatın başında yeniden kontrol edilir, silmeyin.
 4. **Deneme.** Yeni tatbikatta önce **Bana dene** ile kendinize gönderin. Spam klasörüne düşerse posta yöneticisi, `X-PhishGuard-Drill` başlığını taşıyan ve kendi sunucunuzdan gelen e-postalara izin verebilir.
 
