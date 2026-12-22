@@ -107,9 +107,13 @@ Chrome eklentisi, Gmail'de veya tarayıcıdaki Outlook'ta açık e-postanın üs
 
 **Kurulum:** `chrome://extensions` adresini açın, **Geliştirici modu**nu etkinleştirin, **Paketlenmemiş öğe yükle** ile bu depodaki `extension` klasörünü seçin ve posta sayfasını yenileyin.
 
-**Neden? Açıklamayı aç** bağlantısı o e-postaya özel sayfayı açar: neden phishing olabilir, neden olmayabilir, ne yapmalı, neler incelenemedi. Araç çubuğundaki simge geçmişi ve ayarları açar.
+**Neden? Açıklamayı aç** bağlantısı o e-postaya özel sayfayı açar: neden phishing olabilir, neden olmayabilir, ne yapmalı, neler incelenemedi.
 
-<p align="center"><img src="docs/images/report.png" width="640" alt="65 puanlık sonuç, kesin olmadığı uyarısı ve işaretlerin açıklaması"></p>
+Araç çubuğundaki simge küçük bir pencere açar: açık e-postanın skoru, otomatik kontrol ve bağlantı uyarısı anahtarları, son 7 günün sayıları.
+
+<p align="center"><img src="docs/images/popup.png" width="340" alt="Açık e-postanın 78 puanlık sonucunu ve iki anahtarı gösteren küçük pencere"></p>
+
+<p align="center"><img src="docs/images/report.png" width="640" alt="78 puanlık sonuç, kesin olmadığı uyarısı ve işaretlerin açıklaması"></p>
 
 ### Şirket alan adları
 
@@ -125,7 +129,7 @@ Eklenti ilk açılışta şirket alan adlarınızı sorar. Sonuç şöyle etkile
 
 Doğrulanmış bir çalışandan gelen e-postada bile bağlantı uyarıları tam ağırlıkla sayılır, çünkü hesap ele geçirilmiş olabilir. Bu kuralların puanları elle seçildi. Etiketli şirket içi e-posta verisi olmadığı için başarıları ölçülmedi.
 
-<p align="center"><img src="docs/images/company-settings.png" width="640" alt="Şirket alan adı ayarları"></p>
+<p align="center"><img src="docs/images/company-settings.png" width="640" alt="Ayarlar sayfası: kontroller, dil ve şirket alan adları"></p>
 
 ### Bilinmesi gerekenler
 
