@@ -56,6 +56,7 @@ PhishGuard bu ayrıntılara sizin yerinize bakar. Açtığınız e-postanın **d
 - [Haftalık özet ve geçmiş](#haftalık-özet-ve-geçmiş)
 - [Dil desteği](#dil-desteği)
 - [Bilgi işlem paneli](#bilgi-işlem-paneli)
+- [Phishing tatbikatı](#phishing-tatbikatı)
 
 ### Otomatik kontrol
 
@@ -262,6 +263,14 @@ Türkçe ve İngilizce e-postalar için ayrı modeller vardır, e-postanın dili
 
 <p align="center"><img src="docs/images/panel/overview.png" width="720" alt="Panelin genel bakış sayfası: kontrol edilen, riskli ve bildirilen e-posta sayıları, günlük çubuklar ve en sık görülen yöntemler"></p>
 <p align="center"><img src="docs/images/panel/reports.png" width="720" alt="Çalışanların bildirdiği e-postalar, PhishGuard skoru ve bilgi işlemin kararı"></p>
+
+### Phishing tatbikatı
+
+Bilgi işlem, çalışanlara zararsız bir alıştırma e-postası gönderir ve kaç kişinin fark ettiğini görür. Yalnızca şirketin kendine ait olduğunu kanıtladığı alan adlarına gönderilebilir. Bağlantıya tıklayan kişi, bunun bir tatbikat olduğunu ve işaretleri anlatan bir sayfa görür. Hiçbir yerde parola istenmez.
+
+**Nasıl kullanılır?** Panelde **Tatbikat** sayfasında bir senaryo seçilir ve çalışanların adresleri yazılır. Çalışanlar **Bilgi işleme bildir** ile bildirdikçe sonuçlar güncellenir. Hazırlık ve sınırlar: [docs/DRILLS.md](docs/DRILLS.md)
+
+<p align="center"><img src="docs/images/panel/drill.png" width="720" alt="Bir tatbikatın sonuçları: gönderilen e-posta, bildirenlerin ve tıklayanların oranı"></p>
 
 <sub>Ekran görüntüleri eklentinin gerçek çıktısıdır. E-postalar ve paneldeki sayılar uydurmadır, e-postalar Gmail'i temsil eden bir test sayfasında açılmıştır.</sub>
 

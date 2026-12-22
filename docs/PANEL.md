@@ -35,6 +35,7 @@ Alan adı internetten erişilebiliyorsa HTTPS sertifikası kendiliğinden alın�
 |---|---|
 | Kullanıcı eklemek, parola sıfırlamak | `docker compose exec panel phishguard-panel add-user AD` |
 | Kullanıcı silmek | `docker compose exec panel phishguard-panel remove-user AD` |
+| Tatbikat yetkisi vermek, geri almak | `docker compose exec panel phishguard-panel drills AD`, sonuna `--off` |
 | Güncellemek | Yeni sürümü indirip `docker compose up -d --build` |
 
 Yedek alırsanız `panel-data` biriminin yedeğinde de kişisel veri bulunur. Panelden silinen bildirimler eski yedeklerde kalır.
@@ -44,7 +45,7 @@ Yedek alırsanız `panel-data` biriminin yedeğinde de kişisel veri bulunur. Pa
 - Bildirilen e-posta düşmanca içerik sayılır. Yalnızca düz metin gösterilir. HTML, resim ve ek dosyası panele hiç gelmez, bağlantılar `hxxps://ornek[.]com` biçiminde yazılır ve tıklanamaz. Yazı yönünü değiştiren gizli karakterler görünür yapılır.
 - Eklentinin anahtarı yalnızca gönderebilir, hiçbir şeyi okuyamaz. Bütün çalışanlarda aynıdır, bu yüzden bir çalışan onu bulup sahte bildirim gönderebilir. Bildiren adresinin yanında “doğrulanmadı” yazması bundandır.
 - Parolalar scrypt ile, oturumlar ve anahtarlar yalnızca özetleriyle saklanır. Yanlış parola denemeleri sınırlanır. Oturum 12 saat sürer.
-- Bütün kullanıcılar aynı yetkiye sahiptir. İki aşamalı giriş yoktur, bu yüzden paneli internete açmak yerine şirket ağında veya VPN arkasında tutmanız önerilir.
+- Bütün kullanıcılar aynı yetkiye sahiptir, yalnızca tatbikat yapmak ayrıca verilen bir yetkidir. İki aşamalı giriş yoktur, bu yüzden paneli internete açmak yerine şirket ağında veya VPN arkasında tutmanız önerilir.
 - Bildirimler 90 gün sonra kendiliğinden silinir, süre ayarlardan 30 gün ile 1 yıl arasında seçilir. Sayılar 400 gün tutulur.
 - Bir çalışanın bütün bildirimleri tek seferde silinebilir (bildirim sayfasının altında). Silinen kaydın yeri diskte sıfırlanır.
 
@@ -53,5 +54,7 @@ Bildirimler kişisel veri içerebilir. Çalışanları bilgilendirmek ve saklama
 ## Sayıların sınırı
 
 Sayılar şirket toplamı olarak gösterilir. Eklentiyi yalnızca bir iki kişi kullanıyorsa toplam da o kişileri anlatır. “Yöntemler” PhishGuard'ın bulduğu işaretlerdir, saldırının kesin tespiti değildir.
+
+Çalışanlara alıştırma e-postası göndermek: [DRILLS.md](DRILLS.md)
 
 Eklentiyle panel arasındaki veri biçimi: [PANEL_API.md](PANEL_API.md)

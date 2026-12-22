@@ -2,15 +2,18 @@
 
 /api/v1/*     used by the extension; needs a key that can only send (docs/PANEL_API.md)
 /api/panel/*  used by the panel's own pages; needs a signed-in user
+/b/*          the page behind the link of a phishing drill; open to everyone
 """
 
 from __future__ import annotations
 
 import asyncio
 import contextlib
+import logging
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
+from urllib.parse import urlsplit
 from uuid import UUID
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
@@ -20,8 +23,10 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
 
+from . import drills as drill_module
 from . import security
-from .store import SESSION_HOURS, Store
+from .drill_store import DrillStore
+from .store import SESSION_HOURS, Store, _iso, _now
 
 STATIC_DIR = Path(__file__).parent / "static"
 COOKIE = "phishguard_panel"
@@ -32,6 +37,7 @@ _CSP = (
     "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 )
 _LOCAL = {"localhost", "127.0.0.1"}
+_DRILL_FILES = {"/static/drill-page.css", "/static/drill-page.js", "/static/icon.svg"}
 
 Name = Annotated[str, StringConstraints(max_length=300)]
 HeaderName = Annotated[str, StringConstraints(max_length=100)]
@@ -132,8 +138,16 @@ def signed_in(request: Request) -> str:
 User = Annotated[str, Depends(signed_in)]
 
 
-def create_app(db_path: Path, allowed_hosts: list[str]) -> FastAPI:
+def create_app(
+    db_path: Path, allowed_hosts: list[str], drill_options: dict[str, Any] | None = None
+) -> FastAPI:
+    """drill_options: arguments of drills.Drills, such as the mail server."""
     store = Store(db_path)
+    drills = drill_module.Drills(DrillStore(store), **(drill_options or {}))
+    # An own address for drill links shows only the drill page, never the panel.
+    drill_host = urlsplit(drills.link_base or "").hostname
+    if drill_host in allowed_hosts:
+        drill_host = None
     limiter = security.RateLimiter()
     # Checked when the name is unknown, so that both cases take equally long.
     no_user = security.hash_password(security.new_token())
@@ -144,14 +158,26 @@ def create_app(db_path: Path, allowed_hosts: list[str]) -> FastAPI:
             while True:
                 with contextlib.suppress(Exception):  # a busy database: the next round tries again
                     await asyncio.to_thread(store.purge)
+                    await asyncio.to_thread(drills.store.purge)
                 await asyncio.sleep(3600)
 
-        task = asyncio.create_task(purge_hourly())
+        async def send_drills() -> None:
+            while True:
+                try:
+                    wait = await asyncio.to_thread(drills.send_waiting)
+                except Exception:
+                    logging.getLogger("uvicorn.error").exception("Sending a drill failed")
+                    wait = 60
+                await asyncio.sleep(wait)
+
+        tasks = [asyncio.create_task(purge_hourly()), asyncio.create_task(send_drills())]
         yield
-        task.cancel()
+        for task in tasks:
+            task.cancel()
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.store = store
+    app.state.drills = drills
 
     @app.middleware("http")
     async def protect(request: Request, call_next):
@@ -159,7 +185,10 @@ def create_app(db_path: Path, allowed_hosts: list[str]) -> FastAPI:
         for_extension = path.startswith("/api/v1/")
         length = request.headers.get("content-length", "0")
         changes = path.startswith("/api/panel/") and request.method != "GET"
-        if for_extension and request.method == "OPTIONS":
+        on_drill_host = drill_host is not None and request.url.hostname == drill_host
+        if on_drill_host and not path.startswith(drill_module.PATH) and path not in _DRILL_FILES:
+            response = Response(status_code=404)
+        elif for_extension and request.method == "OPTIONS":
             response = Response(status_code=204)
             response.headers["Access-Control-Allow-Methods"] = "GET, POST"
             response.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type"
@@ -184,7 +213,8 @@ def create_app(db_path: Path, allowed_hosts: list[str]) -> FastAPI:
         return response
 
     # Without this check a web page could point its own domain at the panel (DNS rebinding).
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts)
+    hosts = [*allowed_hosts, drill_host] if drill_host else allowed_hosts
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
 
     @app.exception_handler(RequestValidationError)
     async def invalid(request: Request, error: RequestValidationError) -> JSONResponse:
@@ -223,7 +253,14 @@ def create_app(db_path: Path, allowed_hosts: list[str]) -> FastAPI:
         limiter.add(name)
         if store.reports_since(24) >= MAX_REPORTS_PER_DAY:
             raise HTTPException(429, "Günlük bildirim sınırı doldu.", {"Retry-After": "3600"})
-        received, new = store.add_report(report.model_dump(mode="json", by_alias=True))
+        data = report.model_dump(mode="json", by_alias=True)
+        number, only_drill = drills.recognise(data["email"], data["note"])
+        if only_drill:  # noticed and counted; the text is already known, so nothing is stored
+            response.status_code = 201
+            return {"id": str(report.id), "received_at": _iso(_now()), "drill": True}
+        if number is not None:
+            data["drill"] = number
+        received, new = store.add_report(data)
         response.status_code = 201 if new else 200
         return {"id": str(report.id), "received_at": received}
 
@@ -318,6 +355,7 @@ def create_app(db_path: Path, allowed_hosts: list[str]) -> FastAPI:
 
     @app.post("/api/panel/reports/delete-reporter")
     def delete_reporter(body: Reporter, user: User) -> dict:
+        drills.store.forget_address(body.reporter.strip().lower())
         return {"deleted": store.delete_reporter(body.reporter)}
 
     # Panel: settings
@@ -340,6 +378,8 @@ def create_app(db_path: Path, allowed_hosts: list[str]) -> FastAPI:
         if not store.remove_key(key_id):
             raise HTTPException(404, "Anahtar bulunamadı.")
 
+    app.include_router(drill_module.panel_routes(drills, signed_in, limiter))
+    app.include_router(drill_module.link_routes(drills))
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
     @app.get("/health")

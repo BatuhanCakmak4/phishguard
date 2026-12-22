@@ -1,4 +1,4 @@
-"""Command line of the IT panel: serve, demo, add-user, remove-user."""
+"""Command line of the IT panel: serve, demo, add-user, remove-user, drills."""
 
 from __future__ import annotations
 
@@ -9,6 +9,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from . import drill_mail
+from .drill_store import DrillStore
 from .security import MIN_PASSWORD
 from .store import Store
 
@@ -41,6 +43,9 @@ def main(argv: list[str] | None = None) -> int:
     add.add_argument("name")
     remove = commands.add_parser("remove-user", help="Kullanıcıyı sil")
     remove.add_argument("name")
+    drills = commands.add_parser("drills", help="Kullanıcıya tatbikat yetkisi ver")
+    drills.add_argument("name")
+    drills.add_argument("--off", action="store_true", help="Yetkiyi geri al")
     args = parser.parse_args(argv)
 
     if args.command == "demo":
@@ -50,8 +55,9 @@ def main(argv: list[str] | None = None) -> int:
         from .app import create_app
 
         with tempfile.TemporaryDirectory() as folder:
-            app = create_app(Path(folder) / "demo.db", ["127.0.0.1", "localhost"])
+            app = create_app(Path(folder) / "demo.db", ["127.0.0.1", "localhost"], data.DRILL_OPTIONS)
             data.fill(app.state.store)
+            data.fill_drills(app.state.drills.store)
             print(f"http://localhost:{args.port}  Kullanıcı: {data.USER}  Parola: {data.PASSWORD}")
             uvicorn.run(app, host="127.0.0.1", port=args.port, server_header=False)
         return 0
@@ -62,7 +68,15 @@ def main(argv: list[str] | None = None) -> int:
         from .app import create_app
 
         extra = [h.strip() for h in os.environ.get("PHISHGUARD_PANEL_HOSTS", "").split(",") if h.strip()]
-        app = create_app(args.db, ["127.0.0.1", "localhost", *extra])
+        try:
+            options = {
+                "server": drill_mail.mail_server(os.environ),
+                "link_base": drill_mail.drill_url(os.environ),
+            }
+        except drill_mail.ConfigError as error:
+            print(error, file=sys.stderr)
+            return 1
+        app = create_app(args.db, ["127.0.0.1", "localhost", *extra], options)
         if not app.state.store.users():
             print("Henüz kullanıcı yok. Eklemek için: phishguard-panel add-user AD", file=sys.stderr)
         # One process: the rate limits are kept in memory.
@@ -74,6 +88,13 @@ def main(argv: list[str] | None = None) -> int:
         print("Geçersiz kullanıcı adı.", file=sys.stderr)
         return 1
     store = Store(args.db)
+    if args.command == "drills":
+        if name not in store.users():
+            print("Böyle bir kullanıcı yok.", file=sys.stderr)
+            return 1
+        DrillStore(store).set_manager(name, not args.off)
+        print(f"{name} artık tatbikat {'yapamaz' if args.off else 'yapabilir'}.")
+        return 0
     if args.command == "add-user":
         password = _ask_password()
         if password is None:

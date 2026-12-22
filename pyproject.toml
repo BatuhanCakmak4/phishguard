@@ -21,10 +21,11 @@ dependencies = [
   "uvicorn>=0.29",
   "pyyaml>=6",
   "polib>=1.2",
+  "dnspython>=2.6",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.5"]
+dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.5", "aiosmtpd>=1.4"]
 
 [project.scripts]
 phishguard = "phishguard.cli:main"

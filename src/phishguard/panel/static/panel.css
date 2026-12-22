@@ -95,6 +95,13 @@ code, pre { font-family: var(--mono); font-size: 13px; }
 .inline { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-top: 16px; } .inline label { flex: 1 1 220px; }
 .secret { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; } .secret > div { display: flex; justify-content: space-between; align-items: center; } .secret pre { margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 
+a.primary { text-decoration: none; }
+textarea { display: block; width: 100%; margin-top: 6px; font: 13px/1.6 var(--mono); color: var(--text); background: var(--bg); border: 1px solid #364046; border-radius: 8px; padding: 10px 12px; resize: vertical; }
+label select { display: block; width: 100%; margin-top: 6px; } label + .muted, .step { margin-top: 12px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.sample { margin: 16px 0; padding: 14px 18px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; } .sample dl { margin: 0 0 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line); } .sample > :last-child { margin: 0; } .sample .link { color: var(--accent); text-decoration: underline; }
+.outcome .good { background: var(--good); } .outcome .warn { background: var(--warn); } .outcome .bad { background: var(--bad); } .outcome .none { background: #55616a; }
+
 @media (max-width: 720px) {
   .topbar { flex-wrap: wrap; gap: 0 12px; padding: 8px 14px 0; } nav { order: 3; width: 100%; height: 42px; } nav a { padding: 2px 10px 0; }
   .hide-sm, #user { display: none; } main { padding: 14px; } .toolbar h1 { width: 100%; } .toolbar input { flex: 1; min-width: 0; }

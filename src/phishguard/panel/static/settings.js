@@ -77,7 +77,7 @@ export async function drawSettings(redraw) {
       el("p", { className: "muted" }, "Bildirimler kişisel veri içerir. Süresi dolanlar kendiliğinden, kalıcı olarak silinir."),
       el("div", { className: "actions" }, days, save)),
     el("section", { className: "panel" }, el("h2", {}, "Kullanıcılar"),
-      el("p", { className: "muted" }, "Hepsi aynı yetkiye sahiptir. Eklemek veya silmek için sunucuda phishguard-panel add-user ve remove-user komutlarını kullanın."),
+      el("p", { className: "muted" }, "Tatbikat yapma dışında hepsi aynı yetkiye sahiptir. Eklemek veya silmek için sunucuda phishguard-panel add-user ve remove-user komutlarını kullanın."),
       el("p", {}, settings.users.join(", "))),
     el("section", { className: "panel" }, el("h2", {}, "Parolanız"), ...passwordForm()),
   ];
