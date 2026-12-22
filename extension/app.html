@@ -14,6 +14,7 @@
     <div class="brand"><img src="shared/icon.svg" alt="" width="26" height="26"><span>PhishGuard</span></div>
     <nav class="tabs" aria-label="Bölümler">
       <a href="#history" data-view="history">Geçmiş</a>
+      <a href="#summary" data-view="summary">Haftalık özet</a>
       <a href="#settings" data-view="settings">Ayarlar</a>
     </nav>
   </header>
@@ -22,8 +23,11 @@
 
     <section data-section="history" hidden>
       <div class="toolbar"><h1>Kontrol edilen e-postalar</h1><button class="ghost" id="clear">Hepsini sil</button></div>
+      <p class="note">“Hepsini sil” haftalık özeti ve bilinen gönderenleri de siler. Ayarlar kalır.</p>
       <div id="history"></div>
     </section>
+
+    <section data-section="summary" class="narrow" hidden><h1>Son 7 gün</h1><div id="summary"></div></section>
 
     <section data-section="settings" class="narrow" hidden>
       <div class="panel" id="welcome" hidden>
@@ -50,7 +54,24 @@
         </ul>
         <p class="muted">Sahte marka sitesi gibi güçlü bağlantı uyarıları, doğrulanmış bir çalışandan gelse de gösterilir. Hesabı ele geçirilmiş olabilir.</p>
       </div>
-      <p class="note">Ayarlar ve son 50 kontrol yalnızca bu tarayıcıda saklanır.</p>
+      <div class="panel">
+        <h2>Güvenli dediğiniz gönderenler</h2>
+        <p class="muted">Karttaki “Yanlış alarm” düğmesiyle eklenir. Gmail gönderenin kimliğini doğrularsa sonraki e-postalarında skor düşer. Outlook'ta doğrulama okunamadığı için düşmez.</p>
+        <ul id="trusted"></ul>
+      </div>
+      <div class="panel">
+        <h2>Kontroller</h2>
+        <label class="switch"><input type="checkbox" id="autoCheck"> E-posta açılınca kendiliğinden kontrol et</label>
+        <p class="muted">Kapalıyken e-postanın üstünde Kontrol et düğmesi görünür. İki durumda da e-posta bilgisayarınızdan çıkmaz.</p>
+        <label class="switch"><input type="checkbox" id="linkWarning"> Riskli e-postadaki bağlantıyı açmadan önce sor</label>
+        <p class="muted">Bağlantının gerçekte hangi siteye gittiğini gösterir. Sağ tık menüsünden açılan bağlantılarda sorulmaz.</p>
+      </div>
+      <div class="panel">
+        <h2><label for="language">Dil</label></h2>
+        <select id="language"><option value="tr">Türkçe</option><option value="en">English</option></select>
+        <p class="muted">E-postaların dili ayrıca algılanır, bu seçim yalnızca eklentinin yazılarını değiştirir.</p>
+      </div>
+      <p class="note">Ayarlar, son 100 kontrol, haftalık özet ve kontrol edilen gönderenlerin adresleri yalnızca bu tarayıcıda saklanır.</p>
     </section>
   </main>
   <script src="app.js" type="module"></script>

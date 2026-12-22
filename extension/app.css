@@ -8,6 +8,11 @@ body { font-size: 15px; } /* Chrome makes text on extension pages smaller. */
 .add-row { display: flex; gap: 10px; margin-top: 6px; }
 .add-row input { margin: 0; }
 #add .error { margin-top: 8px; }
-#domains { list-style: none; margin: 14px 0 0; padding: 0; }
-#domains li { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+#domains, #trusted { list-style: none; margin: 14px 0 0; padding: 0; }
+#domains li, #trusted li { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 #saved { margin: 10px 0 0; min-height: 1.5em; }
+.narrow h2 label { font: inherit; color: inherit; }
+.switch { display: flex; align-items: center; gap: 10px; } .switch input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 18px; margin-top: 16px; }
+.totals .panel { display: grid; gap: 2px; } .totals strong { font-size: 34px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.method { display: grid; grid-template-columns: minmax(0, 1fr) 160px 36px; align-items: center; gap: 14px; padding: 8px 0; } .method b { text-align: right; font-variant-numeric: tabular-nums; }

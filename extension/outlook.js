@@ -46,7 +46,18 @@ const SITE = {
     // Only the last address counts: the name before it is free text chosen by the sender.
     const [, name, address] = /^(.*)<\s*([^<>\s]+@[^<>\s]+)\s*>$/s.exec(text) ?? (/^[^<>\s]+@[^<>\s]+$/.test(text) ? [text, "", text] : [text, text, ""]);
     const heading = document.querySelector(this.subject);
-    return buildMessage(body, this, { subject: (heading?.getAttribute("title") || heading?.textContent || "").trim(), name, address });
+    const hidden = address || !line ? "" : this.askPage(line);
+    return buildMessage(body, this, { key: message?.id ?? null, subject: (heading?.getAttribute("title") || heading?.textContent || "").trim(), name, address: address || hidden });
+  },
+
+  // outlook-page.js can look where this script cannot. The answer comes before dispatchEvent returns.
+  askPage(line) {
+    let answer = "";
+    const listen = (event) => { answer = String(event.detail ?? ""); };
+    line.addEventListener("phishguard:address", listen, { once: true });
+    line.dispatchEvent(new CustomEvent("phishguard:address?"));
+    line.removeEventListener("phishguard:address", listen);
+    return /^[^\s<>@"]+@[^\s<>@"]+$/.test(answer) ? answer : "";
   },
 
   // Outlook's page does not hold SPF, DKIM, DMARC or Reply-To, so a sender is never verified here.

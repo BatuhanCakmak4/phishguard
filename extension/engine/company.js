@@ -8,7 +8,7 @@ import { first, readAddress, readAuthentication } from "./header.js";
 import { rules } from "./rules.js";
 import { combinePoints } from "./text.js";
 
-// What is left of the text score for a verified colleague. Links and headers keep their full
+// What is left of the text score for a verified colleague, or a verified sender the user trusts. Links and headers keep their full
 // weight, because a real colleague's account can be taken over.
 export const VERIFIED_TEXT_FACTOR = 0.25;
 const FORGED = 65, LOOKALIKE = 60, SAME_NAME = 30, NAMED = 50, LOOKALIKE_LINK = 45;
@@ -46,6 +46,14 @@ function verified(headers, domain) {
     if (/^dmarc\s*=\s*pass\b/.test(check)) return value("header\\.from") === domain;
     return /^dkim\s*=\s*pass\b/.test(check) && (value("header\\.i") === domain || value("header\\.d") === domain);
   });
+}
+
+// Senders the user marked with "false alarm". The rule is the same as for colleagues: the address
+// alone earns nothing, because anyone can write it.
+export function checkTrusted({ headers }, senders) {
+  const from = readAddress(first(headers, "from"));
+  if (!senders.includes(from.address) || !from.host) return null;
+  return { status: verified(headers, toUnicode(from.host)) ? "verified" : "unverified", address: from.address };
 }
 
 export function checkCompany({ headers }, domains) {

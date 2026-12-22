@@ -1,5 +1,5 @@
 // Runs the modules and explains the combined result, like phishguard.detector.
-import { VERIFIED_TEXT_FACTOR, checkCompany, judgeCompanyLink } from "./company.js";
+import { VERIFIED_TEXT_FACTOR, checkCompany, checkTrusted, judgeCompanyLink } from "./company.js";
 import { analyzeHeaders, first } from "./header.js";
 import { analyzeContent } from "./model.js";
 import { rules } from "./rules.js";
@@ -10,10 +10,11 @@ const { weights, suspicious_threshold: suspicious, phishing_threshold: phishing 
 const ORDER = { high: 0, medium: 1, low: 2, info: 3 };
 
 // models: {en, tr}; message: {subject, body (visible text), anchors: [{url, text}], headers: {name: [values]}}
-export function analyze(models, message, companyDomains = []) {
+export function analyze(models, message, { companyDomains = [], trustedSenders = [] } = {}) {
   const body = message.body.slice(0, rules.limits.maxTextChars);
   const email = { subject: strip(message.subject), body, headers: message.headers };
   const company = checkCompany(email, companyDomains);
+  const trusted = checkTrusted(email, trustedSenders);
   const links = mergeLinks(message.anchors, body);
   const modules = [
     analyzeContent(models, email),
@@ -21,7 +22,7 @@ export function analyze(models, message, companyDomains = []) {
     analyzeHeaders(email),
   ];
   const used = { ...weights };
-  if (company?.status === "verified") used.content *= VERIFIED_TEXT_FACTOR;
+  if (company?.status === "verified" || trusted?.status === "verified") used.content *= VERIFIED_TEXT_FACTOR;
   if (company?.findings.length) {
     modules.push({ name: "company", available: true, score: combinePoints(company.findings.map((f) => f.points)), findings: company.findings, details: {} });
     used.company = 1;
@@ -43,6 +44,7 @@ export function analyze(models, message, companyDomains = []) {
     category,
     thresholds: { suspicious, phishing },
     company: company && { status: company.status, domain: company.domain },
+    trusted,
     reasons,
     modules: Object.fromEntries(modules.map((m) => [m.name, { ...m, weight: used[m.name], share: round(100 * (shares[m.name] ?? 0), 1) }])),
     email: { subject: email.subject, body: email.body, from: first(email.headers, "from") ?? "" },

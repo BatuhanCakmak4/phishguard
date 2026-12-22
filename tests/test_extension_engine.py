@@ -196,7 +196,7 @@ def test_everyday_messages_get_the_same_result():
         expected.append(detector.analyze(ParsedEmail(subject, body, extract_urls_from_text(body), {})))
     languages = set()
     for i, (ours, theirs) in enumerate(zip(run(messages=messages)["results"], expected, strict=True)):
-        ours.pop("company"), theirs.pop("disclaimer")
+        ours.pop("company"), ours.pop("trusted"), theirs.pop("disclaimer")
         languages.add(ours["modules"]["content"]["details"]["language"])
         close(json.loads(json.dumps(theirs)), ours, f"mail {i}")
     assert languages == {"en", "tr"}
@@ -230,9 +230,38 @@ def test_whole_messages_get_the_same_result():
         links = _merge_links(own, extract_urls_from_text(body))
         expected.append(detector.analyze(ParsedEmail(subject, body, links, headers)))
     for i, (ours, theirs) in enumerate(zip(run(messages=messages)["results"], expected, strict=True)):
-        assert ours.pop("company") is None
+        assert ours.pop("company") is None and ours.pop("trusted") is None
         theirs.pop("disclaimer")
         close(json.loads(json.dumps(theirs)), ours, f"message {i}")
+
+
+def test_every_finding_has_an_english_text():
+    other = {"reply-to": ["x@reply.example"], "return-path": ["<b@bounce.example>"]}
+    senders = [{"from": [s]} | other for s in SENDERS]
+    auth = [{"from": ["a@b.com"], "authentication-results": [a]} for a in AUTH if a]
+    company = [{"from": [s]} for s in ("a@firma-x.com", "a@firma.net", "firma.com.tr <a@b.com>")]
+    company.append({"from": ["a@firma.com.tr"], "authentication-results": ["mx.google.com; dmarc=fail"]})
+    messages = [
+        {"subject": "", "body": body, "anchors": [], "headers": headers, "company": ["firma.com.tr"]}
+        for body, headers in zip(TEXTS * 2, [*senders, *auth, *company, *[{}] * len(TEXTS)], strict=False)
+    ]
+    anchors = [{"url": u, "text": t} for u, t in [*LINKS, ("https://firma-giris.com/", None)]]
+    messages.append({**messages[0], "anchors": anchors})
+    findings = [
+        finding
+        for result in run(messages=messages)["results"]
+        for module in result["modules"].values()
+        for part in [module, *module["details"].get("urls", [])]
+        for finding in part["findings"]
+    ]
+    assert len({f["code"] for f in findings}) > 40
+    titles = sorted({f["title"] for f in findings})
+    same = [a for a, b in zip(titles, run(english=titles)["english"], strict=True) if a == b]
+    assert same == []
+    # Details can quote the message, so only their fixed Turkish parts are checked.
+    details = sorted({re.sub("“[^”]*”", "“x”", f["detail"]) for f in findings})
+    fixed = "gerçek|taklit|karakter|Sonuç|adı |adıyla|modül|skoru|içeriğin"
+    assert [d for d in run(english=details)["english"] if re.search(fixed, d)] == []
 
 
 # --- Company domains exist only in the extension ---
@@ -308,6 +337,21 @@ def test_links_to_company_lookalikes_raise_the_score():
     assert "company_link" in [r["code"] for r in result["reasons"]]
     own = company("Ayşe <ayse@example.com>", None, [("http://portal.firma.com.tr/account", None)])
     assert own["modules"]["url"]["score"] == 0
+
+
+def test_trusted_sender_counts_only_when_verified():
+    def score(auth, sender="IT <it@firma.com.tr>"):
+        headers = {"from": [sender], "authentication-results": [auth]}
+        message = {"subject": "", "body": NOTICE, "headers": headers, "anchors": []}
+        plain, trusted = run(messages=[message, message | {"trusted": ["it@firma.com.tr"]}])["results"]
+        return plain["score"], trusted["score"], (trusted["trusted"] or {}).get("status")
+
+    before, after, status = score(PASS)
+    assert status == "verified" and after < before / 2
+    before, after, status = score("mx.google.com; dmarc=fail header.from=firma.com.tr")
+    assert status == "unverified" and after == before
+    before, after, status = score(PASS, "Other <other@firma.com.tr>")
+    assert status is None and after == before
 
 
 def test_company_domain_input():

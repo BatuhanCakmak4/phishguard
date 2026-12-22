@@ -45,12 +45,14 @@ docs/                   Bu belgeler
 ```
 extension/
   gmail.js, gmail-original.js, outlook.js   Açık e-postayı posta sayfasında bulur
-  extract.js              E-postanın HTML'ini metne ve bağlantılara çevirir
+  outlook-page.js           Adı görünen gönderenin adresini Outlook'un sayfa verisinde arar
+  extract.js                E-postanın HTML'ini metne ve bağlantılara çevirir
   content.js                Düğme ve sonuç kartı
   background.js             Analizi çalıştırır
   engine/                   Python modüllerinin JavaScript karşılığı ve company.js
   app.html, app.js          Açıklama sayfası, geçmiş, ayarlar
-  store.js                  chrome.storage.local
+  store.js                  Ayarlar, geçmiş, bilinen gönderenler, haftalık özet (chrome.storage.local)
+  shared/i18n.js, texts.js  Arayüzün İngilizce metinleri. Kodda Türkçe metin anahtardır
   data/, shared/            scripts/build_extension.py üretir, elle değiştirilmez
 ```
 

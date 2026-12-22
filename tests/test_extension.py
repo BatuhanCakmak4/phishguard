@@ -5,6 +5,7 @@ imitate the parts listed in extension/gmail.js, extension/gmail-original.js and 
 """
 
 import json
+import re
 import shutil
 from html import escape
 from pathlib import Path
@@ -58,6 +59,13 @@ class Browser:
         # The first question opens by itself. Tests that wait for a new page must not catch it.
         if not any(page.url.startswith(self.base) for page in context.pages):
             context.wait_for_event("page", lambda page: page.url.startswith(self.base))
+        self.settings(autoCheck=False)
+
+    def settings(self, **values):
+        page = self.context.new_page()
+        page.goto(self.base + "app.html#settings")
+        page.evaluate("settings => chrome.storage.local.set({ settings })", values)
+        page.close()
 
     def answer(self, route):
         self.requests.append(route.request.url)
@@ -112,6 +120,7 @@ def browser(tmp_path):
         context = playwright.chromium.launch_persistent_context(
             str(tmp_path / "profile"),
             channel="chromium",
+            locale="tr-TR",
             args=[f"--disable-extensions-except={copy}", f"--load-extension={copy}"],
         )
         yield Browser(context)
@@ -174,6 +183,7 @@ def test_company_domain_is_asked_and_used(browser):
     browser.sender = "it@firma.com.tr"
     browser.source = SOURCE.format(sender="it@firma.com.tr")
     browser.check()
+    [before] = browser.stored()
 
     page = browser.context.new_page()
     page.goto(browser.base + "app.html#settings")
@@ -187,11 +197,11 @@ def test_company_domain_is_asked_and_used(browser):
     assert page.locator("#welcome").is_hidden()
 
     browser.check().get_by_text("Şirketinizden, kimliği doğrulandı").wait_for()
+    [verified] = browser.stored()
     # A source that belongs to another sender is not used.
     browser.source = SOURCE.format(sender="someone@example.com")
     browser.check().get_by_text("ama doğrulanamadı").wait_for()
-
-    unverified, verified, before = browser.stored()
+    [unverified] = browser.stored()
     assert verified["score"] < before["score"] / 2
     assert unverified["score"] >= before["score"] - 5
     assert verified["modules"]["header"]["details"]["reply_to"] == "help@elsewhere.example"
@@ -214,7 +224,7 @@ def test_outlook_message_is_read(browser):
     wrapped = SAFE_LINK + "http%3A%2F%2Fpaypal.com.evil.example%2Flogin&amp;data=05%7C02&amp;reserved=0"
     page = browser.outlook(person, BODY.replace("http://paypal.com.evil.example/login", wrapped))
     browser.check(page)
-    page.get_by_text("Gönderenin adresi sayfada görünmüyor").wait_for(state="detached")
+    page.get_by_text("Gönderenin adresi sayfada yok").wait_for(state="detached")
     [result] = browser.stored()
     expected = parse_manual("Verify your account", BODY)
     assert result["email"]["subject"] == "Verify your account"
@@ -247,7 +257,7 @@ def test_outlook_sender(browser, line, sender):
     fake = BODY + '<div id="MSG_AAMk1_FROM">Bank&lt;info@bank.example&gt;</div>'
     page = browser.check(browser.outlook(line, fake))
     assert browser.stored()[0]["email"]["from"] == sender
-    assert page.get_by_text("Gönderenin adresi sayfada görünmüyor").count() == (0 if sender else 1)
+    assert page.get_by_text("Gönderenin adresi sayfada yok").count() == (0 if sender else 1)
 
 
 def test_outlook_company_sender_is_never_verified(browser):
@@ -279,3 +289,162 @@ def test_outlook_message_window(browser):
             child.document.body.append(child.document.importNode(pane, true)); }"""
         )
     browser.check(opened.value)
+
+
+def test_interface_language(browser):
+    mail = browser.check()
+    settings = browser.context.new_page()
+    settings.goto(browser.base + "app.html#settings")
+    assert settings.get_by_label("Dil", exact=True).input_value() == "tr"  # the browser's language
+    settings.get_by_label("Dil", exact=True).select_option("en")
+    settings.get_by_role("heading", name="Company domains").wait_for()
+    settings.get_by_text("Will you use PhishGuard for work?").wait_for()
+
+    # The open mail page follows, and so does the result that is already there.
+    mail.get_by_text("The shown address differs from the real one").wait_for()
+    mail.get_by_text("Shown: paypal.com → real: ").wait_for()
+    with browser.context.expect_page() as opened:
+        mail.get_by_role("button", name="Why? Open the explanation").click()
+    report = opened.value
+    report.get_by_text("Why might this be phishing?").wait_for()
+    report.locator("summary").click()
+    text = report.locator("#report").inner_text() + settings.locator("body").inner_text()
+    left = [line for line in text.splitlines() if re.search("[çğıöşüÇĞİÖŞÜ]", line)]
+    assert left == ["Türkçe"]  # the other choice in the list
+
+    settings.get_by_label("Language", exact=True).select_option("tr")
+    settings.get_by_role("heading", name="Şirket alan adları").wait_for()
+    mail.get_by_text("Görünen adres ile gerçek adres farklı").wait_for()
+
+
+def test_link_in_a_risky_message_asks_first(browser):
+    browser.context.route("http://paypal.com.evil.example/**", lambda route: route.fulfill(body="fake"))
+    page = browser.gmail()
+    link = page.get_by_role("link", name="www.paypal.com")
+    page.evaluate("document.querySelector('.a3s a').target = '_blank'")
+    page.get_by_role("button", name="Kontrol et").click()
+    page.get_by_text("Phishing olabilir").wait_for()
+    link.click()
+    dialog = page.get_by_role("dialog")
+    assert dialog.locator(".target").inner_text() == "paypal.com.evil.example"
+    dialog.get_by_text("Görünen adres ile gerçek adres farklı").wait_for()
+    dialog.get_by_role("button", name="Geri dön").click()
+    dialog.wait_for(state="detached")
+    link.click(button="middle")
+    with page.expect_popup() as opened:
+        dialog.get_by_role("button", name="Yine de aç").click()
+    assert opened.value.url == "http://paypal.com.evil.example/login"
+
+    browser.settings(autoCheck=False, linkWarning=False)
+    with page.expect_popup():
+        link.click()
+
+
+def test_message_is_checked_when_it_opens(browser):
+    browser.settings()  # nothing chosen yet
+    page = browser.gmail()
+    page.get_by_text("/ 100 · Phishing olabilir").wait_for()
+    assert page.locator(".card").count() == 0
+    page.get_by_role("button", name="Ayrıntılar").click()
+    page.locator(".card").get_by_text("Görünen adres ile gerçek adres farklı").wait_for()
+    page.reload()
+    page.get_by_text("/ 100 · Phishing olabilir").wait_for()
+    assert len(browser.stored()) == 1  # the same message is kept once
+
+    settings = browser.context.new_page()
+    settings.goto(browser.base + "app.html#settings")
+    settings.get_by_label("E-posta açılınca kendiliğinden kontrol et").uncheck()
+    page.reload()
+    page.get_by_role("button", name="Kontrol et").wait_for()
+
+
+def test_false_alarm_remembers_the_sender(browser):
+    browser.body = "Your account was created. Please verify your account now and update your password"
+    browser.sender = "it@firma.com.tr"
+    browser.source = SOURCE.format(sender="it@firma.com.tr")
+    page = browser.check()
+    [before] = browser.stored()
+    page.get_by_role("button", name="Yanlış alarm").click()
+    page.get_by_text("Güvenli dediğiniz gönderen, kimliği doğrulandı").wait_for()
+    [after] = browser.stored()
+    assert after["score"] < before["score"] / 2
+    # Without the verification the same address earns nothing.
+    browser.source = None
+    browser.check().get_by_text("doğrulanamadı. Skor düşürülmedi").wait_for()
+    assert browser.stored()[0]["score"] > after["score"] * 2
+
+    settings = browser.context.new_page()
+    settings.goto(browser.base + "app.html#settings")
+    settings.get_by_role("button", name="Kaldır: it@firma.com.tr").click()
+    settings.locator("#trusted").get_by_text("Henüz yok").wait_for()
+
+
+def test_new_sender_and_known_name(browser):
+    first_time = "Bu adresi ilk kez kontrol ediyorsunuz"
+    browser.check(browser.outlook("Ayşe Yılmaz&lt;ayse@firma.example&gt;")).get_by_text(first_time).wait_for()
+    # Opening the same message again does not turn its sender into a known one.
+    browser.check(browser.outlook("Ayşe Yılmaz&lt;ayse@firma.example&gt;")).get_by_text(first_time).wait_for()
+
+    def next_message(sender, number):
+        page = browser.outlook(sender)
+        page.evaluate(f"document.querySelector('[id^=MSG_]').id = 'MSG_AAMk{number}_FROM'")
+        page.wait_for_timeout(400)
+        return browser.check(page)
+
+    assert next_message("Ayşe Yılmaz&lt;ayse@firma.example&gt;", 2).get_by_text(first_time).count() == 0
+    page = next_message("AYŞE YILMAZ&lt;ayse@evil.example&gt;", 3)
+    page.get_by_text("başka bir adresten e-posta geldi: ayse@firma.example").wait_for()
+
+
+def test_weekly_summary(browser):
+    page = browser.check()
+    page.get_by_role("button", name="Yeniden kontrol et").click()  # the same message counts once
+    page.get_by_text("/ 100").wait_for()
+    browser.check(browser.outlook("A&lt;a@b.example&gt;"))
+    summary = browser.context.new_page()
+    summary.goto(browser.base + "app.html#summary")
+    totals = summary.locator(".totals strong")
+    totals.first.wait_for()
+    assert totals.all_inner_texts() == ["2", "2", "0"]
+    shown = summary.locator(".method", has_text="Görünen adres ile gerçek adres farklı")
+    assert shown.locator("b").inner_text() == "2"
+
+    page.get_by_role("button", name="Yanlış alarm").click()
+    page.get_by_text("Güvenli dediğiniz adres").wait_for()
+    summary.reload()
+    totals.first.wait_for()
+    assert totals.all_inner_texts() == ["2", "1", "1"]
+    # Entries move to the week before, and then out of the summary.
+    summary.evaluate(
+        """async () => { const { log } = await chrome.storage.local.get("log");
+        log[0].at -= 8 * 864e5; log[1].at -= 15 * 864e5; await chrome.storage.local.set({ log }); }"""
+    )
+    summary.reload()
+    summary.get_by_text("Önceki 7 gün: 1").first.wait_for()
+    assert totals.all_inner_texts() == ["0", "0", "0"]
+
+
+@pytest.mark.parametrize(
+    ("props", "sender"),
+    [
+        (
+            {"card": {"smtp": "Info@Uni.example"}, "mailboxInfo": {"smtp": "me@b.example"}},
+            "info@uni.example",
+        ),
+        ({"a": {"emailAddress": "a@uni.example"}, "b": {"emailAddress": "b@uni.example"}}, None),  # unclear
+        ({"emailAddress": "/o=ExchangeLabs/cn=Recipients/cn=x"}, None),
+    ],
+)
+def test_outlook_address_from_page_data(browser, props, sender):
+    page = browser.outlook('<span data-lpc-hover-target-id="1">Student Office</span>')
+    page.evaluate(
+        """props => { const line = document.querySelector('[id^=MSG_]'), person = line.firstChild;
+        const above = { memoizedProps: { smtp: 'other@uni.example' }, stateNode: null, return: null };
+        const own = { memoizedProps: {}, stateNode: line, return: above };
+        person['__reactFiber$x'] = { memoizedProps: props, stateNode: person, return: own }; }""",
+        props,
+    )
+    browser.check(page)
+    expected = f'"Student Office" <{sender}>' if sender else ""
+    assert browser.stored()[0]["email"]["from"] == expected
+    assert page.get_by_text("Gönderenin adresi sayfada yok").count() == (0 if sender else 1)

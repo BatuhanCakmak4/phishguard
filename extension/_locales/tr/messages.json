@@ -1,0 +1,8 @@
+{
+  "description": {
+    "message": "Gmail'de veya tarayıcıdaki Outlook'ta açık e-postayı bilgisayarınızda inceler, risk düzeyini ve nedenlerini gösterir."
+  },
+  "action": {
+    "message": "PhishGuard geçmişi ve ayarları"
+  }
+}
