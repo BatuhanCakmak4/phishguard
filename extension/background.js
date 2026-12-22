@@ -1,8 +1,9 @@
-// Runs the analysis. Nothing is sent anywhere: the extension has no permission to contact a server,
-// and the only files it fetches are its own models.
+// Runs the analysis. Nothing about an email is sent anywhere: the only files this script fetches are
+// its own models and the public list of known phishing sites (sites.js).
 import { analyze } from "./engine/detector.js";
 import { first, readAddress } from "./engine/header.js";
 import { ContentModel } from "./engine/model.js";
+import { loadSites, refreshSites } from "./sites.js";
 import { addAnalysis, getSettings, logCheck, logFalseAlarm, noteSender, saveSettings } from "./store.js";
 
 const LANGUAGES = ["en", "tr"];
@@ -16,8 +17,10 @@ function loadModels() {
 const openPage = (hash) => chrome.tabs.create({ url: chrome.runtime.getURL(`app.html${hash}`) });
 
 async function check(message) {
-  const [models, settings] = await Promise.all([loadModels(), getSettings()]);
-  const result = analyze(models, message, settings);
+  const [models, settings, sites] = await Promise.all([loadModels(), getSettings(), loadSites().catch(() => null)]);
+  const result = analyze(models, message, settings, sites?.list);
+  result.sites = { updatedAt: sites?.updatedAt ?? null };
+  refreshSites(); // for the next check; this one does not wait for a download
   const sender = readAddress(first(message.headers, "from"));
   if (sender.address) result.sender = await noteSender(sender, message.key);
   await logCheck(result, message.key);
@@ -44,8 +47,16 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     }).then(() => reply({}), () => reply({ error: true }));
     return true;
   }
+  if (message?.type === "sites") {
+    refreshSites().then(() => reply({}));
+    return true;
+  }
   if (message?.type === "open") openPage(`#report-${Number(message.id)}`);
 });
 
 // Ask about company use once, also after an update from a version without settings.
-chrome.runtime.onInstalled.addListener(async () => { if (!(await getSettings()).companyDomains) openPage("#settings"); });
+chrome.runtime.onInstalled.addListener(async () => {
+  refreshSites();
+  if (!(await getSettings()).companyDomains) openPage("#settings");
+});
+chrome.runtime.onStartup.addListener(() => { refreshSites(); });

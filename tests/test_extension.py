@@ -7,7 +7,9 @@ imitate the parts listed in extension/gmail.js, extension/gmail-original.js and 
 import json
 import re
 import shutil
+import threading
 from html import escape
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
@@ -29,12 +31,13 @@ PAGE = """<!doctype html><meta charset="utf-8">
 <h2 class="hP">Verify your account</h2>
 <div class="adn ads" data-message-id="#msg-f:1853" data-legacy-message-id="73d">
 <span class="gD" email="{sender}" name="IT &quot;Desk&quot;">P</span>
-<div class="ii gt"><div class="a3s aiL">{body}<div class="ajR">trimmed-button</div></div></div></div>
+<div class="ii gt"><div class="a3s aiL">{body}<div class="ajR">trimmed-button</div></div></div>
+<div class="hq gt"><div class="aQH">{files}</div></div></div>
 <div class="adn ads" id="collapsed"><span class="gD" email="a@example.com">A</span></div>"""
 SAFE_LINK = "https://eur01.safelinks.protection.outlook.com/?url="
 OUTLOOK = """<!doctype html><meta charset="utf-8"><div id="ReadingPaneContainerId">
 <div role="heading" id="CONV_AAQk_SUBJECT" title="Verify your account"><span>Verify your account</span></div>
-<div class="message"><div role="heading" id="MSG_AAMk1_FROM">{sender}</div>
+<div class="message"><div role="heading" id="MSG_AAMk1_FROM">{sender}</div>{files}
 <div><div id="UniqueMessageBody_1" role="document"><div>{body}</div></div></div></div></div>"""
 SOURCE = """Delivered-To: me@example.com
 Authentication-Results: mx.google.com;
@@ -46,10 +49,31 @@ Reply-To: <help@elsewhere.example>
 From: not-a-header <x@example.com>"""
 
 
+LIST = "phishing-domains-ACTIVE"
+
+
+class ListServer(BaseHTTPRequestHandler):
+    """Stands in for the source of the site list, so that no test needs the network."""
+
+    files, asked = {}, []
+
+    def do_GET(self):
+        self.asked.append((self.path, dict(self.headers)))
+        body = self.files.get(self.path.lstrip("/"))
+        self.send_response(404 if body is None else 200)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+        self.wfile.write((body or "").encode())
+
+    def log_message(self, *args):
+        pass
+
+
 class Browser:
     def __init__(self, context):
         self.context, self.requests = context, []
         self.sender, self.source, self.body = "help@evil.example", None, BODY
+        self.files = ""
         context.set_default_timeout(10_000)
         context.route("https://mail.google.com/**", self.answer)
         context.route("https://outlook.cloud.microsoft/**", self.answer_outlook)
@@ -74,13 +98,13 @@ class Browser:
                 return route.fulfill(status=404)
             page = f'<pre class="raw_message_text" id="raw_message_text">{escape(self.source)}</pre>'
             return route.fulfill(body=page, content_type="text/html")
-        page = PAGE.format(sender=self.sender, body=self.body)
+        page = PAGE.format(sender=self.sender, body=self.body, files=self.files)
         headers = {"Content-Security-Policy": CSP}
         return route.fulfill(body=page, content_type="text/html", headers=headers)
 
     def answer_outlook(self, route):
         self.requests.append(route.request.url)
-        page = OUTLOOK.format(sender=self.sender, body=self.body)
+        page = OUTLOOK.format(sender=self.sender, body=self.body, files=self.files)
         headers = {"Content-Security-Policy": CSP}
         return route.fulfill(body=page, content_type="text/html", headers=headers)
 
@@ -123,12 +147,30 @@ class Browser:
 
 
 @pytest.fixture
-def browser(tmp_path):
+def source():
+    parts = {f"{LIST}{i}.txt": "".join(f"bad{i}-{n}.com\n" for n in range(800)) for i in (1, 2)}
+    ListServer.files = parts | {f"{LIST}.manifest.txt": f"{LIST}1.txt\n{LIST}1.txt\n{LIST}2.txt\n../x.txt\n"}
+    ListServer.asked = []
+    server = ThreadingHTTPServer(("127.0.0.1", 0), ListServer)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_port}/"
+    server.shutdown()
+
+
+@pytest.fixture
+def browser(tmp_path, source):
     # The copy opens the shadow root, which is closed to the page in the real extension.
     copy = shutil.copytree(EXTENSION, tmp_path / "extension")
     text = (copy / "content.js").read_text(encoding="utf-8")
     assert 'mode: "closed"' in text
     (copy / "content.js").write_text(text.replace('mode: "closed"', 'mode: "open"'), encoding="utf-8")
+    text = (copy / "sites.js").read_text(encoding="utf-8")
+    real = re.search(r'"(https://raw\.githubusercontent\.com/Phishing-Database/[^"]+)"', text)[1]
+    (copy / "sites.js").write_text(text.replace(real, source), encoding="utf-8")
+    text = (copy / "manifest.json").read_text(encoding="utf-8")
+    allowed = "https://raw.githubusercontent.com/Phishing-Database/"
+    assert allowed in text
+    (copy / "manifest.json").write_text(text.replace(allowed, source), encoding="utf-8")
     with sync_api.sync_playwright() as playwright:
         context = playwright.chromium.launch_persistent_context(
             str(tmp_path / "profile"),
@@ -140,9 +182,12 @@ def browser(tmp_path):
         context.close()
 
 
-def test_extension_cannot_reach_other_sites():
+def test_extension_can_only_reach_the_site_list():
     manifest = json.loads((EXTENSION / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["permissions"] == ["storage"] and "host_permissions" not in manifest
+    policy = manifest["content_security_policy"]["extension_pages"]
+    connect = next(part.split() for part in policy.split(";") if "connect-src" in part)
+    assert connect == ["connect-src", "'self'", "https://raw.githubusercontent.com/Phishing-Database/"]
 
 
 def test_check_shows_score_and_opens_the_report(browser):
@@ -500,3 +545,117 @@ def test_popup_in_english(browser):
     popup = browser.popup(browser.gmail())
     popup.get_by_text("Not checked yet").wait_for()
     assert not re.search("[çğıöşüÇĞİÖŞÜ]", popup.locator("body").inner_text())
+
+
+def wait_for_list(browser):
+    page = browser.context.new_page()
+    page.goto(browser.base + "app.html#settings")
+    page.get_by_text("1.600 site, son güncelleme").wait_for()
+    return page
+
+
+def test_link_to_a_listed_site(browser):
+    settings = wait_for_list(browser)
+    assert [path for path, _ in ListServer.asked] == [f"/{LIST}{part}.txt" for part in (".manifest", 1, 2)]
+    browser.settings()
+    browser.body = 'Lunch on Thursday? <a href="https://www.bad2-7.com/menu">menu</a>'
+    page = browser.gmail()
+    page.get_by_text("Bilinen zararlı site: bad2-7.com").wait_for()
+    page.get_by_text("/ 100 · Phishing olabilir").wait_for()
+    page.get_by_role("link", name="menu").click()
+    dialog = page.get_by_role("dialog")
+    dialog.get_by_text("Bağlantı bilinen bir zararlı siteye gidiyor").wait_for()
+    dialog.get_by_role("button", name="Geri dön").click()
+
+    # The list was only downloaded once, and no request says anything about the email.
+    assert len(ListServer.asked) == 3
+    assert not any("bad2-7" in str(request) or "Referer" in request[1] for request in ListServer.asked)
+
+    settings.reload()
+    settings.get_by_label("Bağlantıları bilinen zararlı sitelerle karşılaştır").uncheck()
+    page.reload()
+    page.get_by_text("/ 100").wait_for()
+    assert page.get_by_text("Bilinen zararlı site").count() == 0
+
+
+def test_failed_list_update_keeps_the_old_list(browser):
+    page = wait_for_list(browser)
+    ListServer.files = {}
+    old = """async () => { const { sites } = await chrome.storage.local.get("sites");
+        await chrome.storage.local.set({ sites: { ...sites, updatedAt: 1e12, triedAt: 1e12 } });
+        await chrome.runtime.sendMessage({ type: "sites" }); }"""
+    page.evaluate(old)
+    assert len(ListServer.asked) == 4
+    page.evaluate("chrome.runtime.sendMessage({ type: 'sites' })")
+    assert len(ListServer.asked) == 4  # not again within the hour
+    browser.body = 'Lunch? <a href="https://bad1-3.com/">menu</a>'
+    browser.check().get_by_text("Bağlantı bilinen bir zararlı siteye gidiyor").wait_for()
+
+
+def gmail_file(name, shown=None):
+    link = f"application/octet-stream:{name}:https://mail.google.com/mail/u/0/?ui=2"
+    return f'<span class="aZo" download_url="{link}"><span class="aV3">{shown or name}</span></span>'
+
+
+def test_gmail_attachment(browser):
+    browser.settings()
+    browser.body = "Lunch on Thursday"
+    browser.files = gmail_file("Fatura%20Mart.pdf.exe", "Fatura Ma….exe") + gmail_file("menu.pdf")
+    page = browser.gmail()
+    page.get_by_text("Tehlikeli ek: Fatura Mart.pdf.exe").wait_for()
+    page.get_by_role("button", name="Ayrıntılar").click()
+    page.locator(".card").get_by_text("Ekin gerçek dosya türü gizlenmiş").wait_for()
+    with browser.context.expect_page() as opened:
+        page.get_by_role("button", name="Neden? Açıklamayı aç").click()
+    report = opened.value.locator("#report")
+    report.get_by_text("Dosya belge ya da resim gibi görünüyor").wait_for()
+    report.get_by_text("Skoru en çok ekler yükseltti").wait_for()
+
+
+def test_attachment_that_appears_later(browser):
+    browser.settings()
+    browser.body = "Lunch on Thursday"
+    page = browser.gmail()
+    page.get_by_text("/ 100").wait_for()
+    page.evaluate(
+        """() => { const card = document.createElement('span'), name = document.createElement('span');
+        name.className = 'aV3'; name.textContent = 'kurulum.exe'; card.append(name);
+        document.querySelector('.aQH').append(card); }"""
+    )
+    page.get_by_text("Tehlikeli ek: kurulum.exe").wait_for()
+    assert len(browser.stored()) == 1
+
+
+@pytest.mark.parametrize(
+    "card",
+    [
+        '<div role="option"><div>fatura.pdf.exe</div><div>12 KB</div></div>',
+        '<div role="option" aria-label="fatura.pdf.exe Aç 12 KB"><span>fatura</span><span>.exe</span></div>',
+        '<div title="fatura.pdf.exe"><span>fatura.p…</span></div>',
+    ],
+)
+def test_outlook_attachment(browser, card):
+    browser.files = f'<div role="listbox">{card}</div><div>mailchimp.com</div>'
+    page = browser.check(browser.outlook("A&lt;a@b.example&gt;", "<p>Lunch</p><p>setup.exe</p>"))
+    page.get_by_text("Ekin gerçek dosya türü gizlenmiş").wait_for()
+    [reason] = [r for r in browser.stored()[0]["reasons"] if r["module"] == "attachment"]
+    assert reason["detail"] == "fatura.pdf.exe"
+
+
+def test_outlook_attachment_of_the_next_message(browser):
+    page = browser.outlook("A&lt;a@b.example&gt;", "<p>Lunch</p>")
+    page.evaluate(
+        """() => { const first = document.querySelector('.message'), next = first.cloneNode(true);
+        next.querySelector('[id^=MSG_]').id = 'MSG_AAMk2_FROM';
+        next.querySelector('[id^=UniqueMessageBody]').id = 'UniqueMessageBody_2';
+        const file = document.createElement('div'); file.textContent = 'kurulum.exe';
+        next.querySelector('[id^=MSG_]').after(file); first.after(next); }"""
+    )
+    page.wait_for_timeout(500)
+    buttons = page.get_by_role("button", name="Kontrol et", exact=True)
+    assert buttons.count() == 2
+    buttons.first.click()
+    page.locator(".card").wait_for()
+    assert page.get_by_text("Ek bilgisayarda program çalıştırabilir").count() == 0
+    buttons.first.click()
+    page.get_by_text("Ek bilgisayarda program çalıştırabilir").wait_for()

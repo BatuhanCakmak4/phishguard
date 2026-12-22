@@ -9,6 +9,8 @@ const SITE = {
   // Buttons Gmail adds inside the body: "show trimmed content" and image downloads.
   controls: ".ajR, .yj6qo, .a6S",
   clipped: 'a[href*="view=lge"]',
+  attachment: ".aQH > span", // One card. Its download_url is "type:file name:address".
+  attachmentName: ".aV3",
 
   // [{body, message, id}] of the open messages. A new id in the same place is another message.
   open() {
@@ -28,12 +30,21 @@ const SITE = {
     return href;
   },
 
+  attachments({ message }) {
+    return [...message.querySelectorAll(this.attachment)].map((card) => {
+      const [, name] = /^[^:]*:(.*):https?:\/\//s.exec(card.getAttribute("download_url") ?? "") ?? [];
+      try { if (name) return decodeURIComponent(name); } catch { return name; }
+      return (card.querySelector(this.attachmentName)?.textContent ?? "").trim();
+    }).filter(Boolean);
+  },
+
   read({ body, message }) {
     const sender = message.querySelector(this.sender);
     return buildMessage(body, this, {
       key: message.getAttribute("data-legacy-message-id") ?? message.getAttribute("data-message-id"),
       subject: (document.querySelector(this.subject)?.textContent ?? "").trim(),
       name: sender?.getAttribute("name") ?? "", address: sender?.getAttribute("email") ?? "",
+      attachments: this.attachments({ message }),
     });
   },
 

@@ -6,7 +6,7 @@
   <strong>Gmail ve Outlook'ta açtığınız e-postanın phishing riski taşıyıp taşımadığını gösteren, nedenini de açıklayan Chrome eklentisi</strong>
 </p>
 <p align="center">
-  <img alt="Sürüm 1.4.0" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.4.0-4fd1c5">
+  <img alt="Sürüm 1.5.0" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.5.0-4fd1c5">
   <img alt="Chrome 120 ve üzeri" src="https://img.shields.io/badge/Chrome-120%2B-4285F4?logo=googlechrome&logoColor=white">
   <img alt="Gmail ve tarayıcıdaki Outlook" src="https://img.shields.io/badge/Gmail%20%2B%20Outlook-web-EA4335">
   <img alt="Türkçe ve İngilizce" src="https://img.shields.io/badge/dil-T%C3%BCrk%C3%A7e%20%7C%20English-3776AB">
@@ -42,6 +42,8 @@ PhishGuard bu ayrıntılara sizin yerinize bakar. Açtığınız e-postanın **d
 - [Otomatik kontrol](#otomatik-kontrol)
 - [Neden? sayfası](#neden-sayfası)
 - [Bağlantı uyarısı](#bağlantı-uyarısı)
+- [Tehlikeli ek uyarısı](#tehlikeli-ek-uyarısı)
+- [Bilinen zararlı siteler](#bilinen-zararlı-siteler)
 - [Yeni gönderen uyarısı](#yeni-gönderen-uyarısı)
 - [Yanlış alarm düğmesi](#yanlış-alarm-düğmesi)
 - [Şirket alan adları](#şirket-alan-adları)
@@ -81,6 +83,31 @@ Riskli görünen bir e-postada bağlantıya tıkladığınızda, sayfa açılmad
 **Nasıl kullanılır?** **Geri dön** ile vazgeçin ya da emin olduğunuzda **Yine de aç**'a basın. İstemezseniz ayarlardan kapatabilirsiniz.
 
 <p align="center"><img src="docs/images/extension/link-warning.png" width="640" alt="Bağlantının paypal.com yerine başka bir siteye gittiğini gösteren uyarı penceresi"></p>
+
+### Tehlikeli ek uyarısı
+
+`Fatura_Mart.pdf.exe` bir fatura değil, bir programdır. PhishGuard eklerin dosya adına bakar ve tehlikeli türleri siz açmadan gösterir.
+
+| Ek | Sonuç |
+|---|---|
+| Türünü gizleyen dosya (`fatura.pdf.exe`, `ekstre.pdf.html`) | 🔴 Phishing olabilir |
+| Program veya betik (`.exe`, `.js`, `.lnk`, `.iso`) | 🔴 Phishing olabilir |
+| Web sayfası (`.html`, `.svg`) | 🟠 En az Şüpheli |
+| Makro içerebilen Office dosyası (`.docm`, `.xlsm`) | 🟠 En az Şüpheli |
+
+Son iki türde, kimliği doğrulanan şirket içi ve güvenli dediğiniz gönderenlerde ekin skora etkisi azalır.
+
+**Nasıl kullanılır?** Bir şey yapmanız gerekmez. **Tehlikeli ek** uyarısı görürseniz dosyayı açmayın, göndereni telefonla doğrulayın. Dosyanın içi incelenmez, bu yüzden uyarı çıkmaması ekin güvenli olduğunu göstermez.
+
+<p align="center"><img src="docs/images/extension/attachment.png" width="640" alt="Fatura_Mart.pdf.exe ekinin gerçek türünü gizlediğini söyleyen 90 puanlık sonuç"></p>
+
+### Bilinen zararlı siteler
+
+E-postadaki bağlantılar, phishing için kullanıldığı bildirilmiş yaklaşık 390 bin sitelik bir listeyle karşılaştırılır. Liste açık kaynaklı [Phishing.Database](https://github.com/Phishing-Database/Phishing.Database) projesinden günde bir kez indirilir. Karşılaştırma bilgisayarınızda yapılır.
+
+**Nasıl kullanılır?** Kendiliğinden çalışır. Listenin tarihini görmek ya da özelliği kapatmak için **Ayarlar > Bağlantıları bilinen zararlı sitelerle karşılaştır** satırına bakın. Yeni açılmış bir site listede olmayabilir, listede yanlışlıkla yer alan siteler de olabilir.
+
+<p align="center"><img src="docs/images/extension/listed-site.png" width="640" alt="Bağlantının bilinen bir zararlı siteye gittiğini söyleyen 59 puanlık sonuç"></p>
 
 ### Yeni gönderen uyarısı
 
@@ -164,6 +191,7 @@ Türkçe ve İngilizce e-postalar için ayrı modeller vardır, e-postanın dili
 
 - **E-postalarınız bilgisayarınızdan çıkmaz.** Modeller eklentinin içindedir, PhishGuard'ın bir sunucusu yoktur.
 - **Bağlantılar ziyaret edilmez.** Yalnızca adresin yazılışına bakılır.
+- **Yalnızca zararlı site listesi indirilir.** Liste günde bir kez GitHub'dan alınır. Bu istekte e-postanıza veya bağlantılarınıza ait bilgi bulunmaz, ama her indirmede olduğu gibi GitHub IP adresinizi görür. Ayarlardan kapatabilirsiniz.
 - **Kayıtlar tarayıcınızda durur.** Ayarlar, son 100 kontrol, haftalık özet ve kontrol edilen gönderenlerin adresleri yalnızca orada saklanır, geçmiş sayfasından silinebilir.
 - **Yalnızca Gmail ve Outlook sayfalarında çalışır.** Chrome'dan istediği tek ek izin, ayarları saklamak için `storage` iznidir.
 - Gönderenin doğrulama bilgisini okumak için, kontrol edilen e-postanın "Orijinali göster" sayfasını Gmail'in kendisinden ister.
@@ -187,12 +215,16 @@ PhishGuard henüz Chrome Web Mağazası'nda değil, bu yüzden elle yüklenir. P
 |---|:---:|:---:|
 | Metin ve bağlantı analizi | ✓ | ✓ |
 | Bağlantı uyarısı, haftalık özet, geçmiş | ✓ | ✓ |
+| Bilinen zararlı siteler | ✓ | ✓ |
+| Tehlikeli ek uyarısı | ✓ | ✓ ² |
 | Taklit ve benzer alan adı uyarıları | ✓ | ✓ ¹ |
 | Yeni gönderen uyarısı, yanlış alarm düğmesi | ✓ | ✓ ¹ |
 | SPF, DKIM, DMARC ve Reply-To kontrolü | ✓ | – |
 | Doğrulanan gönderende skorun düşmesi | ✓ | – |
 
 ¹ Outlook bazı gönderenlerin yalnızca adını gösterir. Eklenti adresi sayfanın verisinde de bulamazsa gönderene bağlı kontroller yapılmaz ve kart bunu söyler.
+
+² Outlook ekleri sayfada sabit bir işaretle göstermez. Eklenti dosya adını e-postanın çevresindeki yazılardan bulur.
 
 Bilgisayara kurulan Outlook uygulamasında çalışmaz.
 
@@ -507,7 +539,7 @@ Tüm ölçümler: [docs/EVALUATION.md](docs/EVALUATION.md)
 - **Yalnızca İngilizce ve Türkçe metin değerlendirilir.** Diğer dillerde bağlantı ve başlık analizi çalışır, metin skora katılmaz.
 - **Hazır model ticari kullanıma uygun değildir.** Eğitimdeki phishing_pot verisi CC BY-NC lisanslıdır. Ayrıntı: [docs/DATASET.md](docs/DATASET.md)
 - **Başlıkların ağırlığı düşüktür.** Eldeki meşru veride SPF, DKIM ve DMARC sonucu neredeyse yok, bu yüzden katkıları güvenilir biçimde ölçülemedi.
-- **Ekler incelenmez.**
+- **Eklerin içi incelenmez.** Eklenti yalnızca dosya adına bakar, Python sürümü eklere hiç bakmaz.
 
 ## Eklentinin iç yapısı
 
@@ -663,5 +695,7 @@ Hazır model scikit-learn 1.10.0 ile kaydedildi. Sürümü değiştirirseniz mod
 ## Lisans ve atıf
 
 Kod [MIT](LICENSE) lisanslıdır.
+
+Bilinen zararlı siteler listesi: [Phishing.Database](https://github.com/Phishing-Database/Phishing.Database), MIT, © 2018-2025 Mitchell Krog, Nissar Chababy ve katkıda bulunanlar. Liste bu depoda yer almaz, eklenti onu kaynağından indirir.
 
 Hazır model, ticari kullanıma kapalı (CC BY-NC 4.0) phishing_pot verisiyle eğitildi. Ticari kullanım için bu kaynak çıkarılıp model yeniden eğitilmelidir. Diğer kaynakların lisansları ve atıflar: [docs/DATASET.md](docs/DATASET.md)

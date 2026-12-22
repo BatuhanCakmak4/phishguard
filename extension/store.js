@@ -5,7 +5,7 @@ import { rules } from "./engine/rules.js";
 const KEEP = 100;
 const STORED_BODY = 20000; // The report page shows no more than this.
 
-// {companyDomains, language, autoCheck, linkWarning, trustedSenders}. companyDomains is missing until the user has answered the
+// {companyDomains, language, autoCheck, linkWarning, siteList, trustedSenders}. companyDomains is missing until the user has answered the
 // first question about company use, language until one was chosen, the switches until they were changed.
 export async function getSettings() {
   return (await chrome.storage.local.get("settings")).settings ?? {};
@@ -77,7 +77,7 @@ export async function summarizeWeek(now = Date.now()) {
 // Deletes everything that was learned from messages. The settings stay.
 export async function clearAll() {
   const names = Object.keys(await chrome.storage.local.get(null));
-  await chrome.storage.local.remove(names.filter((name) => name !== "settings"));
+  await chrome.storage.local.remove(names.filter((name) => name !== "settings" && name !== "sites"));
 }
 export const listAnalyses = getIndex;
 export const getAnalysis = async (id) => (await chrome.storage.local.get(key(id)))[key(id)] ?? null;

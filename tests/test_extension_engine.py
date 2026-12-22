@@ -246,7 +246,9 @@ def test_every_finding_has_an_english_text():
         for body, headers in zip(TEXTS * 2, [*senders, *auth, *company, *[{}] * len(TEXTS)], strict=False)
     ]
     anchors = [{"url": u, "text": t} for u, t in [*LINKS, ("https://firma-giris.com/", None)]]
-    messages.append({**messages[0], "anchors": anchors})
+    files = ["a.pdf.exe", "a.exe", "a.html", "a.docm"]
+    listed = ["paypa1.com"]
+    messages.append({**messages[0], "anchors": anchors, "attachments": files, "sites": listed})
     findings = [
         finding
         for result in run(messages=messages)["results"]
@@ -360,3 +362,83 @@ def test_company_domain_input():
     answers = run(domains=good + bad)["domains"]
     assert [a.get("domain") for a in answers] == ["firma.com.tr"] * 3 + ["mail.firma.com.tr"] + [None] * 5
     assert all(a["error"] for a in answers[4:])
+
+
+# --- Attachments and the list of known phishing sites exist only in the extension ---
+
+
+def with_files(names, **more):
+    message = {"subject": "", "body": "", "headers": {}, "anchors": [], "attachments": names}
+    return run(messages=[message | more])["results"][0]
+
+
+@pytest.mark.parametrize(
+    ("name", "code"),
+    [
+        ("fatura.pdf.exe", "attachment_disguised"),
+        ("fatura.pdf          .exe", "attachment_disguised"),
+        ("Ekstre.PDF.HTML", "attachment_disguised"),
+        ("fatura.pdf.com", "attachment_disguised"),
+        ("fatura\u202egpj.exe", "attachment_disguised"),
+        ("kurulum.exe", "attachment_program"),
+        ("kurulum.exe. ", "attachment_program"),
+        ("belge.iso", "attachment_program"),
+        ("ekstre.html", "attachment_page"),
+        ("rapor.xlsm", "attachment_macro"),
+        ("fatura.pdf", None),
+        ("rapor.v2.docx", None),
+        ("fotograflar.zip", None),
+        ("example.com", None),
+        ("html", None),
+        ("", None),
+    ],
+)
+def test_attachment_names(name, code):
+    result = with_files([name])
+    assert [r["code"] for r in result["reasons"]] == ([code] if code else [])
+    category = {"attachment_page": "Suspicious", "attachment_macro": "Suspicious", None: "Unknown"}
+    assert result["category"] == category.get(code, "Phishing")
+
+
+def test_attachment_from_a_verified_colleague():
+    mail = {"company": ["firma.com.tr"]}
+    mail["headers"] = {"from": ["IT <it@firma.com.tr>"], "authentication-results": [PASS]}
+    macro, program = (with_files([name], **mail)["score"] for name in ("rapor.xlsm", "kurulum.exe"))
+    assert macro < 10 and program == 70
+
+
+def test_listed_sites():
+    sites = ["evil.example.com\nwww.bad.com\r\nBAD-CO.com.tr\nx.vercel.app\n40.70.42.104\n"]
+    sites.append("sites.google.com\ns3.us-east-1.amazonaws.com\nbio.link\n111\nbad path.com\ncom.tr\n")
+    expected = {
+        "evil.example.com": "evil.example.com",
+        "a.b.evil.example.com": "evil.example.com",
+        "example.com": None,
+        "notevil.example.com": None,
+        "bad.com": "bad.com",
+        "www.bad.com": "bad.com",
+        "login.bad.com": "bad.com",
+        "bad.com.example.net": None,
+        "giris.bad-co.com.tr": "bad-co.com.tr",
+        "other.com.tr": None,
+        "x.vercel.app": "x.vercel.app",
+        "vercel.app": None,
+        "40.70.42.104": "40.70.42.104",
+        "70.42.104": None,
+        # Shared services stay out, although the list names them.
+        "sites.google.com": None,
+        "s3.us-east-1.amazonaws.com": None,
+        "bio.link": None,
+        "localhost": None,
+    }
+    assert dict(zip(expected, run(sites=sites, listed=list(expected))["listed"], strict=True)) == expected
+
+
+def test_link_to_a_listed_site_is_phishing_even_from_a_verified_sender():
+    mail = {"anchors": [{"url": "https://login.bad.com/x", "text": None}]}
+    assert with_files([], **mail)["category"] != "Phishing"
+    mail |= {"sites": ["bad.com"], "company": ["firma.com.tr"]}
+    mail["headers"] = {"from": ["IT <it@firma.com.tr>"], "authentication-results": [PASS]}
+    result = with_files([], **mail)
+    assert result["category"] == "Phishing"
+    assert ("listed_site", "bad.com") in [(r["code"], r["detail"]) for r in result["reasons"]]
