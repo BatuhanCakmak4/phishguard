@@ -40,6 +40,21 @@ tests/                  Otomatik testler
 docs/                   Bu belgeler
 ```
 
+## Chrome eklentisi
+
+```
+extension/
+  extract.js, original.js   Açık e-postayı ve başlıklarını Gmail sayfasından okur
+  content.js                Düğme ve sonuç kartı
+  background.js             Analizi çalıştırır
+  engine/                   Python modüllerinin JavaScript karşılığı ve company.js
+  app.html, app.js          Açıklama sayfası, geçmiş, ayarlar
+  store.js                  chrome.storage.local
+  data/, shared/            scripts/build_extension.py üretir, elle değiştirilmez
+```
+
+Model ve kural tabloları Python tarafından dışa aktarılır, böylece iki sürüm aynı veriyi kullanır. `tests/test_extension_engine.py` iki sürümün sonuçlarını karşılaştırır ve üretilen dosyalar eskidiyse hata verir.
+
 ## Hibrit skor
 
 Her modülün 0–1 arası bir ağırlığı vardır. Ağırlık, o modülün tek başına verebileceği en yüksek risktir.
@@ -66,7 +81,8 @@ Metin okunamadıysa (örneğin desteklenmeyen dil) ve diğer modüller de risk b
 - Gizlenmiş HTML öğeleri analizden önce atılır.
 - Sunucu varsayılan olarak `127.0.0.1` üzerinde çalışır ve oturum açma içermez. İnternete açılacaksa önüne kimlik doğrulama konmalıdır.
 - Sunucu yalnızca `127.0.0.1` ve `localhost` adlarına yanıt verir. Böylece bir web sitesi kendi alan adını bu bilgisayara yönlendirip geçmişteki e-postaları okuyamaz. Başka adlar `PHISHGUARD_ALLOWED_HOSTS` ile eklenir.
-- Gmail eklentisinin tek ağ izni `127.0.0.1` adresidir. E-postayı göndermeden önce karşıdaki programın PhishGuard olduğunu denetler, sonucu kapalı bir shadow root içinde metin düğümleriyle gösterir.
+- Gmail eklentisinin ağ izni yoktur, yalnızca `storage` iznini ister. Sonucu kapalı bir shadow root içinde metin düğümleriyle gösterir.
+- Eklentide şirket alan adına güvenmek için üç koşul birden aranır: birebir aynı alan adı, en üstte Gmail'in kendi `Authentication-Results` satırı ve o alan adını kapsayan DMARC veya DKIM `pass`. Yalnızca adresin aynı olması skoru düşürmez.
 - `models/*.joblib` pickle biçimindedir. Yalnızca kendi eğittiğiniz veya güvendiğiniz modeli yükleyin.
 
 ## Geliştirme planı
@@ -81,5 +97,6 @@ Metin okunamadıysa (örneğin desteklenmeyen dil) ve diğer modüller de risk b
 | 6 | Hibrit skor ve açıklamalar | Tamam |
 | 7 | API, geçmiş, dashboard | Tamam |
 | 8 | Gmail eklentisinin ilk sürümü | Tamam |
-| 9 | Güncel meşru e-postalarla yanlış pozitif ölçümü | Sırada |
+| 9 | Kendi başına çalışan eklenti ve şirket alan adları | Tamam |
+| 10 | Güncel meşru e-postalarla yanlış pozitif ölçümü | Sırada |
 | 9 | Türkçe etiketli veri ve Türkçe model | Sırada |

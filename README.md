@@ -93,24 +93,40 @@ Komut satırından tek dosya analizi:
 
 ## Gmail eklentisi
 
-Chrome eklentisi, Gmail'de açık e-postanın üstüne **Kontrol et** düğmesi ekler. Skor ve gerekçeler e-postanın yanında görünür. **Neden? Açıklamayı aç** bağlantısı o e-postaya özel sayfayı açar: neden phishing olabilir, neden olmayabilir, ne yapmalı, neler incelenemedi.
+Chrome eklentisi, Gmail'de açık e-postanın üstüne **Kontrol et** düğmesi ekler. Model eklentinin içindedir: Python, Terminal veya sunucu gerekmez ve e-postalar bilgisayardan çıkmaz.
 
-<p align="center"><img src="docs/images/gmail-extension.png" width="640" alt="E-postanın üstünde 88 puanlık Phishing sonucu ve gerekçeleri"></p>
+<p align="center"><img src="docs/images/gmail-extension.png" width="640" alt="E-postanın üstünde 88 puanlık sonuç ve gerekçeleri"></p>
 
-1. PhishGuard'ı başlatın: `.venv/bin/phishguard serve`
-2. Chrome'da `chrome://extensions` adresini açın ve sağ üstten **Geliştirici modu**nu etkinleştirin.
-3. **Paketlenmemiş öğe yükle** düğmesine basıp depodaki `extension` klasörünü seçin.
-4. Gmail'i yenileyin, bir e-posta açın ve **Kontrol et**'e basın.
+**Kurulum:** `chrome://extensions` adresini açın, **Geliştirici modu**nu etkinleştirin, **Paketlenmemiş öğe yükle** ile bu depodaki `extension` klasörünü seçin ve Gmail'i yenileyin.
 
-- Eklenti yalnızca düğmeye basıldığında çalışır ve yalnızca `127.0.0.1:8000` adresindeki PhishGuard'a bağlanır. E-posta başka bir yere gönderilmez.
-- Kontrol edilen e-postalar PhishGuard geçmişine kaydedilir ve oradan silinebilir.
-- SPF, DKIM, DMARC ve Reply-To bilgisi Gmail sayfasında bulunmadığı için incelenmez. Bunlar için Gmail'den **Orijinali indir** ile alınan EML dosyasını yükleyin.
-- Chrome 144 veya üstü gerekir. Gmail sayfa yapısını değiştirirse düğme kaybolabilir; ilgili seçiciler [`extension/extract.js`](extension/extract.js) dosyasının başındadır.
-- Üstteki ekran görüntüsü, Gmail'i taklit eden test sayfasında alınmıştır.
+**Neden? Açıklamayı aç** bağlantısı o e-postaya özel sayfayı açar: neden phishing olabilir, neden olmayabilir, ne yapmalı, neler incelenemedi. Araç çubuğundaki simge geçmişi ve ayarları açar.
 
-Sıradan bir hesap bildirimi için açıklama sayfası. Bu bir yanlış alarmdır ve sayfa bunun olabileceğini açıkça söyler:
+<p align="center"><img src="docs/images/report.png" width="640" alt="65 puanlık sonuç, kesin olmadığı uyarısı ve işaretlerin açıklaması"></p>
 
-<p align="center"><img src="docs/images/report.png" width="640" alt="65 puanlık sonuç, kesin olmadığı uyarısı, phishing olabileceğini ve olmayabileceğini düşündüren işaretler"></p>
+### Şirket alan adları
+
+Eklenti ilk açılışta şirket alan adlarınızı sorar. Sonuç şöyle etkilenir:
+
+| Gönderen | Skor |
+|---|---|
+| Alan adı birebir aynı **ve** Gmail kimliğini doğrulamış | Metnin ağırlığı dörtte bire iner |
+| Alan adı aynı ama doğrulanamıyor | Değişmez, çünkü gönderen adresi taklit edilebilir |
+| Alan adı aynı ama doğrulama başarısız | Yükselir |
+| Alan adı benziyor (`firma-destek.com`, `firma.com.co`) | Yükselir |
+| Bağlantı şirketin alan adına benziyor | Yükselir |
+
+Doğrulanmış bir çalışandan gelen e-postada bile bağlantı uyarıları tam ağırlıkla sayılır, çünkü hesap ele geçirilmiş olabilir. Bu kuralların puanları elle seçildi. Etiketli şirket içi e-posta verisi olmadığı için başarıları ölçülmedi.
+
+<p align="center"><img src="docs/images/company-settings.png" width="640" alt="Şirket alan adı ayarları"></p>
+
+### Bilinmesi gerekenler
+
+- SPF, DKIM, DMARC ve Reply-To, Gmail'in "Orijinali göster" sayfasından okunur. Bu sayfa belgelenmiş bir arayüz değildir. Değişirse e-posta bu bilgiler olmadan incelenir ve açıklama sayfası bunu söyler.
+- Son 50 kontrol ve ayarlar yalnızca tarayıcıda saklanır. Geçmiş sayfasından silinebilir.
+- Gmail sayfa yapısını değiştirirse düğme kaybolabilir. İlgili seçiciler [`extension/extract.js`](extension/extract.js) ve [`extension/original.js`](extension/original.js) dosyalarının başındadır.
+- Analiz kodu JavaScript'e taşınmıştır. Testler aynı e-postalarda Python sürümüyle aynı sonucu verdiğini denetler. Şirket kuralları yalnızca eklentide vardır.
+- Modeli, kuralları veya ortak arayüz dosyalarını değiştirdikten sonra `python scripts/build_extension.py` çalıştırın.
+- İlk ekran görüntüsü, Gmail'i taklit eden test sayfasında alınmıştır.
 
 ## Ekranlar
 
@@ -414,7 +430,7 @@ Sunucu çalışırken etkileşimli belge: <http://127.0.0.1:8000/docs>
 
 | Yöntem | Yol | İş |
 |---|---|---|
-| POST | `/api/analyze` | `subject`, `body`, `sender`, `reply_to`, `source` ile analiz |
+| POST | `/api/analyze` | `subject`, `body`, `sender`, `reply_to` ile analiz |
 | POST | `/api/analyze/eml` | EML analizi (`file`, en fazla 5 MB) |
 | GET | `/api/history` | Geçmiş; `limit`, `offset`, `category`, `q` |
 | GET, DELETE | `/api/history/{id}` | Tek kaydı getir veya sil |
@@ -441,9 +457,9 @@ src/phishguard/
   training/        Eğitim, ayar seçimi, metrikler
   storage/         SQLite geçmişi
   api/             FastAPI ve dashboard
-extension/         Gmail için Chrome eklentisi
+extension/         Gmail için Chrome eklentisi, kendi başına çalışır
 models/            Eğitilmiş model ve metrikler
-scripts/           README grafikleri
+scripts/           README grafikleri, eklenti dosyalarını üretme
 tests/             Otomatik testler
 docs/              Ayrıntılı belgeler
 ```
@@ -454,7 +470,7 @@ Tasarım kararları ve geliştirme planı: [docs/ARCHITECTURE.md](docs/ARCHITECT
 
 ```bash
 .venv/bin/python -m pip install pytest httpx ruff
-.venv/bin/python -m pytest          # 86 test, 3 tanesi Playwright ister
+.venv/bin/python -m pytest          # Eklenti testleri Node.js ve Playwright ister, yoksa atlanır
 .venv/bin/ruff check .
 ```
 
