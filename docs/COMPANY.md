@@ -3,7 +3,7 @@
 Bu belge bilgi işlem ekibi içindir. Eklenti bütün çalışanlara tek seferde kurulur, ayarları siz belirlersiniz ve çalışanlar bunları değiştiremez.
 
 > [!IMPORTANT]
-> Hazır model ticari kullanıma uygun olmayan veriyle eğitildi, şirkette kullanmadan önce bunun değişmesi gerekir. Ayrıntı: [DATASET.md](DATASET.md)
+> Hazır modelin eğitiminde, lisansı ticari kullanımı yasaklayan veri yoktur. Açık kalan nokta: Enron, SpamAssassin ve MJML kaynaklarında açık bir ticari izin de yazmaz. Satıştan önce bir hukukçunun görüşünü alın. Ayrıntı: [DATASET.md](DATASET.md#ticari-kullanım)
 
 ## Ayarlar
 
