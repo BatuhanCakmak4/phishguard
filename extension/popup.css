@@ -1,0 +1,19 @@
+body { width: 340px; }
+header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; }
+header .brand { font-size: 16px; } header .brand span { display: inline; }
+header a { color: var(--muted); font-size: 14px; text-decoration: none; } header a:hover { color: var(--text); }
+
+main { min-height: 178px; margin: 0; padding: 18px 20px 22px; display: flex; flex-direction: column; justify-content: center;
+  background: var(--panel); border-block: 1px solid var(--line); }
+main h1 { font-size: 18px; } main p { margin: 6px 0 0; }
+.result { display: flex; align-items: center; gap: 16px; }
+.result .points { font-size: 46px; font-weight: 650; line-height: 1; color: var(--tone); font-variant-numeric: tabular-nums; }
+.result h1 { color: var(--tone); } .result p { margin: 2px 0 0; font-size: 14px; line-height: 1.4; }
+.about { margin-top: 14px !important; font-size: 13px; color: var(--muted); }
+.about span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .about span:first-child { color: var(--text); }
+.actions { margin-top: 16px; } .actions > * { flex: 1; text-align: center; color: var(--text); } .actions .primary { color: var(--accent-ink); }
+
+.switches { padding: 8px 20px; border-bottom: 1px solid var(--line); } .switches .row { padding: 8px 0; }
+nav { padding: 6px 0 10px; }
+nav a { display: flex; justify-content: space-between; padding: 8px 20px; color: var(--text); text-decoration: none; }
+nav a:hover { background: var(--panel); }

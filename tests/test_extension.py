@@ -101,6 +101,19 @@ class Browser:
         page.get_by_text("/ 100").wait_for()
         return page
 
+    def popup(self, mail):
+        """The popup as a tab that takes `mail` for the current one. Playwright cannot click the icon."""
+        mail.bring_to_front()
+        tab = self.context.service_workers[0].evaluate(
+            "async () => (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0].id"
+        )
+        page = self.context.new_page()
+        current = f"async () => [{{ id: {tab} }}]"
+        page.add_init_script(f"if (globalThis.chrome?.tabs) chrome.tabs.query = {current}")
+        page.set_viewport_size({"width": 340, "height": 520})
+        page.goto(self.base + "popup.html")
+        return page
+
     def stored(self) -> list[dict]:
         page = self.context.new_page()
         page.goto(self.base + "app.html#history")
@@ -307,7 +320,8 @@ def test_interface_language(browser):
         mail.get_by_role("button", name="Why? Open the explanation").click()
     report = opened.value
     report.get_by_text("Why might this be phishing?").wait_for()
-    report.locator("summary").click()
+    report.locator("#report summary").click()
+    settings.locator("summary").click()
     text = report.locator("#report").inner_text() + settings.locator("body").inner_text()
     left = [line for line in text.splitlines() if re.search("[çğıöşüÇĞİÖŞÜ]", line)]
     assert left == ["Türkçe"]  # the other choice in the list
@@ -448,3 +462,41 @@ def test_outlook_address_from_page_data(browser, props, sender):
     expected = f'"Student Office" <{sender}>' if sender else ""
     assert browser.stored()[0]["email"]["from"] == expected
     assert page.get_by_text("Gönderenin adresi sayfada yok").count() == (0 if sender else 1)
+
+
+def test_popup_checks_the_open_message(browser):
+    mail = browser.gmail()
+    mail.get_by_role("button", name="Kontrol et").wait_for()
+    popup = browser.popup(mail)
+    popup.get_by_text("Henüz kontrol edilmedi").wait_for()
+    popup.get_by_role("button", name="Kontrol et").click()
+    popup.get_by_role("heading", name="Phishing olabilir").wait_for()
+    popup.get_by_text("Verify your account").wait_for()
+    mail.locator(".card").wait_for()
+    with browser.context.expect_page() as opened:
+        popup.get_by_role("button", name="Neden? Açıklamayı aç").click()
+    opened.value.locator("#report").get_by_text("Bu kesin bir sonuç değildir.").wait_for()
+
+    # The switches are the ones of the settings page.
+    popup.get_by_label("Otomatik kontrol").check()
+    popup.get_by_label("Bağlantı uyarısı").uncheck()
+    popup.reload()
+    popup.get_by_text("1 kontrol, 1 riskli").wait_for()
+    assert popup.get_by_label("Otomatik kontrol").is_checked()
+    assert not popup.get_by_label("Bağlantı uyarısı").is_checked()
+
+
+def test_popup_without_a_message(browser):
+    other = browser.context.new_page()
+    popup = browser.popup(other)
+    popup.get_by_text("Bu sekmede e-posta yok").wait_for()
+    mail = browser.gmail()
+    mail.evaluate("document.querySelector('.adn').style.display = 'none'")  # a closed view stays in Gmail
+    browser.popup(mail).get_by_text("Açık e-posta yok").wait_for()
+
+
+def test_popup_in_english(browser):
+    browser.settings(autoCheck=False, language="en")
+    popup = browser.popup(browser.gmail())
+    popup.get_by_text("Not checked yet").wait_for()
+    assert not re.search("[çğıöşüÇĞİÖŞÜ]", popup.locator("body").inner_text())

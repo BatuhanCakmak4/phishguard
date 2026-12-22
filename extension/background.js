@@ -49,4 +49,3 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
 
 // Ask about company use once, also after an update from a version without settings.
 chrome.runtime.onInstalled.addListener(async () => { if (!(await getSettings()).companyDomains) openPage("#settings"); });
-chrome.action.onClicked.addListener(() => openPage("#history"));
