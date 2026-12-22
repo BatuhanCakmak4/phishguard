@@ -4,14 +4,17 @@ import { analyze } from "../extension/engine/detector.js";
 import { readCompanyDomain } from "../extension/engine/company.js";
 import { brandAbuse, registeredDomain } from "../extension/engine/domain.js";
 import { ContentModel } from "../extension/engine/model.js";
-import { normalize, tokenize } from "../extension/engine/text.js";
+import { detectLanguage, modelWords, normalize, tokenize } from "../extension/engine/text.js";
 import { analyzeLink } from "../extension/engine/url.js";
 
 const input = JSON.parse(readFileSync(0, "utf-8"));
-const model = new ContentModel(JSON.parse(readFileSync(new URL("../extension/data/model.json", import.meta.url), "utf-8")));
+const load = (language) => new ContentModel(JSON.parse(readFileSync(new URL(`../extension/data/model-${language}.json`, import.meta.url), "utf-8")));
+const models = input.messages ? { en: load("en"), tr: load("tr") } : {};
 process.stdout.write(JSON.stringify({
-  results: (input.messages ?? []).map((m) => analyze(model, m, m.company ?? [])),
+  results: (input.messages ?? []).map((m) => analyze(models, m, m.company ?? [])),
   tokens: (input.texts ?? []).map((t) => tokenize(normalize(t))),
+  turkish: (input.texts ?? []).map((t) => modelWords(t, "tr")),
+  languages: (input.texts ?? []).map((t) => detectLanguage(tokenize(normalize(t)))),
   hosts: (input.hosts ?? []).map((h) => [registeredDomain(h), brandAbuse(h)]),
   links: (input.links ?? []).map(([url, text]) => analyzeLink({ url, text })),
   domains: (input.domains ?? []).map(readCompanyDomain),

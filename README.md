@@ -93,7 +93,7 @@ Komut satırından tek dosya analizi:
 
 ## Gmail eklentisi
 
-Chrome eklentisi, Gmail'de açık e-postanın üstüne **Kontrol et** düğmesi ekler. Model eklentinin içindedir: Python, Terminal veya sunucu gerekmez ve e-postalar bilgisayardan çıkmaz.
+Chrome eklentisi, Gmail'de açık e-postanın üstüne **Kontrol et** düğmesi ekler. İngilizce ve Türkçe modeller eklentinin içindedir: Python, Terminal veya sunucu gerekmez ve e-postalar bilgisayardan çıkmaz.
 
 <p align="center"><img src="docs/images/gmail-extension.png" width="640" alt="E-postanın üstünde 88 puanlık sonuç ve gerekçeleri"></p>
 

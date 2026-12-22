@@ -10,7 +10,14 @@ from pathlib import Path
 import pytest
 from scripts import build_extension
 
-from phishguard.content.preprocessing import normalize, tokenize
+from phishguard import config
+from phishguard.content.preprocessing import (
+    detect_language,
+    normalize,
+    normalize_turkish,
+    tokenize,
+    tokenize_turkish,
+)
 from phishguard.detector import Detector
 from phishguard.parsing import _merge_links
 from phishguard.schemas import Link, ParsedEmail
@@ -33,6 +40,11 @@ TEXTS = [
     "ΟΔΥΣΣΕΥΣ Straße ﬁle ĳ ǅ 中文 字符 кириллица пароль العربية १२३ 42nd a1b2 _under_score_",
     "Visit www.example.com, paypa1.com/login. Or (see http://a.example/x_(y)) hxxp://evil[.]example/a",
     "password has expired; payment failed: unpaid invoice!! claim your gift card, you have been selected",
+    "Sayin musterimiz, hesabiniz icin yeni bir bildirim olusturuldu. Kart bilgileriniz guncellenmelidir.",
+    "Siparişiniz kargoya verildi. İYİ GÜNLER! Takip: www.example.com.tr Tüm hakları saklıdır © 2026",
+    "Sua conta foi bloqueada hoje por motivos de segurança, confirme seus dados agora mesmo por favor",
+    "Verify! " + "😀 party " * 30 + "unsubscribe " + "😀 more " * 30 + ". Your account, opt-out",
+    "Listeden çıkmak için tıklayın\nE-mail preferences | View this email in your browser\nHesabınız hazır",
     "",
     "ok",
     "\x1c tab\tnew\nline\x85next\u2028sep\u3000wide",
@@ -141,7 +153,8 @@ def close(a, b, path="") -> None:
 
 def test_generated_files_are_current(tmp_path):
     build_extension.build(tmp_path)
-    for name in ("data/model.json", *(f"shared/{n}" for n in build_extension.SHARED)):
+    models = [f"data/model-{language}.json" for language in config.MODEL_FILES]
+    for name in (*models, *(f"shared/{n}" for n in build_extension.SHARED)):
         same = (tmp_path / name).read_bytes() == (ROOT / "extension" / name).read_bytes()
         assert same, f"extension/{name} is old: run python scripts/build_extension.py"
 
@@ -155,7 +168,10 @@ def test_generated_files_are_current(tmp_path):
 
 
 def test_text_is_split_the_same_way():
-    assert run(texts=TEXTS)["tokens"] == [tokenize(normalize(t)) for t in TEXTS]
+    ours, words = run(texts=TEXTS), [tokenize(normalize(t)) for t in TEXTS]
+    assert ours["tokens"] == words
+    assert ours["turkish"] == [tokenize_turkish(normalize_turkish(t)) for t in TEXTS]
+    assert ours["languages"] == [detect_language(w) for w in words]
 
 
 def test_links_get_the_same_findings():
@@ -168,6 +184,22 @@ def test_hosts_get_the_same_domain_and_brand():
     hosts = [h for url, _ in LINKS if (h := re.sub(r"^\w+://|[/:@?#].*$", "", url).strip().lower())]
     expected = [[registered_domain(h), list(a) if (a := detect_brand_abuse(h)) else None] for h in hosts]
     assert run(hosts=hosts)["hosts"] == expected
+
+
+def test_everyday_messages_get_the_same_result():
+    lines = (ROOT / "benchmarks" / "everyday.jsonl").read_text(encoding="utf-8").splitlines()
+    detector, mails = Detector.load(), [json.loads(line) for line in lines]
+    messages, expected = [], []
+    for mail in mails:
+        subject, body = mail["subject"].strip(), mail["body"]
+        messages.append({"subject": subject, "body": body, "anchors": [], "headers": {}})
+        expected.append(detector.analyze(ParsedEmail(subject, body, extract_urls_from_text(body), {})))
+    languages = set()
+    for i, (ours, theirs) in enumerate(zip(run(messages=messages)["results"], expected, strict=True)):
+        ours.pop("company"), theirs.pop("disclaimer")
+        languages.add(ours["modules"]["content"]["details"]["language"])
+        close(json.loads(json.dumps(theirs)), ours, f"mail {i}")
+    assert languages == {"en", "tr"}
 
 
 def test_whole_messages_get_the_same_result():

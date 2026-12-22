@@ -9,14 +9,14 @@ import { analyzeUrls, mergeLinks } from "./url.js";
 const { weights, suspicious_threshold: suspicious, phishing_threshold: phishing } = rules.scoring;
 const ORDER = { high: 0, medium: 1, low: 2, info: 3 };
 
-// message: {subject, body (visible text), anchors: [{url, text}], headers: {name: [values]}}
-export function analyze(model, message, companyDomains = []) {
+// models: {en, tr}; message: {subject, body (visible text), anchors: [{url, text}], headers: {name: [values]}}
+export function analyze(models, message, companyDomains = []) {
   const body = message.body.slice(0, rules.limits.maxTextChars);
   const email = { subject: strip(message.subject), body, headers: message.headers };
   const company = checkCompany(email, companyDomains);
   const links = mergeLinks(message.anchors, body);
   const modules = [
-    analyzeContent(model, email),
+    analyzeContent(models, email),
     analyzeUrls(links, companyDomains.length ? (link) => judgeCompanyLink(link, companyDomains) : undefined),
     analyzeHeaders(email),
   ];

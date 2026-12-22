@@ -102,5 +102,5 @@ Metin okunamadıysa (örneğin desteklenmeyen dil) ve diğer modüller de risk b
 | 7 | API, geçmiş, dashboard | Tamam |
 | 8 | Gmail eklentisinin ilk sürümü | Tamam |
 | 9 | Kendi başına çalışan eklenti ve şirket alan adları | Tamam |
-| 10 | Güncel meşru e-postalarla yanlış pozitif ölçümü | Sırada |
-| 9 | Türkçe etiketli veri ve Türkçe model | Sırada |
+| 10 | Güncel meşru bildirimlerle daha az yanlış alarm | Tamam |
+| 11 | Türkçe model | Tamam |
