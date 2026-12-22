@@ -203,7 +203,7 @@ function addPanel(open) {
   if (autoCheck) run({ brief: true });
   else draw();
   open.body.before(host);
-  return { host, id: open.id, draw, result: () => state.answer?.result ?? null };
+  return { host, id: open.id, draw, run, state: () => state, result: () => state.answer?.result ?? null };
 }
 
 let autoCheck = true, linkWarning = true;
@@ -225,6 +225,23 @@ function readSwitches(settings) {
   autoCheck = settings?.autoCheck ?? true; // for the messages opened from now on
   linkWarning = settings?.linkWarning ?? true;
 }
+
+// The toolbar popup asks about the open email. Gmail keeps closed views in the page, but hidden.
+function describe(panel) {
+  if (!panel) return { open: false };
+  const { busy, error, answer } = panel.state();
+  if (!answer) return { open: true, busy, error };
+  const { score, category, email } = answer.result;
+  return { open: true, id: answer.id, result: { score: category === "Unknown" ? null : score, category, subject: email.subject, from: email.from } };
+}
+chrome.runtime.onMessage.addListener((message, sender, reply) => {
+  const shown = [...panels.values()].filter(({ host }) => host.getClientRects().length);
+  const panel = shown.findLast((p) => p.result()) ?? shown.at(-1);
+  if (message?.type === "state") reply(describe(panel));
+  if (message?.type !== "run" || !panel) return;
+  panel.run().then(() => reply(describe(panel)));
+  return true; // reply is called later
+});
 
 let pending = null;
 function start({ settings }) {

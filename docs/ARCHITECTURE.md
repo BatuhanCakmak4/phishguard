@@ -50,6 +50,7 @@ extension/
   content.js                Düğme ve sonuç kartı
   background.js             Analizi çalıştırır
   engine/                   Python modüllerinin JavaScript karşılığı ve company.js
+  popup.html, popup.js      Araç çubuğundaki simgenin penceresi
   app.html, app.js          Açıklama sayfası, geçmiş, ayarlar
   store.js                  Ayarlar, geçmiş, bilinen gönderenler, haftalık özet (chrome.storage.local)
   shared/i18n.js, texts.js  Arayüzün İngilizce metinleri. Kodda Türkçe metin anahtardır

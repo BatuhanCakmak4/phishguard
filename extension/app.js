@@ -1,12 +1,13 @@
 // The extension's own page: report of one message, history and settings.
 import { readCompanyDomain } from "./engine/company.js";
-import { badge, bar, el, number, renderReport, when } from "./shared/view.js";
+import { bar, el, number, renderReport, when } from "./shared/view.js";
 import "./texts.js";
 import { clearAll, deleteAnalyses, getAnalysis, getSettings, listAnalyses, saveSettings, summarizeWeek } from "./store.js";
 
-const { t, translate, language, setLanguage } = globalThis.PhishGuardText;
+const { t, translate, language, setLanguage, translatePage } = globalThis.PhishGuardText;
 const $ = (id) => document.getElementById(id);
 const SWITCHES = ["autoCheck", "linkWarning"];
+const VERDICT = { Phishing: "Phishing olabilir", Suspicious: "Şüpheli", Legitimate: "Risk işareti az", Unknown: "Değerlendirilemedi" };
 
 async function showReport(id) {
   const item = await getAnalysis(id);
@@ -14,19 +15,24 @@ async function showReport(id) {
   else $("report").replaceChildren(el("div", { class: "panel empty" }, el("strong", {}, t("Analiz bulunamadı")), el("span", {}, t("Kayıt silinmiş olabilir. E-postayı Gmail'de veya Outlook'ta yeniden kontrol edin."))));
 }
 
+// One checked email. Its subject opens the report.
+function mailRow(i, action) {
+  const unknown = i.score === null || i.category === "Unknown";
+  return el("li", { class: i.category }, el("span", { class: "points" }, unknown ? "–" : number(i.score)),
+    el("div", {}, el("button", { class: "open", onclick: () => { location.hash = `report-${i.id}`; } }, i.subject || t("(konu yok)")),
+      el("small", {}, el("b", {}, t(VERDICT[i.category])), i.sender ? ` · ${i.sender}` : "")),
+    el("time", { class: "muted", datetime: i.created_at }, when(i.created_at)), action);
+}
+
 async function showHistory() {
   const items = await listAnalyses();
-  $("clear").hidden = !items.length;
+  $("clear").hidden = $("clearNote").hidden = !items.length;
   if (!items.length) {
     $("history").replaceChildren(el("div", { class: "empty" }, el("strong", {}, t("Henüz kontrol yok")), el("span", {}, t("Gmail'de veya tarayıcıdaki Outlook'ta bir e-posta açıp Kontrol et düğmesine basın."))));
     return;
   }
-  const row = (i) => el("tr", {}, el("td", {}, badge(i.category)), el("td", { class: "num" }, i.score === null || i.category === "Unknown" ? "–" : number(i.score)),
-    el("td", {}, el("button", { class: "open", onclick: () => { location.hash = `report-${i.id}`; } }, i.subject || t("(konu yok)"))),
-    el("td", { class: "wrap hide-sm" }, i.sender || "–"), el("td", { class: "hide-sm" }, when(i.created_at)),
-    el("td", {}, el("button", { class: "del", "aria-label": t("Sil: {0}", i.subject || t("(konu yok)")), onclick: async () => { await deleteAnalyses([i.id]); showHistory(); } }, t("Sil"))));
-  $("history").replaceChildren(el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, t("Sonuç")), el("th", { class: "num" }, t("Skor")), el("th", {}, t("Konu")),
-    el("th", { class: "hide-sm" }, t("Gönderen")), el("th", { class: "hide-sm" }, t("Tarih")), el("th", {}))), el("tbody", {}, items.map(row))));
+  const remove = (i) => el("button", { class: "del", "aria-label": t("Sil: {0}", i.subject || t("(konu yok)")), onclick: async () => { await deleteAnalyses([i.id]); showHistory(); } }, t("Sil"));
+  $("history").replaceChildren(el("ul", { class: "mails" }, items.map((i) => mailRow(i, remove(i)))));
 }
 
 async function showSummary() {
@@ -35,11 +41,13 @@ async function showSummary() {
     $("summary").replaceChildren(el("div", { class: "empty" }, el("strong", {}, t("Henüz kontrol yok")), el("span", {}, t("Özet, e-postalar kontrol edildikçe burada oluşur."))));
     return;
   }
-  const total = (label, name) => el("div", { class: "panel" }, el("span", {}, t(label)), el("strong", {}, number(current[name])), el("span", { class: "muted" }, t("Önceki 7 gün: {0}", number(previous[name]))));
+  const total = (label, name) => el("div", {}, el("span", {}, t(label)), el("strong", {}, number(current[name])), el("span", { class: "muted" }, t("Önceki 7 gün: {0}", number(previous[name]))));
   const most = current.methods[0]?.[1] ?? 1;
+  const risky = (await listAnalyses()).filter((i) => current.riskyMessages.has(i.message)).slice(0, 5);
   $("summary").replaceChildren(
     el("div", { class: "totals" }, total("Kontrol edilen", "checked"), total("Riskli görünen", "risky"), total("Yanlış alarm", "falseAlarms")),
-    el("div", { class: "panel" }, el("h2", {}, t("En sık görülen yöntemler")), current.methods.length
+    ...(risky.length ? [el("section", {}, el("h2", {}, t("Son riskli e-postalar")), el("ul", { class: "mails brief" }, risky.map((i) => mailRow(i))))] : []),
+    el("section", {}, el("h2", {}, t("En sık görülen yöntemler")), current.methods.length
       ? [el("p", { class: "muted" }, t("Riskli görünen e-postalarda kaç kez rastlandığı. Yanlış alarm dedikleriniz sayılmaz.")),
         ...current.methods.map(([title, count]) => el("div", { class: "method" }, el("span", {}, translate(title)), bar(count / most), el("b", {}, number(count))))]
       : el("p", { class: "muted" }, t("Bu hafta riskli e-postalarda öne çıkan bir yöntem yok."))));
@@ -91,23 +99,12 @@ async function route() {
   scrollTo(0, 0);
 }
 
-// app.html is written in Turkish. Its texts are remembered, so the page can switch both ways.
-const page = [];
-for (const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); walker.nextNode();) {
-  const node = walker.currentNode, text = node.data.trim();
-  if (text) page.push(() => { node.data = node.data.replace(node.data.trim(), () => t(text)); });
-}
-for (const [selector, name] of [["[placeholder]", "placeholder"], ["[aria-label]", "aria-label"]]) {
-  for (const node of document.querySelectorAll(selector)) {
-    const text = node.getAttribute(name);
-    page.push(() => node.setAttribute(name, t(text)));
-  }
-}
+const writePage = translatePage();
 function applyLanguage(choice) {
   setLanguage(choice);
   document.documentElement.lang = language();
   $("language").value = language();
-  for (const write of page) write();
+  writePage();
 }
 $("language").addEventListener("change", async () => {
   await saveSettings({ language: $("language").value });

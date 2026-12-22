@@ -1,4 +1,4 @@
-// English texts of app.html and app.js. The rest is in shared/i18n.js.
+// English texts of the page (app.*) and the popup (popup.*). The rest is in shared/i18n.js.
 import "./shared/i18n.js";
 
 globalThis.PhishGuardText.add({
@@ -61,4 +61,33 @@ globalThis.PhishGuardText.add({
   "Kaydedildi. Şirket alan adını istediğiniz zaman buradan ekleyebilirsiniz.": "Saved. You can add a company domain here at any time.",
   "“{0}” geçerli bir alan adı değil. Örnek: firma.com.tr": "“{0}” is not a valid domain. Example: company.com",
   "{0} herkese açık bir e-posta hizmeti. Şirkete ait bir alan adı yazın.": "{0} is a public email service. Enter a domain that belongs to the company.",
+  "Son 100 kontrol, yalnızca bu tarayıcıda.": "The last 100 checks, kept only in this browser.",
+  "Son riskli e-postalar": "Latest risky emails",
+  "Şirketinizden gelen gerçek e-postaları, onları taklit edenlerden ayırmak için kullanılır.": "Used to tell real emails from your company from those that imitate them.",
+  "Otomatik kontrol": "Automatic check",
+  "Bağlantı uyarısı": "Link warning",
+  "{0} kontrol, {1} riskli": "{0} checked, {1} risky",
+  "Bu sekmede e-posta yok": "No email in this tab",
+  "Gmail'de veya Outlook'ta bir e-posta açın. Posta sayfası zaten açıksa sayfayı yenileyin.": "Open an email in Gmail or Outlook. If the mail page is already open, reload it.",
+  "Açık e-posta yok": "No open email",
+  "Bir e-posta açın, sonucu burada görünür.": "Open an email and its result appears here.",
+  "Henüz kontrol edilmedi": "Not checked yet",
+  "Açık e-postayı şimdi kontrol edebilirsiniz.": "You can check the open email now.",
+  "Kontrol edilemedi": "The check failed",
 });
+
+// The HTML files are written in Turkish. Their texts are remembered, so a page can switch both ways.
+globalThis.PhishGuardText.translatePage = () => {
+  const { t } = globalThis.PhishGuardText, page = [];
+  for (const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); walker.nextNode();) {
+    const node = walker.currentNode, text = node.data.trim();
+    if (text) page.push(() => { node.data = node.data.replace(node.data.trim(), () => t(text)); });
+  }
+  for (const name of ["placeholder", "aria-label"]) {
+    for (const node of document.querySelectorAll(`[${name}]`)) {
+      const text = node.getAttribute(name);
+      page.push(() => node.setAttribute(name, t(text)));
+    }
+  }
+  return () => { for (const write of page) write(); };
+};

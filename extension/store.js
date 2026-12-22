@@ -69,7 +69,7 @@ export async function summarizeWeek(now = Date.now()) {
   const total = (entries) => {
     const risky = entries.filter((e) => e.risky && !e.falseAlarm), counts = new Map();
     for (const method of risky.flatMap((e) => e.methods)) counts.set(method, (counts.get(method) ?? 0) + 1);
-    return { checked: entries.length, risky: risky.length, falseAlarms: entries.filter((e) => e.falseAlarm).length, methods: [...counts].sort(([, a], [, b]) => b - a).slice(0, 5) };
+    return { riskyMessages: new Set(risky.map((e) => e.message).filter(Boolean)), checked: entries.length, risky: risky.length, falseAlarms: entries.filter((e) => e.falseAlarm).length, methods: [...counts].sort(([, a], [, b]) => b - a).slice(0, 5) };
   };
   return { current: total(log.filter((e) => e.at > now - week)), previous: total(log.filter((e) => e.at <= now - week && e.at > now - 2 * week)) };
 }
