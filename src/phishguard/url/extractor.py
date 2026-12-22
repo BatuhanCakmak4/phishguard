@@ -46,8 +46,16 @@ def extract_urls_from_text(text: str) -> list[Link]:
     return list(found.values())
 
 
+def join_words(soup: BeautifulSoup) -> None:
+    """Drop <wbr>. It only allows a line break, often inside a long address, and is not a space."""
+    for tag in soup("wbr"):
+        tag.unwrap()
+    soup.smooth()
+
+
 def extract_links_from_html(html: str) -> list[Link]:
     soup = BeautifulSoup(html[: MAX_TEXT_CHARS * 5], "html.parser")
+    join_words(soup)
     links: list[Link] = []
     for tag in soup.find_all(["a", "area", "form"]):
         target = tag.get("href") or tag.get("action")

@@ -16,7 +16,7 @@ const input = JSON.parse(readFileSync(0, "utf-8"));
 const load = (language) => new ContentModel(JSON.parse(readFileSync(new URL(`../extension/data/model-${language}.json`, import.meta.url), "utf-8")));
 const models = input.messages ? { en: load("en"), tr: load("tr") } : {};
 process.stdout.write(JSON.stringify({
-  results: (input.messages ?? []).map((m) => analyze(models, m, { companyDomains: m.company, trustedSenders: m.trusted }, m.sites && buildList(m.sites))),
+  results: (input.messages ?? []).map((m) => analyze(models, m, { companyDomains: m.company, trustedSenders: m.trusted }, m.sites && buildList(m.sites), m.isNew)),
   listed: (input.listed ?? []).map((h) => findListed(buildList(input.sites), h)),
   tokens: (input.texts ?? []).map((t) => tokenize(normalize(t))),
   turkish: (input.texts ?? []).map((t) => modelWords(t, "tr")),

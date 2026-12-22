@@ -7,6 +7,7 @@ const ADVICE = {
   Legitimate: "Belirgin bir phishing işareti bulunmadı.",
   Unknown: "Skor üretmek için yeterli bilgi yok.",
 };
+const CLIPPED = "Yalnızca ilk bölümü incelendi, orada belirgin bir phishing işareti bulunmadı.";
 const SEVERITY = { high: "Yüksek", medium: "Orta", low: "Düşük", info: "Bilgi" };
 const COMPANY = {
   verified: "Şirketinizden, kimliği doğrulandı",
@@ -94,7 +95,11 @@ function senderNote({ sender }) {
   return sender?.isNew ? ["new", t("Bu adresi ilk kez kontrol ediyorsunuz.")] : null;
 }
 
-const advice = ({ category, reasons }) => (reasons.some((r) => r.module === "attachment" && r.severity === "high") ? "Eki açmayın, bağlantılara tıklamayın." : ADVICE[category]);
+function advice({ category, reasons, clipped }) {
+  if (reasons.some((r) => r.module === "attachment" && r.severity === "high")) return "Eki açmayın, bağlantılara tıklamayın.";
+  if (reasons.some((r) => r.module === "payment" && r.severity === "medium")) return "Ödemeden önce kişiyi bildiğiniz numaradan arayıp doğrulayın.";
+  return clipped && category === "Legitimate" ? CLIPPED : ADVICE[category];
+}
 
 // The two warnings that have to be seen without opening the card.
 function alerts({ reasons }) {
@@ -108,7 +113,7 @@ function resultLine({ result }, more) {
   const note = senderNote(result);
   return el("div", { class: `brief ${result.category}`, role: "status" }, el("strong", {}, `${shownScore(result)} / 100 · ${t(CATEGORY[result.category])}`),
     ...alerts(result).map((text) => el("span", { class: "alert" }, text)),
-    isRisky(result) ? el("span", {}, t(advice(result))) : null,
+    isRisky(result) || (result.clipped && result.category === "Legitimate") ? el("span", {}, t(advice(result))) : null,
     note ? el("span", { class: `company ${note[0]}` }, note[1]) : null, el("button", { class: "again", onclick: more }, t("Ayrıntılar")));
 }
 
@@ -249,7 +254,7 @@ function describe(panel) {
   const { busy, error, answer } = panel.state();
   if (!answer) return { open: true, busy, error };
   const { score, category, email } = answer.result;
-  return { open: true, id: answer.id, result: { score: category === "Unknown" ? null : score, category, subject: email.subject, from: email.from } };
+  return { open: true, id: answer.id, result: { advice: advice(answer.result), score: category === "Unknown" ? null : score, category, subject: email.subject, from: email.from } };
 }
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
   const shown = [...panels.values()].filter(({ host }) => host.getClientRects().length);

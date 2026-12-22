@@ -18,11 +18,12 @@ const openPage = (hash) => chrome.tabs.create({ url: chrome.runtime.getURL(`app.
 
 async function check(message) {
   const [models, settings, sites] = await Promise.all([loadModels(), getSettings(), loadSites().catch(() => null)]);
-  const result = analyze(models, message, settings, sites?.list);
+  const sender = readAddress(first(message.headers, "from"));
+  const seen = sender.address ? await noteSender(sender, message.key) : null;
+  const result = analyze(models, message, settings, sites?.list, seen?.isNew);
+  if (seen) result.sender = seen;
   result.sites = { updatedAt: sites?.updatedAt ?? null };
   refreshSites(); // for the next check; this one does not wait for a download
-  const sender = readAddress(first(message.headers, "from"));
-  if (sender.address) result.sender = await noteSender(sender, message.key);
   await logCheck(result, message.key);
   return { result, id: await addAnalysis(result, message.source, message.key) };
 }

@@ -50,7 +50,8 @@ extension/
   content.js                Düğme ve sonuç kartı
   background.js             Analizi çalıştırır
   engine/                   Python modüllerinin JavaScript karşılığı ile yalnızca eklentide olan
-                            company.js, attachment.js (ek adları), sites.js (zararlı site araması)
+                            company.js, attachment.js (ek adları), sites.js (zararlı site araması),
+                            payment.js (para isteği)
   sites.js                  Zararlı site listesini günde bir indirir, 53 bitlik özetler olarak saklar
   popup.html, popup.js      Araç çubuğundaki simgenin penceresi
   app.html, app.js          Açıklama sayfası, geçmiş, ayarlar
