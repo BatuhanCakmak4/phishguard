@@ -40,6 +40,11 @@ const TEXT = {
   company_same_name: "Ad aynı, uzantı farklı. Şirketinize ait başka bir alan adıysa ayarlara ekleyin.",
   company_named: "Gönderen adında şirketinizin alan adı yazıyor, ama e-posta başka bir adresten gelmiş.",
   company_link: "Bağlantı, şirketinizin sitesine benzeyen başka bir siteye gidiyor. Sahte giriş sayfası olabilir.",
+  supplier_forged: "E-posta tedarikçinizin adresini kullanıyor, ancak Gmail gerçekten oradan geldiğini doğrulayamadı.",
+  supplier_lookalike: "Alan adı, çalıştığınız firmanınkini andırıyor ama aynı değil. Sahte fatura göndermek için sık kullanılan bir yöntemdir.",
+  supplier_same_name: "Ad aynı, uzantı farklı. Firmanın başka bir alan adıysa tedarikçi listesine eklenebilir.",
+  supplier_named: "Gönderen kendini çalıştığınız firma olarak tanıtıyor, ama adresi o firmanın alan adından değil.",
+  supplier_link: "Bağlantı, tedarikçinizin sitesine benzeyen başka bir siteye gidiyor.",
   listed_site: "Bu adres, phishing için kullanılan siteleri toplayan açık bir listede (Phishing.Database) kayıtlı. Listeler de yanılabilir, yine de bağlantıyı açmayın.",
   attachment_disguised: "Dosya belge ya da resim gibi görünüyor ama asıl türü başka. Zararlı ekleri açtırmak için bilinen bir yöntemdir. Açmayın.",
   attachment_program: "Bu tür bir dosya açıldığında bilgisayarınızda komut çalıştırabilir. Fatura veya belge bu biçimde gönderilmez.",
@@ -65,7 +70,7 @@ const HEADLINE = {
   Legitimate: "Belirgin bir phishing işareti bulunmadı",
   Unknown: "Bu e-posta değerlendirilemedi",
 };
-const DRIVER = { content: "metnin dili", url: "bağlantılar", header: "gönderen bilgileri", company: "şirket alan adı kontrolü", attachment: "ekler", payment: "ödeme isteği", spam: "Gmail'in spam kararı" };
+const DRIVER = { content: "metnin dili", url: "bağlantılar", header: "gönderen bilgileri", company: "şirket alan adı kontrolü", attachment: "ekler", payment: "ödeme isteği", supplier: "tedarikçi kontrolü", spam: "Gmail'in spam kararı" };
 const STRONG = new Set(["high", "medium"]);
 
 const under = (host, domain) => Boolean(domain) && (host === domain || host.endsWith(`.${domain}`));
@@ -76,7 +81,7 @@ function summarize({ category, modules, company, trusted }) {
   if (category === "Unknown") return t("Metin okunamadı ve başka güçlü bir işaret de bulunmadı. Bu, e-postanın güvenli olduğu anlamına gelmez.");
   if (category === "Legitimate") return t("İncelenen bilgilerde güçlü bir risk işareti yok. Bu, e-postanın kesin olarak güvenli olduğu anlamına gelmez.");
   const [top] = Object.entries(modules).filter(([, m]) => m.available).sort(([, a], [, b]) => b.share - a.share)[0];
-  const strongElsewhere = ["url", "header", "company", "attachment", "payment", "spam"].some((k) => modules[k]?.findings.some((f) => STRONG.has(f.severity)));
+  const strongElsewhere = ["url", "header", "company", "supplier", "attachment", "payment", "spam"].some((k) => modules[k]?.findings.some((f) => STRONG.has(f.severity)));
   if (top === "content" && !strongElsewhere) {
     return t("Skoru yükselten neredeyse yalnızca metindeki kelimeler. Bağlantılarda ve gönderende güçlü bir risk işareti bulunmadı. Sıradan hesap ve kargo bildirimleri de bu yüzden yüksek puan alabiliyor.");
   }
@@ -107,6 +112,13 @@ const COMPANY = {
   forged: "Gönderen adresi {0} alan adını kullanıyor, ancak Gmail'in kimlik doğrulamasını geçemedi.",
   lookalike: "Gönderen şirketinizden değil, ama adı veya alan adı {0} ile karıştırılabilir.",
   external: "Bu e-posta şirketinizin dışından geldi.",
+};
+
+const SUPPLIER = {
+  verified: "Gönderen tedarikçiniz {0}, kimliği Gmail tarafından doğrulandı. Bu, skoru düşürmez, çünkü firmanın hesabı da ele geçirilmiş olabilir.",
+  unverified: "Gönderen adresi tedarikçiniz {0} ile aynı alan adını kullanıyor, ancak bunun gerçek olduğu doğrulanamadı.",
+  forged: "Gönderen adresi tedarikçiniz {0} ile aynı alan adını kullanıyor, ancak Gmail'in kimlik doğrulamasını geçemedi.",
+  lookalike: "Gönderen tedarikçiniz {0} değil, ama adı veya alan adı onunla karıştırılabilir.",
 };
 
 function describeSender({ sender }) {
@@ -154,7 +166,7 @@ export function explain(result) {
   return {
     headline: result.category === "Legitimate" && [result.company, result.trusted].some((x) => x?.status === "verified") ? t("Risk düzeyi düşük") : t(HEADLINE[result.category]),
     summary: summarize(result),
-    company: result.company ? t(COMPANY[result.company.status], result.company.domain) : "",
+    company: [[COMPANY, result.company], [SUPPLIER, result.supplier]].map(([texts, found]) => (found ? t(texts[found.status], found.domain) : "")).filter(Boolean).join(" "),
     sender: describeSender(result),
     scored: reasons.filter((r) => !r.code.startsWith("cue_")),
     cues: reasons.filter((r) => r.code.startsWith("cue_")),

@@ -29,6 +29,15 @@ const CHANGED = [
   /\b(?:new|updated|changed) (?:iban|(?:bank|account|payment) (?:account|details|information|number))\b|\b(?:bank|account|iban)\b[^!?\n]{0,60}\b(?:has|have) (?:been )?(?:changed|updated)\b/,
 ];
 
+// "Our IBAN has changed", also without a number: that is often only in the attachment. It has to be the
+// writer's own account, because banks and shops write about the reader's account all the time.
+const OWN_ACCOUNT = "(?:iban|banka|hesap|hesab)[\\w'’]*(?: (?:iban|hesap|hesab|numara|bilgi|no)[\\w'’]*){0,2}(?<=m[iu]z\\w{0,6})\\b";
+const NOTICE = [
+  new RegExp(`\\b${OWN_ACCOUNT}[^.!?\\n]{0,60}\\b(?:degis(?:ti|mis)|guncellen(?:di|mis)|yenilen(?:di|mis))(?!y?se)`),
+  new RegExp(`\\b(?:yeni|degisen|guncel) ${OWN_ACCOUNT}`),
+  /\bour (?:new|updated|changed) (?:iban|bank|account|payment)\b|\bour (?:iban|bank|(?:bank )?account)\b[^.!?\n]{0,60}\b(?:has|have) (?:been )?(?:changed|updated)\b/,
+];
+
 // Places where anyone can open a page for free, without showing who they are.
 const FREE_SITES = `workers.dev pages.dev r2.dev trycloudflare.com vercel.app netlify.app web.app firebaseapp.com github.io gitlab.io glitch.me
   herokuapp.com onrender.com replit.app repl.co surge.sh lovable.app framer.app framer.website webflow.io notion.site carrd.co sites.google.com
@@ -80,23 +89,26 @@ function otherName(from, body) {
   return same ? null : { sender: from.name, signed: signed.shown };
 }
 
-// `hosts` are the sites the links go to. `isNew`: this address was not seen before. Returns a module result, or null without any sign of risk.
-export function analyzePayment({ subject, body, headers }, hosts, isNew = false) {
+// `hosts` are the sites the links go to. `isNew`: this address was not seen before. `watchNotices`: a company
+// that listed its suppliers also wants to see a changed account when no number is given. Returns a module result, or null without any sign of risk.
+export function analyzePayment({ subject, body, headers }, hosts, isNew = false, watchNotices = false) {
   const text = fold(`${subject}\n${body}`), number = IBAN.exec(text) ?? ACCOUNT.exec(text);
-  if (!number || !asksForPayment(text)) return null;
+  const asked = number && asksForPayment(text);
+  const notice = watchNotices && NOTICE.some((pattern) => pattern.test(text));
+  if (!asked && !notice) return null;
   const signs = [], from = readAddress(first(headers, "from"));
   const names = otherName(from, body);
   const site = hosts.find(isFreeSite);
-  const changed = CHANGED.some((pattern) => pattern.test(text));
+  const changed = notice || CHANGED.some((pattern) => pattern.test(text));
   if (changed) signs.push(["payment_new_account", "Hesap bilgilerinin değiştiği söyleniyor", ""]);
-  if (names) signs.push(["payment_other_name", "Para isteyen e-postada gönderen ve imza farklı", `Gönderen: ${names.sender}, imza: ${names.signed}`]);
-  if (site) signs.push(["payment_free_site", "Para isteyen e-postada ücretsiz sitede açılmış bir sayfa var", site]);
-  if (isNew) signs.push(["payment_new_sender", "Para isteyen bu adresi ilk kez kontrol ediyorsunuz", from.address]);
+  if (names && asked) signs.push(["payment_other_name", "Para isteyen e-postada gönderen ve imza farklı", `Gönderen: ${names.sender}, imza: ${names.signed}`]);
+  if (site && asked) signs.push(["payment_free_site", "Para isteyen e-postada ücretsiz sitede açılmış bir sayfa var", site]);
+  if (isNew && asked) signs.push(["payment_new_sender", "Para isteyen bu adresi ilk kez kontrol ediyorsunuz", from.address]);
   if (!signs.length) return null;
 
   const score = changed ? NEW_ACCOUNT : signs.length > 1 ? SEVERAL_SIGNS : ONE_SIGN;
   const severity = score > ONE_SIGN ? "medium" : "low";
-  const shown = [["payment_request", "Banka hesabına ödeme isteniyor", number[0].toUpperCase().trim()], ...signs];
+  const shown = asked ? [["payment_request", "Banka hesabına ödeme isteniyor", number[0].toUpperCase().trim()], ...signs] : signs;
   return {
     name: "payment", available: true, score, details: { changed },
     findings: shown.map(([code, title, detail]) => ({ code, severity, title, detail, points: score })),
