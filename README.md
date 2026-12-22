@@ -6,7 +6,7 @@
   <strong>Gmail ve Outlook'ta açtığınız e-postanın phishing riski taşıyıp taşımadığını gösteren, nedenini de açıklayan Chrome eklentisi</strong>
 </p>
 <p align="center">
-  <img alt="Sürüm 1.6.0" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.6.0-4fd1c5">
+  <img alt="Sürüm 1.7.0" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.7.0-4fd1c5">
   <img alt="Chrome 120 ve üzeri" src="https://img.shields.io/badge/Chrome-120%2B-4285F4?logo=googlechrome&logoColor=white">
   <img alt="Gmail ve tarayıcıdaki Outlook" src="https://img.shields.io/badge/Gmail%20%2B%20Outlook-web-EA4335">
   <img alt="Türkçe ve İngilizce" src="https://img.shields.io/badge/dil-T%C3%BCrk%C3%A7e%20%7C%20English-3776AB">
@@ -25,7 +25,7 @@
 
 Phishing e-postaları bankanızdan, kargo firmanızdan ya da iş yerinizden geliyormuş gibi görünür ve sizi sahte bir sayfaya şifrenizi yazmaya ikna etmeye çalışır. Çoğu zaman tek ipucu, gözden kaçan küçük bir ayrıntıdır: `www.paypal.com` yazan bir bağlantı aslında başka bir siteye gider.
 
-PhishGuard bu ayrıntılara sizin yerinize bakar. Açtığınız e-postanın **dilini**, **bağlantılarını** ve **gönderenini** inceler, üstüne 0–100 arası bir risk skoru koyar ve bu sonuca neden vardığını yazar. Hepsi tarayıcınızın içinde olur, e-postalarınız hiçbir sunucuya gönderilmez.
+PhishGuard bu ayrıntılara sizin yerinize bakar. Açtığınız e-postanın **dilini**, **bağlantılarını** ve **gönderenini** inceler, üstüne 0–100 arası bir risk skoru koyar ve bu sonuca neden vardığını yazar. Hepsi tarayıcınızın içinde olur. Bir e-posta, ancak siz şirketinizin bilgi işlem ekibine bildirirseniz bilgisayarınızdan çıkar.
 
 | Sonuç | Anlamı |
 |---|---|
@@ -49,6 +49,9 @@ PhishGuard bu ayrıntılara sizin yerinize bakar. Açtığınız e-postanın **d
 - [Yeni gönderen uyarısı](#yeni-gönderen-uyarısı)
 - [Yanlış alarm düğmesi](#yanlış-alarm-düğmesi)
 - [Şirket alan adları](#şirket-alan-adları)
+- [Bilgi işleme bildir](#bilgi-işleme-bildir)
+- [Tedarikçi koruması](#tedarikçi-koruması)
+- [Şirket genelinde kurulum](#şirket-genelinde-kurulum)
 - [Araç çubuğu penceresi](#araç-çubuğu-penceresi)
 - [Haftalık özet ve geçmiş](#haftalık-özet-ve-geçmiş)
 - [Dil desteği](#dil-desteği)
@@ -177,6 +180,48 @@ Tanıdığınız bir gönderen riskli çıkarsa PhishGuard'a bunu söyleyebilirs
 
 Doğrulanmış bir çalışandan gelen e-postada bile bağlantı uyarıları tam ağırlıkla sayılır, çünkü hesap ele geçirilmiş olabilir.
 
+### Bilgi işleme bildir
+
+İnsan, skorun göremediğini fark edebilir. Şirketin paneli ayarlandıysa **skor kaç olursa olsun** her e-postada bu düğme çıkar ve bildirim bilgi işlem ekibinin paneline düşer.
+
+**Nasıl kullanılır?** Düğmeye basın, isterseniz neden şüphelendiğinizi yazın ve **Gönder**'e basın. O anda panele ulaşılamazsa bildirim saklanır, sonra kendiliğinden gönderilir. Panelin adresi ve anahtarı **Ayarlar > Bilgi işlem paneli** bölümüne yazılır ya da şirket tarafından dağıtılır.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/extension/report-button.png" alt="0 puanlık e-postanın üstünde de Bilgi işleme bildir düğmesi var"></td>
+    <td width="50%"><img src="docs/images/extension/report-dialog.png" alt="Nelerin gönderileceğini yazan, not ve adres alanları olan bildirim penceresi"></td>
+  </tr>
+  <tr>
+    <td align="center">Düşük puanlı e-postada da çıkar</td>
+    <td align="center">Gönderilmeden önce ne gideceği yazar</td>
+  </tr>
+</table>
+
+### Tedarikçi koruması
+
+Dolandırıcılar, çalıştığınız firmanın adıyla "IBAN'ımız değişti" yazıp ödemeyi kendi hesaplarına çevirmeye çalışır. Tedarikçilerinizin alan adlarını eklediğinizde PhishGuard şunları işaretler:
+
+| Durum | Sonuç |
+|---|---|
+| Tedarikçinin alan adına benzeyen adres (`ozturk-lojistik.com`) | 🔴 Phishing olabilir |
+| Tedarikçinin adresi ama kimlik doğrulaması başarısız | 🔴 Phishing olabilir |
+| Tedarikçinin adını kullanan başka bir adres, aynı ad ve farklı uzantı | 🟠 En az Şüpheli |
+| "IBAN'ımız / hesabımız değişti" diyen e-posta, gerçek adresten gelse bile | 🟠 En az Şüpheli |
+
+Gerçek tedarikçinin adresi skoru düşürmez, çünkü onun hesabı da ele geçirilmiş olabilir. Puanlar elle seçildi, başarısı ölçülmedi.
+
+**Nasıl kullanılır?** **Ayarlar > Tedarikçiler** bölümüne firmaların alan adlarını ekleyin. Hesap değişikliği uyarısı görürseniz ödemeden önce firmayı, e-postada yazan değil **sizin bildiğiniz** numaradan arayın.
+
+<p align="center"><img src="docs/images/extension/supplier.png" width="640" alt="Tedarikçiye benzeyen adresten gelen ve IBAN değişikliği bildiren e-postanın 75 puanlık sonucu"></p>
+
+### Şirket genelinde kurulum
+
+Yönetici şirket alan adlarını, tedarikçileri ve panel adresini tek yerden bütün çalışanlara dağıtabilir. Çalışanlar bu ayarları görür ama değiştiremez.
+
+**Nasıl kullanılır?** Adımlar bilgi işlem ekibi için ayrı bir belgede: [docs/COMPANY.md](docs/COMPANY.md)
+
+<p align="center"><img src="docs/images/extension/managed.png" width="560" alt="Bazı ayarları şirketiniz yönetiyor notu ve kilitli alanlarla ayarlar sayfası"></p>
+
 ### Araç çubuğu penceresi
 
 Açık e-postanın skorunu, iki ana ayarı ve son 7 günün sayılarını tek yerde toplar.
@@ -212,11 +257,12 @@ Türkçe ve İngilizce e-postalar için ayrı modeller vardır, e-postanın dili
 
 ## Gizlilik
 
-- **E-postalarınız bilgisayarınızdan çıkmaz.** Modeller eklentinin içindedir, PhishGuard'ın bir sunucusu yoktur.
+- **Kontrol bilgisayarınızda yapılır.** Modeller eklentinin içindedir. PhishGuard'ı geliştirenlerin bir sunucusu yoktur, onlara hiçbir bilgi gelmez.
+- **Şirket paneli ayarlanmadıysa hiçbir e-posta gönderilmez.** Ayarlandıysa şirketin kendi sunucusuna iki şey gider: sizin düğmeye basarak bildirdiğiniz e-postalar ve günlük sayılar (kaç kontrol, kaç riskli, hangi yöntemler). Sayılarda adınız, adresiniz ve e-posta içeriği bulunmaz.
 - **Bağlantılar ziyaret edilmez.** Yalnızca adresin yazılışına bakılır.
-- **Yalnızca zararlı site listesi indirilir.** Liste günde bir kez GitHub'dan alınır. Bu istekte e-postanıza veya bağlantılarınıza ait bilgi bulunmaz, ama her indirmede olduğu gibi GitHub IP adresinizi görür. Ayarlardan kapatabilirsiniz.
-- **Kayıtlar tarayıcınızda durur.** Ayarlar, son 100 kontrol, haftalık özet ve kontrol edilen gönderenlerin adresleri yalnızca orada saklanır, geçmiş sayfasından silinebilir.
-- **Yalnızca Gmail ve Outlook sayfalarında çalışır.** Chrome'dan istediği tek ek izin, ayarları saklamak için `storage` iznidir.
+- **Zararlı site listesi indirilir.** Liste günde bir kez GitHub'dan alınır. Bu istekte e-postanıza veya bağlantılarınıza ait bilgi bulunmaz, ama her indirmede olduğu gibi GitHub IP adresinizi görür. Ayarlardan kapatabilirsiniz.
+- **Kayıtlar tarayıcınızda durur.** Ayarlar, son 100 kontrol, haftalık özet ve kontrol edilen gönderenlerin adresleri orada saklanır, geçmiş sayfasından silinebilir.
+- **Yalnızca Gmail ve Outlook sayfalarında çalışır.** Chrome'dan iki izin ister: ayarları saklamak için `storage`, bekleyen bildirimi sonradan gönderebilmek için `alarms`.
 - Gönderenin doğrulama bilgisini okumak için, kontrol edilen e-postanın "Orijinali göster" sayfasını Gmail'in kendisinden ister.
 
 ## Kurulum
@@ -570,8 +616,9 @@ Tüm ölçümler: [docs/EVALUATION.md](docs/EVALUATION.md)
 
 ## Eklentinin iç yapısı
 
-- `engine/` klasörü, Python'daki analiz modüllerinin JavaScript karşılığıdır. Testler aynı e-postalarda Python sürümüyle aynı sonucu verdiğini denetler. Şirket, ek, zararlı site, para isteği ve spam kuralları yalnızca eklentide vardır.
+- `engine/` klasörü, Python'daki analiz modüllerinin JavaScript karşılığıdır. Testler aynı e-postalarda Python sürümüyle aynı sonucu verdiğini denetler. Şirket, tedarikçi, ek, zararlı site, para isteği ve spam kuralları yalnızca eklentide vardır.
 - Doğrulanmış şirket adresinde metnin ağırlığı dörtte bire iner. Şirket kurallarının puanları elle seçildi. Etiketli şirket içi e-posta verisi olmadığı için başarıları ölçülmedi.
+- Eklentinin dışarıyla konuşan yalnızca iki dosyası vardır: [`sites.js`](extension/sites.js) site listesini indirir, [`panel.js`](extension/panel.js) şirket paneline gönderir. Yönetici ayarlarını [`policy.js`](extension/policy.js) okur.
 - SPF, DKIM, DMARC ve Reply-To, Gmail'in "Orijinali göster" sayfasından okunur. Bu sayfa belgelenmiş bir arayüz değildir. Değişirse e-posta bu bilgiler olmadan incelenir ve açıklama sayfası bunu söyler.
 - Gmail veya Outlook sayfa yapısını değiştirirse ilgili seçiciler [`gmail.js`](extension/gmail.js), [`gmail-original.js`](extension/gmail-original.js) ve [`outlook.js`](extension/outlook.js) dosyalarının başındadır.
 - Modeli, kuralları veya ortak arayüz dosyalarını değiştirdikten sonra `python scripts/build_extension.py` çalıştırın.
