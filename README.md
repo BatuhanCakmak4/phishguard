@@ -47,7 +47,7 @@ PhishGuard bu ayrıntılara sizin yerinize bakar. Açtığınız e-postanın **d
 - [Şirket alan adları](#şirket-alan-adları)
 - [Araç çubuğu penceresi](#araç-çubuğu-penceresi)
 - [Haftalık özet ve geçmiş](#haftalık-özet-ve-geçmiş)
-- [Türkçe ve İngilizce](#türkçe-ve-ingilizce)
+- [Dil desteği](#dil-desteği)
 
 ### Otomatik kontrol
 
@@ -152,7 +152,7 @@ Son 7 günde kaç e-postanın kontrol edildiğini, kaçının riskli göründü�
   </tr>
 </table>
 
-### Türkçe ve İngilizce
+### Dil desteği
 
 Türkçe ve İngilizce e-postalar için ayrı modeller vardır, e-postanın dili kendiliğinden algılanır. Diğer dillerde yalnızca bağlantılar ve gönderen incelenir.
 
