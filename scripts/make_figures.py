@@ -90,8 +90,10 @@ def vocabulary(model: ContentModel) -> None:
 
 def sources(metrics: dict) -> None:
     names = {
-        "phishing_pot": "phishing_pot", "nazario": "Nazario 2005–2023",
-        "nazario_2024_2025": "Nazario 2024–2025 (harici)", "ceas08_ham": "CEAS 2008",
+        "nazario": "Nazario 2005–2019", "nazario_recent": "Nazario 2020–2024",
+        "message_corpus": "message-corpus 2020–2026", "nazario_2025": "Nazario 2025 (harici)",
+        "phishplens_phishing": "PhishPLENS phishing (harici)",
+        "phishplens_ham": "PhishPLENS meşru (harici)",
         "spamassassin_ham": "SpamAssassin", "enron_ham": "Enron", "trec07_ham": "TREC 2007 (harici)",
         "other_notices_en": "Güncel bildirimler, İngilizce (harici)",
         "other_notices_tr": "Güncel bildirimler, Türkçe (harici)",
@@ -101,7 +103,10 @@ def sources(metrics: dict) -> None:
     for evaluation in metrics["evaluations"]:
         if evaluation["name"].endswith(": hibrit, Phishing kategorisi"):
             rates |= evaluation["by_source"]
-    phishing = ("phishing_pot", "nazario", "nazario_2024_2025", "olta_tr_phishing")
+    phishing = (
+        "nazario", "nazario_recent", "message_corpus", "nazario_2025", "phishplens_phishing",
+        "olta_tr_phishing",
+    )  # fmt: skip
     fig, ax = plt.subplots(figsize=(9, 5.4))
     barh(
         ax, [names[k] for k in names], [100 * rates[k]["flagged"] for k in names],
