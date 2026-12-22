@@ -269,4 +269,13 @@ $("filter").addEventListener("change", () => { offset = 0; loadHistory(); });
 $("prev").addEventListener("click", () => { offset = Math.max(0, offset - PAGE); loadHistory(); });
 $("next").addEventListener("click", () => { offset += PAGE; loadHistory(); });
 resetSummary();
+// The Gmail extension links here as /#analysis-12.
+async function openLinked() {
+  const id = /^#analysis-(\d+)$/.exec(location.hash)?.[1];
+  if (!id) return;
+  setView("analyze");
+  try { show(await api(`/api/history/${id}`)); } catch (error) { fail(error.message); }
+}
+addEventListener("hashchange", openLinked);
+openLinked();
 api("/api/health").then((h) => { $("health").textContent = h.model_loaded ? "Model hazır" : "Model eğitilmedi"; $("health").classList.toggle("off", !h.model_loaded); }).catch(() => {});

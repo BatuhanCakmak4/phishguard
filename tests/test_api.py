@@ -8,7 +8,7 @@ PHISH = {"subject": "Verify your account", "body": "Your account has been suspen
 
 @pytest.fixture
 def client(detector, tmp_path):
-    with TestClient(create_app(detector, tmp_path / "db.sqlite", tmp_path)) as client:
+    with TestClient(create_app(detector, tmp_path / "db.sqlite", tmp_path), base_url="http://127.0.0.1") as client:
         yield client
 
 
@@ -17,6 +17,17 @@ def test_manual_analysis_is_stored(client):
     assert created.status_code == 200
     item = created.json()
     assert client.get(f"/api/history/{item['id']}").json() == item
+
+
+def test_gmail_source_is_recorded(client):
+    assert client.post("/api/analyze", json=PHISH).json()["source"] == "manual"
+    assert client.post("/api/analyze", json=PHISH | {"source": "gmail"}).json()["source"] == "gmail"
+    assert client.post("/api/analyze", json=PHISH | {"source": "other"}).status_code == 422
+
+
+def test_foreign_host_name_is_rejected(client):
+    assert client.get("/api/history", headers={"Host": "attacker.example"}).status_code == 400
+    assert client.get("/api/history", headers={"Host": "localhost:8000"}).status_code == 200
 
 
 def test_empty_input_is_rejected(client):
@@ -55,7 +66,7 @@ def test_dashboard_and_security_headers(client):
 
 
 def test_missing_model_is_reported(tmp_path):
-    with TestClient(create_app(None, tmp_path / "db.sqlite", tmp_path)) as client:
+    with TestClient(create_app(None, tmp_path / "db.sqlite", tmp_path), base_url="http://127.0.0.1") as client:
         assert client.get("/api/health").json()["model_loaded"] is False
         assert client.post("/api/analyze", json=PHISH).status_code == 503
         assert client.get("/api/model").status_code == 404

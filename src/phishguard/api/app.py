@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, model_validator
@@ -30,6 +31,7 @@ class ManualEmail(BaseModel):
     body: str = Field(default="", max_length=config.MAX_TEXT_CHARS)
     sender: str = Field(default="", max_length=500)
     reply_to: str = Field(default="", max_length=500)
+    source: Literal["manual", "gmail"] = "manual"  # "gmail" is sent by the browser extension
 
     @model_validator(mode="after")
     def _not_empty(self) -> ManualEmail:
@@ -39,7 +41,10 @@ class ManualEmail(BaseModel):
 
 
 def create_app(
-    detector: Detector | None = None, db_path: Path | None = None, model_dir: Path | None = None
+    detector: Detector | None = None,
+    db_path: Path | None = None,
+    model_dir: Path | None = None,
+    allowed_hosts: list[str] | None = None,
 ) -> FastAPI:
     directory = model_dir or config.MODEL_DIR
 
@@ -65,6 +70,10 @@ def create_app(
         response.headers["Referrer-Policy"] = "no-referrer"
         return response
 
+    # The history holds private mail. Without this check a web page could point its own domain at
+    # 127.0.0.1 (DNS rebinding) and read it.
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts or config.ALLOWED_HOSTS)
+
     def run(email: ParsedEmail, source: str) -> dict:
         if app.state.detector is None:
             raise HTTPException(503, "Model henüz eğitilmedi. 'phishguard train' çalıştırın.")
@@ -75,7 +84,8 @@ def create_app(
     # Plain "def" endpoints run in a thread pool, so analysis does not block the event loop.
     @app.post("/api/analyze")
     def analyze(payload: ManualEmail) -> dict:
-        return run(parse_manual(payload.subject, payload.body, payload.sender, payload.reply_to), "manual")
+        email = parse_manual(payload.subject, payload.body, payload.sender, payload.reply_to)
+        return run(email, payload.source)
 
     @app.post("/api/analyze/eml")
     def analyze_eml(file: UploadFile = File(...)) -> dict:  # noqa: B008

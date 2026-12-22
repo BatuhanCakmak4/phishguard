@@ -48,7 +48,10 @@ def main(argv: list[str] | None = None) -> int:
 
         from .api.app import create_app
 
-        uvicorn.run(create_app(), host=args.host, port=args.port)
+        hosts = config.ALLOWED_HOSTS
+        if args.host not in ("0.0.0.0", "::"):
+            hosts = [*hosts, args.host]
+        uvicorn.run(create_app(allowed_hosts=hosts), host=args.host, port=args.port)
     return 0
 
 
