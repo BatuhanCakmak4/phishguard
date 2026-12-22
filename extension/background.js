@@ -1,8 +1,9 @@
 // Runs the analysis. Nothing is sent anywhere: the extension has no permission to contact a server,
 // and the only files it fetches are its own models.
 import { analyze } from "./engine/detector.js";
+import { first, readAddress } from "./engine/header.js";
 import { ContentModel } from "./engine/model.js";
-import { addAnalysis, getSettings, saveSettings } from "./store.js";
+import { addAnalysis, getSettings, noteSender, saveSettings } from "./store.js";
 
 const LANGUAGES = ["en", "tr"];
 let loading = null;
@@ -17,6 +18,8 @@ const openPage = (hash) => chrome.tabs.create({ url: chrome.runtime.getURL(`app.
 async function check(message) {
   const [models, settings] = await Promise.all([loadModels(), getSettings()]);
   const result = analyze(models, message, settings);
+  const sender = readAddress(first(message.headers, "from"));
+  if (sender.address) result.sender = await noteSender(sender, message.key);
   return { result, id: await addAnalysis(result, message.source, message.key) };
 }
 

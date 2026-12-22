@@ -1,4 +1,7 @@
 // Settings and history, kept only in this browser profile (chrome.storage.local).
+import { registeredDomain } from "./engine/domain.js";
+import { rules } from "./engine/rules.js";
+
 const KEEP = 100;
 const STORED_BODY = 20000; // The report page shows no more than this.
 
@@ -25,6 +28,29 @@ export async function addAnalysis(result, source, message) {
   await chrome.storage.local.set({ [key(id)]: item, index: all.slice(0, KEEP) });
   await chrome.storage.local.remove([...all.slice(KEEP), ...replaced].map((e) => key(e.id)));
   return id;
+}
+// Every sender seen so far: address -> {name, at, message}. `message` is the first one checked.
+const MAX_SENDERS = 5000;
+export async function noteSender({ address, name }, message) {
+  const senders = (await chrome.storage.local.get("senders")).senders ?? {};
+  const known = Object.hasOwn(senders, address) ? senders[address] : null;
+  // The first message stays the first one when it is opened again.
+  if (known && !(message && known.message === message)) return { isNew: false, namesake: "" };
+  const same = (a, b) => a.toLocaleLowerCase("tr") === b.toLocaleLowerCase("tr");
+  const site = (a) => { const domain = registeredDomain(a.slice(a.lastIndexOf("@") + 1)); return rules.freeMail.includes(domain) ? a : domain; };
+  const namesake = name.length < 4 ? undefined : Object.entries(senders)
+    .find(([other, entry]) => other !== address && same(entry.name, name) && site(other) !== site(address));
+  if (!known) {
+    const all = [...Object.entries(senders), [address, { name, at: Date.now(), message }]];
+    await chrome.storage.local.set({ senders: Object.fromEntries(all.slice(-MAX_SENDERS)) });
+  }
+  return { isNew: true, namesake: namesake?.[0] ?? "" };
+}
+
+// Deletes everything that was learned from messages. The settings stay.
+export async function clearAll() {
+  const names = Object.keys(await chrome.storage.local.get(null));
+  await chrome.storage.local.remove(names.filter((name) => name !== "settings"));
 }
 export const listAnalyses = getIndex;
 export const getAnalysis = async (id) => (await chrome.storage.local.get(key(id)))[key(id)] ?? null;

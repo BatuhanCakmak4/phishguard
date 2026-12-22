@@ -2,7 +2,7 @@
 import { readCompanyDomain } from "./engine/company.js";
 import { badge, el, number, renderReport, when } from "./shared/view.js";
 import "./texts.js";
-import { deleteAnalyses, getAnalysis, getSettings, listAnalyses, saveSettings } from "./store.js";
+import { clearAll, deleteAnalyses, getAnalysis, getSettings, listAnalyses, saveSettings } from "./store.js";
 
 const { t, translate, language, setLanguage } = globalThis.PhishGuardText;
 const $ = (id) => document.getElementById(id);
@@ -58,7 +58,7 @@ $("add").addEventListener("submit", async (event) => {
 });
 for (const name of SWITCHES) $(name).addEventListener("change", () => saveSettings({ [name]: $(name).checked }));
 $("personal").addEventListener("click", () => save([], t("Kaydedildi. Şirket alan adını istediğiniz zaman buradan ekleyebilirsiniz.")));
-$("clear").addEventListener("click", async () => { await deleteAnalyses((await listAnalyses()).map((i) => i.id)); showHistory(); });
+$("clear").addEventListener("click", async () => { await clearAll(); showHistory(); });
 
 async function route() {
   const id = /^#report-(\d+)$/.exec(location.hash)?.[1];

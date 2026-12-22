@@ -52,6 +52,7 @@ sheet.replaceSync(`
   dialog .target { margin: 6px 0 2px; font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
   dialog .muted { overflow-wrap: anywhere; }
   dialog .foot { margin-top: 18px; align-items: center; }
+  .company.new { color: #51616a; font-weight: 400; } .company.namesake { color: #8a5a00; } .brief .company { margin: 0; }
   .notes { display: grid; gap: 4px; margin-top: 10px; }
   .foot { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 12px; }
   .error { background: #fff; color: #b3261e; margin-top: 8px; border-radius: 6px; padding: 4px 8px; width: fit-content; }
@@ -87,13 +88,22 @@ const isRisky = (result) => result.category === "Phishing" || result.category ==
 const isVerified = (result) => result.category === "Legitimate" && [result.company, result.trusted].some((x) => x?.status === "verified");
 const shownScore = (result) => (result.score === null || result.category === "Unknown" ? "–" : String(Math.round(result.score)));
 
+// A new address is only a hint. A known name with a new address is worth a second look.
+function senderNote({ sender }) {
+  if (sender?.namesake) return ["namesake", t("Bu adla daha önce başka bir adresten e-posta geldi: {0}", sender.namesake)];
+  return sender?.isNew ? ["new", t("Bu adresi ilk kez kontrol ediyorsunuz.")] : null;
+}
+
 // One line for a message that was checked by itself. The card opens on demand.
 function resultLine({ result }, more) {
+  const note = senderNote(result);
   return el("div", { class: `brief ${result.category}`, role: "status" }, el("strong", {}, `${shownScore(result)} / 100 · ${t(CATEGORY[result.category])}`),
-    isRisky(result) ? el("span", {}, t(ADVICE[result.category])) : null, el("button", { class: "again", onclick: more }, t("Ayrıntılar")));
+    isRisky(result) ? el("span", {}, t(ADVICE[result.category])) : null,
+    note ? el("span", { class: `company ${note[0]}` }, note[1]) : null, el("button", { class: "again", onclick: more }, t("Ayrıntılar")));
 }
 
 function resultCard({ result, id }, { clipped, address }, again, trust) {
+  const note = senderNote(result);
   const notes = [];
   if (!result.modules.content.available) notes.push(t("Metin skora katılmadı: çok kısa ya da dili desteklenmiyor. Yalnızca bağlantılar ve gönderen incelendi."));
   if (clipped) notes.push(t("E-posta çok uzun olduğu için yalnızca görünen ilk bölümü incelendi."));
@@ -107,6 +117,7 @@ function resultCard({ result, id }, { clipped, address }, again, trust) {
       el("div", {}, el("div", { class: "category" }, t(CATEGORY[result.category])), el("p", {}, isVerified(result) ? t("Gönderen doğrulandı, risk düzeyi düşük.") : t(ADVICE[result.category])))),
     company ? el("p", { class: `company ${result.company.status}` }, t(company)) : null,
     result.trusted ? el("p", { class: `company ${result.trusted.status}` }, t(TRUSTED[result.trusted.status])) : null,
+    note ? el("p", { class: `company ${note[0]}` }, note[1]) : null,
     reasonList(result.reasons),
     el("div", { class: "notes" }, ...notes.map((n) => el("p", { class: "muted" }, n))),
     el("div", { class: "foot" }, el("button", { class: "again", onclick: open }, t("Neden? Açıklamayı aç")),

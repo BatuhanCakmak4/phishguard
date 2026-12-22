@@ -149,6 +149,7 @@ export function renderReport(target, result) {
     el("section", { class: "panel" },
       el("div", { class: "verdict" }, gauge(result.category === "Unknown" ? { ...result, score: null } : result), el("div", { class: result.category }, el("p", { class: "headline" }, text.headline), el("p", {}, text.summary))),
       text.company ? el("p", { class: "company" }, text.company) : null,
+      text.sender ? el("p", { class: "company" }, text.sender) : null,
       el("div", { class: "caution" }, el("strong", {}, t("Bu kesin bir sonuç değildir.")),
         " ", t("Skor yalnızca 0–100 arası bir risk düzeyi gösterir. Yüzde olarak okunmaz: 60 puan, “%60 ihtimalle phishing” demek değildir. Gerçek bir e-posta yüksek, sahte bir e-posta düşük puan alabilir."))),
     text.scored.length ? panel(risky ? t("Neden phishing olabilir?") : t("Skoru etkileyen işaretler"), signs(text.scored, true)) : null,

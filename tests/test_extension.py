@@ -377,3 +377,20 @@ def test_false_alarm_remembers_the_sender(browser):
     settings.goto(browser.base + "app.html#settings")
     settings.get_by_role("button", name="Kaldır: it@firma.com.tr").click()
     settings.locator("#trusted").get_by_text("Henüz yok").wait_for()
+
+
+def test_new_sender_and_known_name(browser):
+    first_time = "Bu adresi ilk kez kontrol ediyorsunuz"
+    browser.check(browser.outlook("Ayşe Yılmaz&lt;ayse@firma.example&gt;")).get_by_text(first_time).wait_for()
+    # Opening the same message again does not turn its sender into a known one.
+    browser.check(browser.outlook("Ayşe Yılmaz&lt;ayse@firma.example&gt;")).get_by_text(first_time).wait_for()
+
+    def next_message(sender, number):
+        page = browser.outlook(sender)
+        page.evaluate(f"document.querySelector('[id^=MSG_]').id = 'MSG_AAMk{number}_FROM'")
+        page.wait_for_timeout(400)
+        return browser.check(page)
+
+    assert next_message("Ayşe Yılmaz&lt;ayse@firma.example&gt;", 2).get_by_text(first_time).count() == 0
+    page = next_message("AYŞE YILMAZ&lt;ayse@evil.example&gt;", 3)
+    page.get_by_text("başka bir adresten e-posta geldi: ayse@firma.example").wait_for()

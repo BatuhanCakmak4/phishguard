@@ -88,7 +88,7 @@ function reassuring({ modules: { url, header } }) {
   return points;
 }
 
-// Only the Chrome extension knows the company's domains.
+// Only the Chrome extension knows the company's domains and earlier senders.
 const COMPANY = {
   verified: "Gönderen şirketinizden: {0} adresi Gmail'in kimlik doğrulamasından geçti. Bu yüzden metindeki kelimelerin skora etkisi dörtte bire indirildi. Bağlantı uyarıları tam ağırlıkla sayılır, çünkü gerçek bir çalışanın hesabı da ele geçirilmiş olabilir.",
   unverified: "Gönderen adresi {0} alan adını kullanıyor, ancak bunun gerçek olduğu doğrulanamadı. Adres taklit edilebildiği için skor düşürülmedi.",
@@ -97,6 +97,11 @@ const COMPANY = {
   lookalike: "Gönderen şirketinizden değil, ama adı veya alan adı {0} ile karıştırılabilir.",
   external: "Bu e-posta şirketinizin dışından geldi.",
 };
+
+function describeSender({ sender }) {
+  if (sender?.namesake) return t("Aynı adla daha önce {0} adresinden e-posta gelmişti, bu adres farklı. Tanıdığınız biriyse eski adresinden veya telefonla sorun. Bu bilgi skoru değiştirmez.", sender.namesake);
+  return sender?.isNew ? t("Bu adresi ilk kez kontrol ettiniz. Tek başına bir risk işareti değildir ve skoru değiştirmez.") : "";
+}
 
 function unchecked({ source, modules: { content, header } }) {
   const items = [];
@@ -129,6 +134,7 @@ export function explain(result) {
     headline: result.category === "Legitimate" && [result.company, result.trusted].some((x) => x?.status === "verified") ? t("Risk düzeyi düşük") : t(HEADLINE[result.category]),
     summary: summarize(result),
     company: result.company ? t(COMPANY[result.company.status], result.company.domain) : "",
+    sender: describeSender(result),
     scored: reasons.filter((r) => !r.code.startsWith("cue_")),
     cues: reasons.filter((r) => r.code.startsWith("cue_")),
     reassuring: reassuring(result),
