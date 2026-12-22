@@ -97,6 +97,14 @@ Chrome eklentisi, Gmail'de veya tarayıcıdaki Outlook'ta açık e-postanın üs
 
 <p align="center"><img src="docs/images/gmail-extension.png" width="640" alt="E-postanın üstünde 88 puanlık sonuç ve gerekçeleri"></p>
 
+| Özellik | Ne yapar |
+|---|---|
+| Otomatik kontrol | E-posta açılınca skoru tek satırda gösterir |
+| Yanlış alarm | Göndereni hatırlar. Gmail kimliğini doğrularsa sonraki e-postalarında skor düşer |
+| Bağlantı uyarısı | Riskli e-postada bağlantıyı açmadan önce gerçek adresi gösterip sorar |
+| Yeni gönderen | Adres ilk kez görülüyorsa veya aynı ad daha önce başka bir adresten yazdıysa söyler. Skoru değiştirmez |
+| Haftalık özet | Son 7 günde kontrol edilen ve riskli görünen e-postalar, en sık görülen yöntemler |
+
 **Kurulum:** `chrome://extensions` adresini açın, **Geliştirici modu**nu etkinleştirin, **Paketlenmemiş öğe yükle** ile bu depodaki `extension` klasörünü seçin ve posta sayfasını yenileyin.
 
 **Neden? Açıklamayı aç** bağlantısı o e-postaya özel sayfayı açar: neden phishing olabilir, neden olmayabilir, ne yapmalı, neler incelenemedi. Araç çubuğundaki simge geçmişi ve ayarları açar.
@@ -123,7 +131,9 @@ Doğrulanmış bir çalışandan gelen e-postada bile bağlantı uyarıları tam
 
 - SPF, DKIM, DMARC ve Reply-To, Gmail'in "Orijinali göster" sayfasından okunur. Bu sayfa belgelenmiş bir arayüz değildir. Değişirse e-posta bu bilgiler olmadan incelenir ve açıklama sayfası bunu söyler.
 - Arayüz Türkçe veya İngilizcedir. İlk açılışta tarayıcının dili kullanılır, ayarlardan değiştirilebilir. E-postanın dili ayrıca algılanır.
-- Son 100 kontrol ve ayarlar yalnızca tarayıcıda saklanır. Geçmiş sayfasından silinebilir.
+- Ayarlar, son 100 kontrol, haftalık özet ve kontrol edilen gönderenlerin adresleri yalnızca tarayıcıda saklanır. Geçmiş sayfasından silinebilir.
+- Otomatik kontrol açıkken eklenti, doğrulama bilgisi için açılan her e-postanın "Orijinali göster" sayfasını Gmail'den ister.
+- Bağlantı uyarısı sağ tık menüsünden açılan bağlantılarda çıkmaz.
 - Outlook, SPF, DKIM, DMARC ve Reply-To bilgisini sayfada göstermez. Bu yüzden Outlook'ta hiçbir gönderen doğrulanmış sayılmaz ve şirket adresi skoru düşürmez. Taklit ve benzer alan adı uyarıları çalışır.
 - Outlook bazı gönderenlerin yalnızca adını gösterir. O zaman gönderen incelenmez ve kart bunu söyler.
 - Bilgisayara kurulan Outlook uygulamasında çalışmaz.

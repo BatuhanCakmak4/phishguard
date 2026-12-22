@@ -137,7 +137,7 @@ function askAboutLink(link, target, result) {
   root.adoptedStyleSheets = [sheet];
   keepEvents(host);
   const known = result.modules.url.details.urls.find((u) => u.url === target);
-  const signs = (known?.findings ?? []).filter((f) => f.severity === "high" || f.severity === "medium");
+  const signs = (known?.findings ?? []).toSorted((a, b) => b.points - a.points).filter((f) => f.severity === "high" || f.severity === "medium");
   const dialog = el("dialog", { "aria-labelledby": "title" },
     el("h2", { id: "title" }, t("Bu bağlantıyı açmak istiyor musunuz?")),
     el("p", {}, t("E-posta riskli görünüyor. Bağlantı şu siteye gidiyor:")),

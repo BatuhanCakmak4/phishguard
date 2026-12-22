@@ -50,7 +50,8 @@ extension/
   background.js             Analizi çalıştırır
   engine/                   Python modüllerinin JavaScript karşılığı ve company.js
   app.html, app.js          Açıklama sayfası, geçmiş, ayarlar
-  store.js                  chrome.storage.local
+  store.js                  Ayarlar, geçmiş, bilinen gönderenler, haftalık özet (chrome.storage.local)
+  shared/i18n.js, texts.js  Arayüzün İngilizce metinleri. Kodda Türkçe metin anahtardır
   data/, shared/            scripts/build_extension.py üretir, elle değiştirilmez
 ```
 
