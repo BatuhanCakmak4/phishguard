@@ -21,6 +21,7 @@ PhishGuard bir e-postanın metnini, bağlantılarını ve başlıklarını ayrı
 
 - [Ne yapar?](#ne-yapar)
 - [Kurulum](#kurulum)
+- [Gmail eklentisi](#gmail-eklentisi)
 - [Ekranlar](#ekranlar)
 - [Sistem nasıl çalışır?](#sistem-nasıl-çalışır)
 - [Naive Bayes, adım adım](#naive-bayes-adım-adım)
@@ -89,6 +90,27 @@ Komut satırından tek dosya analizi:
 .venv/bin/phishguard analyze mesaj.eml
 .venv/bin/phishguard analyze mesaj.eml --json
 ```
+
+## Gmail eklentisi
+
+Chrome eklentisi, Gmail'de açık e-postanın üstüne **Kontrol et** düğmesi ekler. Skor ve gerekçeler e-postanın yanında görünür. **Neden? Açıklamayı aç** bağlantısı o e-postaya özel sayfayı açar: neden phishing olabilir, neden olmayabilir, ne yapmalı, neler incelenemedi.
+
+<p align="center"><img src="docs/images/gmail-extension.png" width="640" alt="E-postanın üstünde 88 puanlık Phishing sonucu ve gerekçeleri"></p>
+
+1. PhishGuard'ı başlatın: `.venv/bin/phishguard serve`
+2. Chrome'da `chrome://extensions` adresini açın ve sağ üstten **Geliştirici modu**nu etkinleştirin.
+3. **Paketlenmemiş öğe yükle** düğmesine basıp depodaki `extension` klasörünü seçin.
+4. Gmail'i yenileyin, bir e-posta açın ve **Kontrol et**'e basın.
+
+- Eklenti yalnızca düğmeye basıldığında çalışır ve yalnızca `127.0.0.1:8000` adresindeki PhishGuard'a bağlanır. E-posta başka bir yere gönderilmez.
+- Kontrol edilen e-postalar PhishGuard geçmişine kaydedilir ve oradan silinebilir.
+- SPF, DKIM, DMARC ve Reply-To bilgisi Gmail sayfasında bulunmadığı için incelenmez. Bunlar için Gmail'den **Orijinali indir** ile alınan EML dosyasını yükleyin.
+- Chrome 144 veya üstü gerekir. Gmail sayfa yapısını değiştirirse düğme kaybolabilir; ilgili seçiciler [`extension/extract.js`](extension/extract.js) dosyasının başındadır.
+- Üstteki ekran görüntüsü, Gmail'i taklit eden test sayfasında alınmıştır.
+
+Sıradan bir hesap bildirimi için açıklama sayfası. Bu bir yanlış alarmdır ve sayfa bunun olabileceğini açıkça söyler:
+
+<p align="center"><img src="docs/images/report.png" width="640" alt="65 puanlık sonuç, kesin olmadığı uyarısı, phishing olabileceğini ve olmayabileceğini düşündüren işaretler"></p>
 
 ## Ekranlar
 
@@ -392,7 +414,7 @@ Sunucu çalışırken etkileşimli belge: <http://127.0.0.1:8000/docs>
 
 | Yöntem | Yol | İş |
 |---|---|---|
-| POST | `/api/analyze` | `subject`, `body`, `sender`, `reply_to` ile analiz |
+| POST | `/api/analyze` | `subject`, `body`, `sender`, `reply_to`, `source` ile analiz |
 | POST | `/api/analyze/eml` | EML analizi (`file`, en fazla 5 MB) |
 | GET | `/api/history` | Geçmiş; `limit`, `offset`, `category`, `q` |
 | GET, DELETE | `/api/history/{id}` | Tek kaydı getir veya sil |
@@ -419,6 +441,7 @@ src/phishguard/
   training/        Eğitim, ayar seçimi, metrikler
   storage/         SQLite geçmişi
   api/             FastAPI ve dashboard
+extension/         Gmail için Chrome eklentisi
 models/            Eğitilmiş model ve metrikler
 scripts/           README grafikleri
 tests/             Otomatik testler
@@ -431,7 +454,7 @@ Tasarım kararları ve geliştirme planı: [docs/ARCHITECTURE.md](docs/ARCHITECT
 
 ```bash
 .venv/bin/python -m pip install pytest httpx ruff
-.venv/bin/python -m pytest          # 80 test
+.venv/bin/python -m pytest          # 86 test, 3 tanesi Playwright ister
 .venv/bin/ruff check .
 ```
 
