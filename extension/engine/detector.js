@@ -1,0 +1,50 @@
+// Runs the modules and explains the combined result, like phishguard.detector.
+import { VERIFIED_TEXT_FACTOR, checkCompany, judgeCompanyLink } from "./company.js";
+import { analyzeHeaders, first } from "./header.js";
+import { analyzeContent } from "./model.js";
+import { rules } from "./rules.js";
+import { combinePoints, round, strip } from "./text.js";
+import { analyzeUrls, mergeLinks } from "./url.js";
+
+const { weights, suspicious_threshold: suspicious, phishing_threshold: phishing } = rules.scoring;
+const ORDER = { high: 0, medium: 1, low: 2, info: 3 };
+
+// message: {subject, body (visible text), anchors: [{url, text}], headers: {name: [values]}}
+export function analyze(model, message, companyDomains = []) {
+  const body = message.body.slice(0, rules.limits.maxTextChars);
+  const email = { subject: strip(message.subject), body, headers: message.headers };
+  const company = checkCompany(email, companyDomains);
+  const links = mergeLinks(message.anchors, body);
+  const modules = [
+    analyzeContent(model, email),
+    analyzeUrls(links, companyDomains.length ? (link) => judgeCompanyLink(link, companyDomains) : undefined),
+    analyzeHeaders(email),
+  ];
+  const used = { ...weights };
+  if (company?.status === "verified") used.content *= VERIFIED_TEXT_FACTOR;
+  if (company?.findings.length) {
+    modules.push({ name: "company", available: true, score: combinePoints(company.findings.map((f) => f.points)), findings: company.findings, details: {} });
+    used.company = 1;
+  }
+
+  // Weighted noisy-OR. A module with nothing to judge is left out, which is not the same as safe.
+  const parts = modules.filter((m) => m.available).map((m) => [m.name, (used[m.name] * m.score) / 100]);
+  const score = parts.length ? 100 * (1 - parts.reduce((left, [, p]) => left * (1 - p), 1)) : null;
+  const shares = Object.fromEntries(parts);
+  let category = score === null ? "Unknown" : score >= phishing ? "Phishing" : score >= suspicious ? "Suspicious" : "Legitimate";
+  // The text could not be read, so the absence of other signals proves nothing.
+  if (category === "Legitimate" && !modules[0].available) category = "Unknown";
+
+  const reasons = modules.flatMap((m) => m.findings.filter((f) => f.points > 0 || f.code.startsWith("cue_"))
+    .map(({ code, severity, title, detail }) => ({ module: m.name, code, severity, title, detail })));
+  reasons.sort((a, b) => ORDER[a.severity] - ORDER[b.severity]);
+  return {
+    score: score === null ? null : round(score, 1),
+    category,
+    thresholds: { suspicious, phishing },
+    company: company && { status: company.status, domain: company.domain },
+    reasons,
+    modules: Object.fromEntries(modules.map((m) => [m.name, { ...m, weight: used[m.name], share: round(100 * (shares[m.name] ?? 0), 1) }])),
+    email: { subject: email.subject, body: email.body, from: first(email.headers, "from") ?? "" },
+  };
+}
