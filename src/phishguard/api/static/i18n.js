@@ -19,6 +19,7 @@
 
     // Card on the mail page
     "Kontrol et": "Check",
+    "Ayrıntılar": "Details",
     "Kontrol ediliyor…": "Checking…",
     "Yeniden kontrol et": "Check again",
     "Neden? Açıklamayı aç": "Why? Open the explanation",

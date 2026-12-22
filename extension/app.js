@@ -31,6 +31,7 @@ async function showHistory() {
 async function showSettings() {
   const settings = await getSettings();
   $("welcome").hidden = settings.companyDomains !== undefined;
+  $("autoCheck").checked = settings.autoCheck ?? true;
   const domains = settings.companyDomains ?? [];
   $("domains").replaceChildren(...domains.map((d) => el("li", {}, `@${d}`, el("button", { class: "del", "aria-label": t("Kaldır: {0}", d), onclick: () => save(domains.filter((x) => x !== d), t("@{0} kaldırıldı.", d)) }, t("Kaldır")))));
 }
@@ -50,6 +51,7 @@ $("add").addEventListener("submit", async (event) => {
   $("domain").value = "";
   await save([...new Set([...domains, domain])], t("@{0} kaydedildi. Yeni kontrollerde kullanılacak.", domain));
 });
+$("autoCheck").addEventListener("change", () => saveSettings({ autoCheck: $("autoCheck").checked }));
 $("personal").addEventListener("click", () => save([], t("Kaydedildi. Şirket alan adını istediğiniz zaman buradan ekleyebilirsiniz.")));
 $("clear").addEventListener("click", async () => { await deleteAnalyses((await listAnalyses()).map((i) => i.id)); showHistory(); });
 

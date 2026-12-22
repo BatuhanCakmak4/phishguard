@@ -17,12 +17,16 @@ const openPage = (hash) => chrome.tabs.create({ url: chrome.runtime.getURL(`app.
 async function check(message) {
   const [models, settings] = await Promise.all([loadModels(), getSettings()]);
   const result = analyze(models, message, settings.companyDomains ?? []);
-  return { result, id: await addAnalysis(result, message.source) };
+  return { result, id: await addAnalysis(result, message.source, message.key) };
 }
+
+// One at a time: opening a conversation checks several messages, and each one updates the history.
+let queue = Promise.resolve();
+const inTurn = (task) => { const done = queue.then(task); queue = done.catch(() => {}); return done; };
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
   if (message?.type === "check") {
-    check(message.email).then(reply, (error) => {
+    inTurn(() => check(message.email)).then(reply, (error) => {
       console.error(error);
       reply({ error: "E-posta incelenirken bir hata oluştu." });
     });

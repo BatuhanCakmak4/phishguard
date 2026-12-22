@@ -46,7 +46,7 @@ const SITE = {
     // Only the last address counts: the name before it is free text chosen by the sender.
     const [, name, address] = /^(.*)<\s*([^<>\s]+@[^<>\s]+)\s*>$/s.exec(text) ?? (/^[^<>\s]+@[^<>\s]+$/.test(text) ? [text, "", text] : [text, text, ""]);
     const heading = document.querySelector(this.subject);
-    return buildMessage(body, this, { subject: (heading?.getAttribute("title") || heading?.textContent || "").trim(), name, address });
+    return buildMessage(body, this, { key: message?.id ?? null, subject: (heading?.getAttribute("title") || heading?.textContent || "").trim(), name, address });
   },
 
   // Outlook's page does not hold SPF, DKIM, DMARC or Reply-To, so a sender is never verified here.

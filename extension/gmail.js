@@ -31,6 +31,7 @@ const SITE = {
   read({ body, message }) {
     const sender = message.querySelector(this.sender);
     return buildMessage(body, this, {
+      key: message.getAttribute("data-legacy-message-id") ?? message.getAttribute("data-message-id"),
       subject: (document.querySelector(this.subject)?.textContent ?? "").trim(),
       name: sender?.getAttribute("name") ?? "", address: sender?.getAttribute("email") ?? "",
     });

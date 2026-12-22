@@ -29,6 +29,8 @@ sheet.replaceSync(`
   .again, .more { background: none; border: 0; padding: 0; color: #0f6e66; text-decoration: underline; justify-self: start; }
   :focus-visible { outline: 2px solid #0f6e66; outline-offset: 2px; }
   .card { background: #fff; border: 1px solid #cfd8dc; border-radius: 8px; padding: 14px 16px; max-width: 680px; }
+  .brief { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; background: #fff; border: 1px solid #cfd8dc; border-left: 4px solid var(--tone); border-radius: 6px; padding: 5px 12px; }
+  .brief strong { color: var(--tone); }
   .top { display: flex; align-items: center; gap: 16px; }
   .score { font-size: 32px; font-weight: 700; line-height: 1; color: var(--tone); font-variant-numeric: tabular-nums; }
   .score small { font-size: 13px; font-weight: 400; color: #5b6b74; }
@@ -71,6 +73,16 @@ function reasonList(reasons) {
   return list;
 }
 
+const isVerified = (result) => result.category === "Legitimate" && result.company?.status === "verified";
+const shownScore = (result) => (result.score === null || result.category === "Unknown" ? "–" : String(Math.round(result.score)));
+
+// One line for a message that was checked by itself. The card opens on demand.
+function resultLine({ result }, more) {
+  const risky = result.category === "Phishing" || result.category === "Suspicious";
+  return el("div", { class: `brief ${result.category}`, role: "status" }, el("strong", {}, `${shownScore(result)} / 100 · ${t(CATEGORY[result.category])}`),
+    risky ? el("span", {}, t(ADVICE[result.category])) : null, el("button", { class: "again", onclick: more }, t("Ayrıntılar")));
+}
+
 function resultCard({ result, id }, { clipped, address }, again) {
   const notes = [];
   if (!result.modules.content.available) notes.push(t("Metin skora katılmadı: çok kısa ya da dili desteklenmiyor. Yalnızca bağlantılar ve gönderen incelendi."));
@@ -81,8 +93,8 @@ function resultCard({ result, id }, { clipped, address }, again) {
   const open = () => chrome.runtime.sendMessage({ type: "open", id }).catch(() => {});
   return el("div", { class: `card ${result.category}` },
     el("div", { class: "top", role: "status" },
-      el("div", { class: "score" }, result.score === null || result.category === "Unknown" ? "–" : String(Math.round(result.score)), el("small", {}, " / 100")),
-      el("div", {}, el("div", { class: "category" }, t(CATEGORY[result.category])), el("p", {}, result.category === "Legitimate" && result.company?.status === "verified" ? t("Gönderen doğrulandı, risk düzeyi düşük.") : t(ADVICE[result.category])))),
+      el("div", { class: "score" }, shownScore(result), el("small", {}, " / 100")),
+      el("div", {}, el("div", { class: "category" }, t(CATEGORY[result.category])), el("p", {}, isVerified(result) ? t("Gönderen doğrulandı, risk düzeyi düşük.") : t(ADVICE[result.category])))),
     company ? el("p", { class: `company ${result.company.status}` }, t(company)) : null,
     reasonList(result.reasons),
     el("div", { class: "notes" }, ...notes.map((n) => el("p", { class: "muted" }, n))),
@@ -95,20 +107,21 @@ function addPanel(open) {
   const root = host.attachShadow({ mode: "closed" });
   root.adoptedStyleSheets = [sheet];
 
-  let state = {}; // {busy}, {error} or {answer, read}
+  let state = {}; // {busy}, {error} or {answer, read, brief}
   function draw(next = state) {
     state = next;
     if (state.busy) root.replaceChildren(el("button", { class: "check", disabled: "" }, t("Kontrol ediliyor…")));
-    else if (state.answer) root.replaceChildren(resultCard(state.answer, state.read, run));
-    else root.replaceChildren(el("button", { class: "check", onclick: run }, t("Kontrol et")), ...(state.error ? [el("p", { class: "error", role: "alert" }, t(state.error))] : []));
+    else if (state.answer && state.brief) root.replaceChildren(resultLine(state.answer, () => draw({ ...state, brief: false })));
+    else if (state.answer) root.replaceChildren(resultCard(state.answer, state.read, () => run()));
+    else root.replaceChildren(el("button", { class: "check", onclick: () => run() }, t("Kontrol et")), ...(state.error ? [el("p", { class: "error", role: "alert" }, t(state.error))] : []));
   }
-  async function run() {
+  async function run({ brief = false } = {}) {
     draw({ busy: true });
     try {
       const read = SITE.read(open);
       Object.assign(read.email.headers, await SITE.readHeaders(open, read.address));
       const answer = await chrome.runtime.sendMessage({ type: "check", email: read.email });
-      draw(answer?.result ? { answer, read } : { error: answer?.error ?? "Beklenmeyen bir hata oluştu." });
+      draw(answer?.result ? { answer, read, brief } : { error: answer?.error ?? "Beklenmeyen bir hata oluştu." });
     } catch {
       // Typical after the extension was updated while the mail page stayed open.
       draw({ error: "E-posta okunamadı. Sayfayı yenileyip yeniden deneyin." });
@@ -117,11 +130,13 @@ function addPanel(open) {
 
   // The mail page opens or collapses a message when its surroundings are clicked.
   for (const type of ["click", "pointerdown", "mousedown", "keydown"]) host.addEventListener(type, (event) => event.stopPropagation());
-  draw();
+  if (autoCheck) run({ brief: true });
+  else draw();
   open.body.before(host);
   return { host, id: open.id, draw };
 }
 
+let autoCheck = true;
 const panels = new Map(); // body element -> {host, id, draw}
 function scan() {
   for (const [body, { host }] of panels) {
@@ -139,6 +154,7 @@ function scan() {
 let pending = null;
 function start({ settings }) {
   setLanguage(settings?.language);
+  autoCheck = settings?.autoCheck ?? true;
   // On `document`, because Outlook fills a message window by replacing the whole page.
   new MutationObserver(() => {
     pending ??= setTimeout(() => { pending = null; scan(); }, 200);
@@ -147,7 +163,9 @@ function start({ settings }) {
 }
 chrome.storage.local.get("settings").then(start);
 chrome.storage.onChanged.addListener(({ settings }) => {
-  if (!settings || settings.newValue?.language === settings.oldValue?.language) return;
+  if (!settings) return;
+  autoCheck = settings.newValue?.autoCheck ?? true; // for the messages opened from now on
+  if (settings.newValue?.language === settings.oldValue?.language) return;
   setLanguage(settings.newValue?.language);
   for (const { draw } of panels.values()) draw();
 });

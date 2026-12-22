@@ -93,7 +93,7 @@ Komut satırından tek dosya analizi:
 
 ## Gmail ve Outlook eklentisi
 
-Chrome eklentisi, Gmail'de veya tarayıcıdaki Outlook'ta açık e-postanın üstüne **Kontrol et** düğmesi ekler. İngilizce ve Türkçe modeller eklentinin içindedir: Python, Terminal veya sunucu gerekmez ve e-postalar bilgisayardan çıkmaz.
+Chrome eklentisi, Gmail'de veya tarayıcıdaki Outlook'ta açık e-postanın üstünde risk skorunu gösterir. E-posta açılınca kendiliğinden kontrol eder; ayarlardan kapatılırsa yerine **Kontrol et** düğmesi gelir. İngilizce ve Türkçe modeller eklentinin içindedir: Python, Terminal veya sunucu gerekmez ve e-postalar bilgisayardan çıkmaz.
 
 <p align="center"><img src="docs/images/gmail-extension.png" width="640" alt="E-postanın üstünde 88 puanlık sonuç ve gerekçeleri"></p>
 
@@ -123,7 +123,7 @@ Doğrulanmış bir çalışandan gelen e-postada bile bağlantı uyarıları tam
 
 - SPF, DKIM, DMARC ve Reply-To, Gmail'in "Orijinali göster" sayfasından okunur. Bu sayfa belgelenmiş bir arayüz değildir. Değişirse e-posta bu bilgiler olmadan incelenir ve açıklama sayfası bunu söyler.
 - Arayüz Türkçe veya İngilizcedir. İlk açılışta tarayıcının dili kullanılır, ayarlardan değiştirilebilir. E-postanın dili ayrıca algılanır.
-- Son 50 kontrol ve ayarlar yalnızca tarayıcıda saklanır. Geçmiş sayfasından silinebilir.
+- Son 100 kontrol ve ayarlar yalnızca tarayıcıda saklanır. Geçmiş sayfasından silinebilir.
 - Outlook, SPF, DKIM, DMARC ve Reply-To bilgisini sayfada göstermez. Bu yüzden Outlook'ta hiçbir gönderen doğrulanmış sayılmaz ve şirket adresi skoru düşürmez. Taklit ve benzer alan adı uyarıları çalışır.
 - Outlook bazı gönderenlerin yalnızca adını gösterir. O zaman gönderen incelenmez ve kart bunu söyler.
 - Bilgisayara kurulan Outlook uygulamasında çalışmaz.

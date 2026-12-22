@@ -59,6 +59,13 @@ class Browser:
         # The first question opens by itself. Tests that wait for a new page must not catch it.
         if not any(page.url.startswith(self.base) for page in context.pages):
             context.wait_for_event("page", lambda page: page.url.startswith(self.base))
+        self.settings(autoCheck=False)
+
+    def settings(self, **values):
+        page = self.context.new_page()
+        page.goto(self.base + "app.html#settings")
+        page.evaluate("settings => chrome.storage.local.set({ settings })", values)
+        page.close()
 
     def answer(self, route):
         self.requests.append(route.request.url)
@@ -176,6 +183,7 @@ def test_company_domain_is_asked_and_used(browser):
     browser.sender = "it@firma.com.tr"
     browser.source = SOURCE.format(sender="it@firma.com.tr")
     browser.check()
+    [before] = browser.stored()
 
     page = browser.context.new_page()
     page.goto(browser.base + "app.html#settings")
@@ -189,11 +197,11 @@ def test_company_domain_is_asked_and_used(browser):
     assert page.locator("#welcome").is_hidden()
 
     browser.check().get_by_text("Şirketinizden, kimliği doğrulandı").wait_for()
+    [verified] = browser.stored()
     # A source that belongs to another sender is not used.
     browser.source = SOURCE.format(sender="someone@example.com")
     browser.check().get_by_text("ama doğrulanamadı").wait_for()
-
-    unverified, verified, before = browser.stored()
+    [unverified] = browser.stored()
     assert verified["score"] < before["score"] / 2
     assert unverified["score"] >= before["score"] - 5
     assert verified["modules"]["header"]["details"]["reply_to"] == "help@elsewhere.example"
@@ -287,8 +295,8 @@ def test_interface_language(browser):
     mail = browser.check()
     settings = browser.context.new_page()
     settings.goto(browser.base + "app.html#settings")
-    assert settings.get_by_label("Dil").input_value() == "tr"  # the browser's language
-    settings.get_by_label("Dil").select_option("en")
+    assert settings.get_by_label("Dil", exact=True).input_value() == "tr"  # the browser's language
+    settings.get_by_label("Dil", exact=True).select_option("en")
     settings.get_by_role("heading", name="Company domains").wait_for()
     settings.get_by_text("Will you use PhishGuard for work?").wait_for()
 
@@ -304,6 +312,24 @@ def test_interface_language(browser):
     left = [line for line in text.splitlines() if re.search("[çğıöşüÇĞİÖŞÜ]", line)]
     assert left == ["Türkçe"]  # the other choice in the list
 
-    settings.get_by_label("Language").select_option("tr")
+    settings.get_by_label("Language", exact=True).select_option("tr")
     settings.get_by_role("heading", name="Şirket alan adları").wait_for()
     mail.get_by_text("Görünen adres ile gerçek adres farklı").wait_for()
+
+
+def test_message_is_checked_when_it_opens(browser):
+    browser.settings()  # nothing chosen yet
+    page = browser.gmail()
+    page.get_by_text("/ 100 · Phishing olabilir").wait_for()
+    assert page.locator(".card").count() == 0
+    page.get_by_role("button", name="Ayrıntılar").click()
+    page.locator(".card").get_by_text("Görünen adres ile gerçek adres farklı").wait_for()
+    page.reload()
+    page.get_by_text("/ 100 · Phishing olabilir").wait_for()
+    assert len(browser.stored()) == 1  # the same message is kept once
+
+    settings = browser.context.new_page()
+    settings.goto(browser.base + "app.html#settings")
+    settings.get_by_label("E-posta açılınca kendiliğinden kontrol et").uncheck()
+    page.reload()
+    page.get_by_role("button", name="Kontrol et").wait_for()
