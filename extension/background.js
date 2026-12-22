@@ -15,7 +15,7 @@ const openPage = (hash) => chrome.tabs.create({ url: chrome.runtime.getURL(`app.
 async function check(message) {
   const [model, settings] = await Promise.all([loadModel(), getSettings()]);
   const result = analyze(model, message, settings?.companyDomains ?? []);
-  return { result, id: await addAnalysis(result) };
+  return { result, id: await addAnalysis(result, message.source) };
 }
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {

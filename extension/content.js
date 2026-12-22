@@ -41,7 +41,7 @@ sheet.replaceSync(`
   .company { margin-top: 10px; font-weight: 600; } .company.verified { color: #1b6e3c; } .company.forged, .company.lookalike { color: #b3261e; } .company.external, .company.related, .company.unverified { color: #51616a; }
   .notes { display: grid; gap: 4px; margin-top: 10px; }
   .foot { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 12px; }
-  .error { color: #b3261e; margin-top: 8px; }
+  .error { background: #fff; color: #b3261e; margin-top: 8px; border-radius: 6px; padding: 4px 8px; width: fit-content; }
 `);
 
 function el(tag, props = {}, ...children) {
@@ -70,10 +70,11 @@ function reasonList(reasons) {
   return list;
 }
 
-function resultCard({ result, id }, clipped, again) {
+function resultCard({ result, id }, { clipped, address }, again) {
   const notes = [];
   if (!result.modules.content.available) notes.push("Metin skora katılmadı: çok kısa ya da dili desteklenmiyor. Yalnızca bağlantılar ve gönderen incelendi.");
   if (clipped) notes.push("E-posta çok uzun olduğu için yalnızca görünen ilk bölümü incelendi.");
+  if (!address) notes.push("Gönderenin adresi sayfada görünmüyor, bu yüzden gönderen incelenmedi.");
   notes.push("Bu kesin bir sonuç değildir. Skor yalnızca risk düzeyini gösterir ve yanlış alarm verebilir.");
   const company = result.company ? COMPANY[result.company.status] : null;
   const open = () => chrome.runtime.sendMessage({ type: "open", id }).catch(() => {});
@@ -88,7 +89,7 @@ function resultCard({ result, id }, clipped, again) {
       el("button", { class: "again", onclick: again }, "Yeniden kontrol et")));
 }
 
-function addPanel(message, body) {
+function addPanel(open) {
   const host = document.createElement("div");
   const root = host.attachShadow({ mode: "closed" });
   root.adoptedStyleSheets = [sheet];
@@ -96,17 +97,16 @@ function addPanel(message, body) {
   async function run() {
     const button = el("button", { class: "check", disabled: "" }, "Kontrol ediliyor…");
     root.replaceChildren(button);
-    let answer, clipped;
+    let answer, read;
     try {
-      const read = readMessage(message);
-      clipped = read.clipped;
-      Object.assign(read.email.headers, await readOriginalHeaders(message, read.address));
+      read = SITE.read(open);
+      Object.assign(read.email.headers, await SITE.readHeaders(open, read.address));
       answer = await chrome.runtime.sendMessage({ type: "check", email: read.email });
     } catch {
-      // Typical after the extension was updated while Gmail stayed open.
-      answer = { error: "E-posta okunamadı. Gmail sayfasını yenileyip yeniden deneyin." };
+      // Typical after the extension was updated while the mail page stayed open.
+      answer = { error: "E-posta okunamadı. Sayfayı yenileyip yeniden deneyin." };
     }
-    if (answer?.result) root.replaceChildren(resultCard(answer, clipped, run));
+    if (answer?.result) root.replaceChildren(resultCard(answer, read, run));
     else idle(answer?.error ?? "Beklenmeyen bir hata oluştu.");
   }
   function idle(error) {
@@ -114,24 +114,30 @@ function addPanel(message, body) {
     if (error) root.append(el("p", { class: "error", role: "alert" }, error));
   }
 
-  // Gmail opens or collapses a message when its surroundings are clicked.
-  host.addEventListener("click", (event) => event.stopPropagation());
+  // The mail page opens or collapses a message when its surroundings are clicked.
+  for (const type of ["click", "pointerdown", "mousedown", "keydown"]) host.addEventListener(type, (event) => event.stopPropagation());
   idle();
-  body.before(host);
-  return host;
+  open.body.before(host);
+  return { host, id: open.id };
 }
 
-const panels = new WeakMap(); // message element -> panel
+const panels = new Map(); // body element -> {host, id}
 function scan() {
-  for (const message of document.querySelectorAll(GMAIL.message)) {
-    if (panels.get(message)?.isConnected) continue;
-    const body = message.querySelector(GMAIL.body);
-    if (body && !body.isContentEditable) panels.set(message, addPanel(message, body));
+  for (const [body, { host }] of panels) {
+    if (!body.isConnected) { host.remove(); panels.delete(body); }
+  }
+  for (const open of SITE.open()) {
+    const panel = panels.get(open.body);
+    // The page can show the next message in the same element. Its panel must not keep the old result.
+    if (panel?.host.isConnected && panel.id === open.id) continue;
+    panel?.host.remove();
+    panels.set(open.body, addPanel(open));
   }
 }
 
 let pending = null;
+// On `document`, because Outlook fills a message window by replacing the whole page.
 new MutationObserver(() => {
   pending ??= setTimeout(() => { pending = null; scan(); }, 200);
-}).observe(document.body, { childList: true, subtree: true });
+}).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["id"] });
 scan();
