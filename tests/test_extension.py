@@ -55,6 +55,9 @@ class Browser:
         worker = context.service_workers[0] if context.service_workers else None
         worker = worker or context.wait_for_event("serviceworker")
         self.base = worker.url.removesuffix("background.js")
+        # The first question opens by itself. Tests that wait for a new page must not catch it.
+        if not any(page.url.startswith(self.base) for page in context.pages):
+            context.wait_for_event("page", lambda page: page.url.startswith(self.base))
 
     def answer(self, route):
         self.requests.append(route.request.url)
@@ -269,7 +272,7 @@ def test_outlook_result_does_not_stay_on_the_next_message(browser):
 def test_outlook_message_window(browser):
     # Outlook opens a message in its own window by filling an empty one.
     page = browser.outlook("A&lt;a@b.example&gt;")
-    with browser.context.expect_page() as opened:
+    with page.expect_popup() as opened:
         page.evaluate(
             """() => { const child = window.open('about:blank', '', 'popup');
             const pane = document.querySelector('#ReadingPaneContainerId');
