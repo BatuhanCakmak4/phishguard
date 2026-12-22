@@ -2,6 +2,7 @@ import { chart, methodList } from "./overview.js";
 import { drawReport, STATUS, verdict } from "./report.js";
 import { api, button, el, whenText } from "./dom.js";
 import { reveal } from "./safe.js";
+import { drawDrill, drawDrills, drawNewDrill } from "./drills.js";
 import { drawSettings } from "./settings.js";
 
 const page = document.getElementById("page"), topbar = document.getElementById("topbar");
@@ -120,10 +121,16 @@ const report = async (number) => drawReport(await api(`/reports/${number}`), {
   removeReporter: async (reporter) => { await api("/reports/delete-reporter", { method: "POST", body: { reporter } }); location.hash = "#reports"; },
 });
 
+function drills(hash) {
+  const match = /^#drill-(\d+)$/.exec(hash);
+  return () => (match ? drawDrill(match[1], draw) : hash === "#drill-new" ? drawNewDrill() : drawDrills(draw));
+}
+
 async function draw() {
   const turn = ++drawing, hash = location.hash || "#overview";
   const match = /^#report-(\d+)$/.exec(hash);
   const [name, task] = match ? ["#reports", () => report(match[1])]
+    : hash.startsWith("#drill") ? ["#drills", drills(hash)]
     : hash === "#reports" ? ["#reports", reports] : hash === "#settings" ? ["#settings", () => drawSettings(draw)] : ["#overview", overview];
   for (const link of topbar.querySelectorAll("nav a")) {
     if (link.getAttribute("href") === name) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
