@@ -19,11 +19,11 @@ function decision(report, actions) {
   const choose = (status) => async () => { await actions.setStatus(status, all?.checked ?? false); actions.redraw(); };
   const pick = (status, text) => button(text, choose(status), { className: `ghost ${status}`, ariaPressed: String(report.status === status) });
   return el("section", { className: "panel decision" },
-    el("div", {}, el("h2", {}, "Kararınız"),
+    el("div", {}, el("h2", {}, "Karar"),
       el("p", { className: "muted" }, report.handled_by ? `${report.handled_by}, ${whenText(report.handled_at)}` : "Bu bildirim henüz incelenmedi.")),
-    el("div", { className: "actions" }, pick("malicious", "Zararlı"), pick("harmless", "Zararsız"),
+    actions.role === "viewer" ? null : el("div", { className: "actions" }, pick("malicious", "Zararlı"), pick("harmless", "Zararsız"),
       report.status === "new" ? null : button("Yeniden beklemeye al", choose("new"))),
-    all ? el("label", { className: "check" }, all, `Aynı e-postanın diğer ${others.length} bildirimine de uygula`) : null);
+    all && actions.role !== "viewer" ? el("label", { className: "check" }, all, `Aynı e-postanın diğer ${others.length} bildirimine de uygula`) : null);
 }
 
 function links(list) {
@@ -67,7 +67,7 @@ export function drawReport(report, actions) {
       el("a", { href: `#report-${o.number}` }, reveal(o.reporter) || "Bilinmiyor"), el("small", {}, `${whenText(o.received_at)}, ${STATUS[o.status]}`))))) : null,
     headers.length ? el("details", { className: "panel" }, el("summary", {}, "Teknik başlıklar"),
       el("pre", { className: "mail" }, headers.flatMap(([name, values]) => values.map((v) => `${reveal(name)}: ${reveal(v)}`)).join("\n"))) : null,
-    el("div", { className: "actions end" },
+    actions.role !== "admin" ? null : el("div", { className: "actions end" },
       confirmButton("Bu bildirimi sil", "Emin misiniz? Kalıcı olarak sil", actions.remove),
       report.reporter ? confirmButton("Bu kişinin tüm bildirimlerini sil", "Emin misiniz? Hepsini kalıcı olarak sil", () => actions.removeReporter(report.reporter)) : null),
   ];

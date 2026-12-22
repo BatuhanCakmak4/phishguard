@@ -4,11 +4,13 @@ import { api, button, el, whenText } from "./dom.js";
 import { reveal } from "./safe.js";
 import { drawDrill, drawDrills, drawNewDrill } from "./drills.js";
 import { drawSettings } from "./settings.js";
+import { drawSignIn } from "./sign-in.js";
+import { drawUsers } from "./users.js";
 
 const page = document.getElementById("page"), topbar = document.getElementById("topbar");
 const PAGE_SIZE = 25;
 const filter = { status: "new", q: "", offset: 0 };
-let period = "7", drawing = 0;
+let period = "7", drawing = 0, me = null;
 
 function showWaiting(count) {
   const badge = document.getElementById("waiting");
@@ -19,29 +21,10 @@ function showWaiting(count) {
 }
 
 function drawLogin() {
+  drawing += 1; // an answer that is still on its way must not cover the form
   topbar.hidden = true;
   document.title = "PhishGuard Panel";
-  const name = el("input", { autocomplete: "username", required: true, autofocus: true });
-  const password = el("input", { type: "password", autocomplete: "current-password", required: true });
-  const error = el("p", { className: "error", role: "alert" });
-  const form = el("form", { className: "panel login" },
-    el("img", { src: "/static/icon.svg", width: 44, height: 44, alt: "" }),
-    el("h1", {}, "PhishGuard Panel"),
-    el("label", {}, "Kullanıcı adı", name), el("label", {}, "Parola", password), error,
-    el("button", { className: "primary" }, "Oturum aç"));
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    error.textContent = "";
-    try {
-      await api("/login", { method: "POST", body: { name: name.value, password: password.value } });
-      start();
-    } catch (problem) {
-      error.textContent = problem.message;
-      password.select();
-    }
-  });
-  page.replaceChildren(form);
-  name.focus();
+  drawSignIn(page, start);
 }
 
 const segmented = (label, options, current, choose) => el("div", { className: "segmented", role: "group", ariaLabel: label },
@@ -73,7 +56,8 @@ async function overview() {
       el("p", { className: "muted" }, "Her yöntemin kaç riskli e-postada görüldüğü. Bir e-postada birden fazla yöntem olabilir."), methodList(data.methods)) : null,
     total.checked ? el("p", { className: "muted" }, `Sayılar bir günde en fazla ${number(data.browsers)} tarayıcıdan geldi. E-posta içeriği ve çalışan adı içermezler.`)
       : el("section", { className: "panel empty" }, el("strong", {}, "Bu dönemde sayı gelmedi"),
-        el("span", {}, "Eklentiyi bu panele bağlamak için "), el("a", { href: "#settings" }, "Ayarlar'dan bir anahtar oluşturun")),
+        ...(me.role === "admin" ? [el("span", {}, "Eklentiyi bu panele bağlamak için "), el("a", { href: "#settings" }, "Ayarlar'dan bir anahtar oluşturun")]
+          : [el("span", {}, "Eklentiyi bu panele bir yönetici bağlayabilir.")])),
   ];
 }
 
@@ -115,6 +99,7 @@ async function reports() {
 }
 
 const report = async (number) => drawReport(await api(`/reports/${number}`), {
+  role: me.role,
   redraw: draw,
   setStatus: (status, copies) => api(`/reports/${number}/status`, { method: "POST", body: { status, copies } }),
   remove: async () => { await api(`/reports/${number}`, { method: "DELETE" }); location.hash = "#reports"; },
@@ -131,7 +116,8 @@ async function draw() {
   const match = /^#report-(\d+)$/.exec(hash);
   const [name, task] = match ? ["#reports", () => report(match[1])]
     : hash.startsWith("#drill") ? ["#drills", drills(hash)]
-    : hash === "#reports" ? ["#reports", reports] : hash === "#settings" ? ["#settings", () => drawSettings(draw)] : ["#overview", overview];
+    : hash === "#reports" ? ["#reports", reports] : hash === "#settings" ? ["#settings", () => drawSettings(me, start)]
+    : hash === "#users" && me.role === "admin" ? ["#users", () => drawUsers(me, draw)] : ["#overview", overview];
   for (const link of topbar.querySelectorAll("nav a")) {
     if (link.getAttribute("href") === name) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
   }
@@ -147,7 +133,9 @@ async function draw() {
 
 async function start() {
   try {
-    document.getElementById("user").textContent = (await api("/me")).user;
+    me = await api("/me");
+    document.getElementById("user").textContent = me.user;
+    document.getElementById("users").hidden = me.role !== "admin";
   } catch (problem) {
     if (problem.status === 401) return drawLogin();
     return page.replaceChildren(el("p", { className: "error" }, problem.message));

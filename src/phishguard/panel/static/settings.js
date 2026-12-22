@@ -1,5 +1,6 @@
-// Keys for the extension, how long reports are kept, password.
-import { api, button, confirmButton, el, whenText } from "./dom.js";
+// Keys for the extension, how long reports are kept, the own account.
+import { account } from "./account.js";
+import { api, confirmButton, el, secret, whenText } from "./dom.js";
 
 const DAYS = [[30, "30 gün"], [90, "90 gün"], [180, "180 gün"], [365, "1 yıl"]];
 
@@ -13,18 +14,13 @@ function keyForm(redrawKeys) {
       const { key } = await api("/keys", { method: "POST", body: { label: label.value } });
       const plain = { panelUrl: location.origin, panelKey: key };
       const google = Object.fromEntries(Object.entries(plain).map(([name, Value]) => [name, { Value }]));
-      const copyButton = (text) => {
-        const copy = button("Kopyala", async () => { await navigator.clipboard.writeText(text); copy.textContent = "Kopyalandı"; });
-        return copy;
-      };
-      const block = (title, text) => el("div", { className: "secret" }, el("div", {}, el("strong", {}, title), copyButton(text)), el("pre", {}, text));
       const json = (value) => JSON.stringify(value, null, 2);
       // The first two carry the names of the fields in the extension's settings.
       result.replaceChildren(el("p", { className: "callout" }, el("strong", {}, "Şimdi kopyalayın. "), "Anahtar bir daha gösterilmez, kaybolursa yenisini oluşturun."),
         el("p", { className: "muted" }, "Bu ikisini eklentinin Ayarlar sayfasında aynı adlı kutulara yapıştırın."),
-        block("Panelin adresi", plain.panelUrl), block("Gönderme anahtarı", key),
+        secret("Panelin adresi", plain.panelUrl), secret("Gönderme anahtarı", key),
         el("details", {}, el("summary", {}, "Bütün şirkete merkezden dağıtmak için"),
-          block("Google Yönetici Konsolu", json(google)), block("Windows veya Mac ilkesi", json(plain))));
+          secret("Google Yönetici Konsolu", json(google)), secret("Windows veya Mac ilkesi", json(plain))));
       label.value = "";
       redrawKeys();
     } catch (problem) { result.replaceChildren(el("p", { className: "error", role: "alert" }, problem.message)); }
@@ -39,23 +35,8 @@ function keyList(keys, redrawKeys) {
     confirmButton("İptal et", "Emin misiniz? Bu anahtarla gönderim durur", async () => { await api(`/keys/${k.id}`, { method: "DELETE" }); redrawKeys(); }))));
 }
 
-function passwordForm() {
-  const current = el("input", { type: "password", autocomplete: "current-password", required: true });
-  const next = el("input", { type: "password", autocomplete: "new-password", required: true, minLength: 12 });
-  const note = el("p", { className: "muted", role: "status" });
-  const form = el("form", { className: "inline" }, el("label", {}, "Şimdiki parola", current), el("label", {}, "Yeni parola (en az 12 karakter)", next), el("button", { className: "ghost" }, "Değiştir"));
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    try {
-      await api("/password", { method: "POST", body: { current: current.value, new: next.value } });
-      form.reset();
-      note.textContent = "Parolanız değişti.";
-    } catch (problem) { note.textContent = problem.status === 403 ? "Şimdiki parola yanlış." : problem.message; }
-  });
-  return [form, note];
-}
-
-export async function drawSettings(redraw) {
+export async function drawSettings(me, restart) {
+  if (me.role !== "admin") return [el("div", { className: "toolbar" }, el("h1", {}, "Ayarlar")), ...account(me, restart)];
   const settings = await api("/settings");
   const keys = el("div", {});
   const redrawKeys = async () => keys.replaceChildren(keyList((await api("/settings")).keys, redrawKeys));
@@ -64,7 +45,7 @@ export async function drawSettings(redraw) {
   // A shorter period deletes at once, so it needs the button.
   const save = confirmButton("Kaydet", "Emin misiniz? Daha eskiler silinir", async () => {
     await api("/settings", { method: "POST", body: { report_days: Number(days.value) } });
-    redraw();
+    restart();
   });
   save.disabled = true;
   days.addEventListener("change", () => { save.disabled = Number(days.value) === settings.report_days; });
@@ -76,9 +57,6 @@ export async function drawSettings(redraw) {
     el("section", { className: "panel" }, el("h2", {}, "Saklama süresi"),
       el("p", { className: "muted" }, "Bildirimler kişisel veri içerir. Süresi dolanlar kendiliğinden, kalıcı olarak silinir."),
       el("div", { className: "actions" }, days, save)),
-    el("section", { className: "panel" }, el("h2", {}, "Kullanıcılar"),
-      el("p", { className: "muted" }, "Tatbikat yapma dışında hepsi aynı yetkiye sahiptir. Eklemek veya silmek için sunucuda phishguard-panel add-user ve remove-user komutlarını kullanın."),
-      el("p", {}, settings.users.join(", "))),
-    el("section", { className: "panel" }, el("h2", {}, "Parolanız"), ...passwordForm()),
+    ...account(me, restart),
   ];
 }
