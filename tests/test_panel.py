@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 
 from phishguard.panel import app as panel
 from phishguard.panel import cli
+from phishguard.panel.accounts import COOKIE
 from phishguard.panel.store import Store
 
 LOCAL = "http://127.0.0.1"
@@ -22,8 +23,8 @@ OWN = {"X-PhishGuard": "1"}
 
 @pytest.fixture
 def app(tmp_path):
-    app = panel.create_app(tmp_path / "panel.db", ["127.0.0.1", "localhost"])
-    app.state.store.set_password("deniz", PASSWORD)
+    app = panel.create_app(tmp_path / "panel.db", ["127.0.0.1", "localhost"], one_step_users={"deniz"})
+    app.state.store.add_user("deniz", PASSWORD, "admin")
     return app
 
 
@@ -138,19 +139,20 @@ def test_key_is_needed_and_can_only_send(app, employee, admin):
     assert admin.post("/api/v1/reports", json=report()).status_code == 401
 
 
+OPEN = ("/api/panel/login", "/api/panel/logout")
+
+
 def test_every_panel_endpoint_needs_a_session(app):
     stranger = TestClient(app, base_url=LOCAL, headers=OWN)
-    paths = app.router.routes
     checked = 0
-    for route in paths:
-        path = getattr(route, "path", "")
-        if not path.startswith("/api/panel/") or path in ("/api/panel/login", "/api/panel/logout"):
+    for path, methods in app.openapi()["paths"].items():  # app.routes leaves out included routers
+        if not path.startswith("/api/panel/") or path in OPEN:
             continue
-        for method in route.methods - {"HEAD"}:
+        for method in methods:
             url = path.replace("{number}", "1").replace("{key_id}", "1")
             assert stranger.request(method, url).status_code == 401, (method, path)
             checked += 1
-    assert checked >= 12
+    assert checked >= 30
 
 
 def test_revoked_key_stops_working(employee, admin):
@@ -184,9 +186,10 @@ def test_session_cookie(app):
     login = {"name": "deniz", "password": PASSWORD}
     local = client.post("/api/panel/login", json=login).headers["set-cookie"].lower()
     assert "httponly" in local and "samesite=strict" in local and "secure" not in local
-    remote_app = panel.create_app(app.state.store.path, ["panel.example"])
+    remote_app = panel.create_app(app.state.store.path, ["panel.example"], one_step_users={"deniz"})
     remote = TestClient(remote_app, base_url="http://panel.example", headers=OWN)  # behind an HTTPS proxy
-    assert "secure" in remote.post("/api/panel/login", json=login).headers["set-cookie"].lower()
+    cookie = remote.post("/api/panel/login", json=login).headers["set-cookie"]
+    assert cookie.startswith("__Host-") and "Secure" in cookie and "Path=/;" in cookie
 
 
 def test_wrong_passwords_are_slowed_down(app):
@@ -208,9 +211,9 @@ def test_password_change_ends_other_sessions(app, admin):
 
 
 def test_logout_ends_the_session_on_the_server(app, admin):
-    cookie = admin.cookies[panel.COOKIE]
+    cookie = admin.cookies[COOKIE]
     admin.post("/api/panel/logout")
-    again = TestClient(app, base_url=LOCAL, cookies={panel.COOKIE: cookie})
+    again = TestClient(app, base_url=LOCAL, cookies={COOKIE: cookie})
     assert again.get("/api/panel/me").status_code == 401
 
 
@@ -292,7 +295,7 @@ def test_summary_shows_what_the_score_missed(employee, admin):
 def test_database_holds_no_usable_secrets(employee, admin, store):
     key = admin.post("/api/panel/keys", json={"label": "x"}).json()["key"]
     dump = "\n".join(sqlite3.connect(store.path).iterdump())
-    for secret in (key, admin.cookies[panel.COOKIE], PASSWORD):
+    for secret in (key, admin.cookies[COOKIE], PASSWORD):
         assert secret not in dump
     assert store.path.stat().st_mode & 0o077 == 0
 
@@ -302,7 +305,7 @@ def test_command_line_users(tmp_path, monkeypatch, capsys):
     for password, code in (("kisa", 1), (PASSWORD, 0)):
         monkeypatch.setattr("sys.stdin", __import__("io").StringIO(password + "\n"))
         assert cli.main(["--db", str(db), "add-user", "Deniz"]) == code
-    assert Store(db).users() == ["deniz"]
+    assert [(u["name"], u["role"]) for u in Store(db).users()] == [("deniz", "admin")]
     assert cli.main(["--db", str(db), "remove-user", "deniz"]) == 0
     assert cli.main(["--db", str(db), "remove-user", "deniz"]) == 1
 
@@ -338,6 +341,10 @@ def test_links_and_hidden_characters_are_made_harmless():
     )
     done = subprocess.run(
         ["node", "--input-type=module", "-e", script],
-        input=json.dumps(cases), capture_output=True, text=True, check=True, encoding="utf-8",
+        input=json.dumps(cases),
+        capture_output=True,
+        text=True,
+        check=True,
+        encoding="utf-8",
     )
     assert json.loads(done.stdout) == cases

@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 
 from phishguard.panel import app as panel
 from phishguard.panel import cli, drill_mail, drill_templates
+from phishguard.panel.accounts import COOKIE
 from phishguard.panel.drill_store import DrillStore
 from phishguard.panel.store import Store
 
@@ -69,9 +70,9 @@ def dns():
 @pytest.fixture
 def app(tmp_path, inbox, dns):
     options = {"server": inbox.server, "lookup": dns, "pause": 0}
-    app = panel.create_app(tmp_path / "panel.db", ["panel.firma.example"], options)
+    app = panel.create_app(tmp_path / "panel.db", ["panel.firma.example"], options, {"deniz", "umut"})
     for name in ("deniz", "umut"):
-        app.state.store.set_password(name, PASSWORD)
+        app.state.store.add_user(name, PASSWORD, "analyst")
     app.state.drills.store.set_manager("deniz", True)
     return app
 
@@ -213,8 +214,8 @@ def test_only_managers_start_drills_and_see_names(app, manager, sent):
 
 def test_links_are_never_sent_with_http(app, dns, inbox):
     client = TestClient(app, base_url="http://panel.firma.example", headers=OWN)
-    token = app.state.store.start_session("deniz")
-    client.headers["Cookie"] = f"{panel.COOKIE}={token}"
+    token = app.state.store.start_session("deniz", verified=False, complete=True)
+    client.headers["Cookie"] = f"__Host-{COOKIE}={token}"
     prove(client, dns, "firma.example")
     assert client.post("/api/panel/drills", json=plan()).status_code == 422
 
@@ -322,8 +323,8 @@ def test_only_a_visible_page_counts_as_a_click(app, manager, sent):
 def test_own_host_for_links_shows_only_the_page(tmp_path, inbox, dns):
     base = "https://posta.bildirim.example"
     options = {"server": inbox.server, "lookup": dns, "link_base": base, "pause": 0}
-    app = panel.create_app(tmp_path / "p.db", ["panel.firma.example"], options)
-    app.state.store.set_password("deniz", PASSWORD)
+    app = panel.create_app(tmp_path / "p.db", ["panel.firma.example"], options, {"deniz", "umut"})
+    app.state.store.add_user("deniz", PASSWORD, "analyst")
     app.state.drills.store.set_manager("deniz", True)
     manager = sign_in(app, "deniz")
     prove(manager, dns, "firma.example")
@@ -429,7 +430,8 @@ def test_names_disappear_after_a_month_and_totals_stay(app, employee, manager, s
     assert "tatbikat" in TestClient(app, base_url=BASE).get(sent[PEOPLE[1]]).text
 
 
-def test_deleting_a_person_covers_drills(manager, sent, store_path):
+def test_deleting_a_person_covers_drills(app, manager, sent, store_path):
+    app.state.store.set_role("deniz", "admin")
     manager.post("/api/panel/reports/delete-reporter", json={"reporter": PEOPLE[1]})
     assert not names_on_disk(store_path)
     assert result(manager)["sent"] == 6 and len(manager.post("/api/panel/drills/1/people").json()) == 5
@@ -468,7 +470,7 @@ def test_permission_on_the_command_line(tmp_path):
     db = tmp_path / "panel.db"
     store = Store(db)
     assert cli.main(["--db", str(db), "drills", "deniz"]) == 1
-    store.set_password("deniz", PASSWORD)
+    store.add_user("deniz", PASSWORD, "analyst")
     for args, allowed in ((["drills", "Deniz"], True), (["drills", "deniz", "--off"], False)):
         assert cli.main(["--db", str(db), *args]) == 0
         assert DrillStore(store).is_manager("deniz") is allowed

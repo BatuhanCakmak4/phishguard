@@ -23,20 +23,19 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
 
+from . import accounts, security
 from . import drills as drill_module
-from . import security
+from .accounts import Admin, Analyst, User
 from .drill_store import DrillStore
-from .store import SESSION_HOURS, Store, _iso, _now
+from .store import Store, _iso, _now
 
 STATIC_DIR = Path(__file__).parent / "static"
-COOKIE = "phishguard_panel"
 MAX_BODY = 1024 * 1024
 MAX_REPORTS_PER_DAY = 5_000
 _CSP = (
     "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; "
     "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 )
-_LOCAL = {"localhost", "127.0.0.1"}
 _DRILL_FILES = {"/static/drill-page.css", "/static/drill-page.js", "/static/icon.svg"}
 
 Name = Annotated[str, StringConstraints(max_length=300)]
@@ -101,16 +100,6 @@ class Counts(BaseModel):
     days: list[DayCounts] = Field(max_length=31)
 
 
-class SignIn(BaseModel):
-    name: str = Field(max_length=100)
-    password: str = Field(max_length=1_000)
-
-
-class NewPassword(BaseModel):
-    current: str = Field(max_length=1_000)
-    new: str = Field(min_length=security.MIN_PASSWORD, max_length=1_000)
-
-
 class StatusChange(BaseModel):
     status: Literal["new", "malicious", "harmless"]
     copies: bool = False
@@ -128,20 +117,15 @@ class Reporter(BaseModel):
     reporter: str = Field(min_length=1, max_length=320)
 
 
-def signed_in(request: Request) -> str:
-    user = request.app.state.store.session_user(request.cookies.get(COOKIE, ""))
-    if user is None:
-        raise HTTPException(401, "Oturum açmanız gerekiyor.")
-    return user
-
-
-User = Annotated[str, Depends(signed_in)]
-
-
 def create_app(
-    db_path: Path, allowed_hosts: list[str], drill_options: dict[str, Any] | None = None
+    db_path: Path,
+    allowed_hosts: list[str],
+    drill_options: dict[str, Any] | None = None,
+    one_step_users: frozenset[str] = frozenset(),
 ) -> FastAPI:
-    """drill_options: arguments of drills.Drills, such as the mail server."""
+    """drill_options: arguments of drills.Drills, such as the mail server.
+    one_step_users: may sign in without a code. Only for the demo and tests.
+    """
     store = Store(db_path)
     drills = drill_module.Drills(DrillStore(store), **(drill_options or {}))
     # An own address for drill links shows only the drill page, never the panel.
@@ -149,8 +133,6 @@ def create_app(
     if drill_host in allowed_hosts:
         drill_host = None
     limiter = security.RateLimiter()
-    # Checked when the name is unknown, so that both cases take equally long.
-    no_user = security.hash_password(security.new_token())
 
     @contextlib.asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -195,7 +177,7 @@ def create_app(
             response.headers["Access-Control-Max-Age"] = "86400"
         elif "transfer-encoding" in request.headers:
             response = JSONResponse({"detail": "Content-Length gerekli."}, 411)
-        elif not length.isdigit() or int(length) > MAX_BODY:
+        elif not length.isdecimal() or int(length) > MAX_BODY:
             response = JSONResponse({"detail": "İstek çok büyük."}, 413)
         # Another site can neither set this header nor use the cookie, which is SameSite=Strict.
         elif changes and "x-phishguard" not in request.headers:
@@ -229,7 +211,7 @@ def create_app(
             raise HTTPException(429, message, {"Retry-After": str(wait)})
 
     def client(request: Request) -> str:
-        return request.client.host if request.client else ""
+        return security.network(request.client.host) if request.client else ""
 
     # Extension
 
@@ -274,51 +256,11 @@ def create_app(
         fresh = [d for d in counts.days if today - timedelta(days=31) <= d.day <= today + timedelta(days=1)]
         return {"stored": store.add_counts([d.model_dump(mode="json") for d in fresh])}
 
-    # Panel: sign-in
+    # Panel: sign-in and users
 
-    def verify(request: Request, name: str, password: str) -> None:
-        ip = client(request)
-        limits = ((f"login:{ip}:{name}", 10), (f"login-ip:{ip}", 50), (f"login-name:{name}", 100))
-        for key, count in limits:
-            limit(key, count, 900)
-        stored = store.password_of(name)
-        if not security.check_password(password, stored or no_user) or stored is None:
-            for key, _ in limits:
-                limiter.add(key)
-            raise HTTPException(403, "Kullanıcı adı veya parola yanlış.")
-        limiter.clear(limits[0][0])
-
-    def give_session(request: Request, response: Response, name: str) -> None:
-        response.set_cookie(
-            COOKIE,
-            store.start_session(name),
-            max_age=SESSION_HOURS * 3600,
-            httponly=True,
-            samesite="strict",
-            secure=request.url.hostname not in _LOCAL,
-        )
-
-    @app.post("/api/panel/login")
-    def login(body: SignIn, request: Request, response: Response) -> dict:
-        name = body.name.strip().lower()
-        verify(request, name, body.password)
-        give_session(request, response, name)
-        return {"user": name}
-
-    @app.post("/api/panel/logout", status_code=204)
-    def logout(request: Request, response: Response) -> None:
-        store.end_session(request.cookies.get(COOKIE, ""))
-        response.delete_cookie(COOKIE)
-
-    @app.get("/api/panel/me")
-    def me(user: User) -> dict:
-        return {"user": user}
-
-    @app.post("/api/panel/password", status_code=204)
-    def change_password(body: NewPassword, user: User, request: Request, response: Response) -> None:
-        verify(request, user, body.current)
-        store.set_password(user, body.new)
-        give_session(request, response, user)
+    access = app.state.access = accounts.Access(store, drills.store, one_step_users)
+    app.include_router(accounts.sign_in_routes(access, client))
+    app.include_router(accounts.user_routes(access))
 
     # Panel: reports and counts
 
@@ -344,41 +286,48 @@ def create_app(
         return report
 
     @app.post("/api/panel/reports/{number}/status", status_code=204)
-    def set_status(number: int, change: StatusChange, user: User) -> None:
+    def set_status(number: int, change: StatusChange, user: Analyst) -> None:
         if not store.set_status(number, change.status, user, change.copies):
             raise HTTPException(404, "Bildirim bulunamadı.")
 
     @app.delete("/api/panel/reports/{number}", status_code=204)
-    def delete_report(number: int, user: User) -> None:
+    def delete_report(number: int, user: Admin) -> None:
         if not store.delete_report(number):
             raise HTTPException(404, "Bildirim bulunamadı.")
+        store.note(user, "report_deleted", f"No. {number}")
 
     @app.post("/api/panel/reports/delete-reporter")
-    def delete_reporter(body: Reporter, user: User) -> dict:
+    def delete_reporter(body: Reporter, user: Admin) -> dict:
         drills.store.forget_address(body.reporter.strip().lower())
-        return {"deleted": store.delete_reporter(body.reporter)}
+        deleted = store.delete_reporter(body.reporter)
+        store.note(user, "reporter_deleted", f"{deleted} bildirim")  # not whose: that was to be deleted
+        return {"deleted": deleted}
 
     # Panel: settings
 
     @app.get("/api/panel/settings")
-    def get_settings(user: User) -> dict:
-        return {"report_days": store.report_days(), "keys": store.keys(), "users": store.users()}
+    def get_settings(user: Admin) -> dict:
+        return {"report_days": store.report_days(), "keys": store.keys()}
 
     @app.post("/api/panel/settings", status_code=204)
-    def save_settings(settings: Settings, user: User) -> None:
+    def save_settings(settings: Settings, user: Admin) -> None:
         store.set_report_days(settings.report_days)
+        store.note(user, "retention_changed", f"{settings.report_days} gün")
         store.purge()
 
     @app.post("/api/panel/keys", status_code=201)
-    def add_key(body: NewKey, user: User) -> dict:
+    def add_key(body: NewKey, user: Admin) -> dict:
+        store.note(user, "key_added", body.label)
         return {"key": store.add_key(body.label)}
 
     @app.delete("/api/panel/keys/{key_id}", status_code=204)
-    def remove_key(key_id: int, user: User) -> None:
+    def remove_key(key_id: int, user: Admin) -> None:
+        label = next((k["label"] for k in store.keys() if k["id"] == key_id), "")
         if not store.remove_key(key_id):
             raise HTTPException(404, "Anahtar bulunamadı.")
+        store.note(user, "key_removed", label)
 
-    app.include_router(drill_module.panel_routes(drills, signed_in, limiter))
+    app.include_router(drill_module.panel_routes(drills, accounts.signed_in, limiter))
     app.include_router(drill_module.link_routes(drills))
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 

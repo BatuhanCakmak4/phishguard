@@ -8,7 +8,9 @@ from datetime import UTC, date, datetime, timedelta
 from types import SimpleNamespace
 from uuid import UUID
 
+from . import two_step
 from .drill_store import DrillStore
+from .security import new_token
 from .store import Store, _iso
 
 USER, PASSWORD = "demo", "phishguard-demo"
@@ -87,7 +89,12 @@ _METHODS = {
 
 def fill(store: Store) -> None:
     chance = random.Random(7)
-    store.set_password(USER, PASSWORD)
+    store.add_user(USER, PASSWORD, "admin")
+    # Colleagues for the list. Nobody knows their passwords.
+    for name, role in (("derya", "analyst"), ("kerem", "viewer")):
+        store.add_user(name, new_token(), role)
+        store.set_two_step(name, two_step.new_secret())
+        store.note(USER, "user_added", f"{name}, {role}")
     store.add_key("Tüm çalışanlar")
     for number, (mail, reporter, note, status) in enumerate(_REPORTS, 1):
         extra = {"id": str(UUID(int=number)), "reporter": reporter, "note": note, "source": "gmail"}
