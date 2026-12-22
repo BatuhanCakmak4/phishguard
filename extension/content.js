@@ -46,6 +46,12 @@ sheet.replaceSync(`
   .sev { color: #5b6b74; font-size: 13px; } .sev.high { color: #b3261e; font-weight: 600; } .sev.medium { color: #8a5a00; font-weight: 600; }
   li .muted { display: block; }
   .company { margin-top: 10px; font-weight: 600; } .company.verified { color: #1b6e3c; } .company.forged, .company.lookalike { color: #b3261e; } .company.external, .company.related, .company.unverified { color: #51616a; }
+  dialog { border: 0; border-radius: 10px; padding: 22px 24px; max-width: 520px; color: inherit; box-shadow: 0 12px 48px rgb(0 0 0 / .35); }
+  dialog::backdrop { background: rgb(0 0 0 / .5); }
+  dialog h2 { margin: 0 0 10px; font-size: 18px; color: #b3261e; }
+  dialog .target { margin: 6px 0 2px; font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
+  dialog .muted { overflow-wrap: anywhere; }
+  dialog .foot { margin-top: 18px; align-items: center; }
   .notes { display: grid; gap: 4px; margin-top: 10px; }
   .foot { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 12px; }
   .error { background: #fff; color: #b3261e; margin-top: 8px; border-radius: 6px; padding: 4px 8px; width: fit-content; }
@@ -77,18 +83,17 @@ function reasonList(reasons) {
   return list;
 }
 
+const isRisky = (result) => result.category === "Phishing" || result.category === "Suspicious";
 const isVerified = (result) => result.category === "Legitimate" && [result.company, result.trusted].some((x) => x?.status === "verified");
 const shownScore = (result) => (result.score === null || result.category === "Unknown" ? "–" : String(Math.round(result.score)));
 
 // One line for a message that was checked by itself. The card opens on demand.
 function resultLine({ result }, more) {
-  const risky = result.category === "Phishing" || result.category === "Suspicious";
   return el("div", { class: `brief ${result.category}`, role: "status" }, el("strong", {}, `${shownScore(result)} / 100 · ${t(CATEGORY[result.category])}`),
-    risky ? el("span", {}, t(ADVICE[result.category])) : null, el("button", { class: "again", onclick: more }, t("Ayrıntılar")));
+    isRisky(result) ? el("span", {}, t(ADVICE[result.category])) : null, el("button", { class: "again", onclick: more }, t("Ayrıntılar")));
 }
 
 function resultCard({ result, id }, { clipped, address }, again, trust) {
-  const risky = result.category === "Phishing" || result.category === "Suspicious";
   const notes = [];
   if (!result.modules.content.available) notes.push(t("Metin skora katılmadı: çok kısa ya da dili desteklenmiyor. Yalnızca bağlantılar ve gönderen incelendi."));
   if (clipped) notes.push(t("E-posta çok uzun olduğu için yalnızca görünen ilk bölümü incelendi."));
@@ -106,7 +111,47 @@ function resultCard({ result, id }, { clipped, address }, again, trust) {
     el("div", { class: "notes" }, ...notes.map((n) => el("p", { class: "muted" }, n))),
     el("div", { class: "foot" }, el("button", { class: "again", onclick: open }, t("Neden? Açıklamayı aç")),
       el("button", { class: "again", onclick: again }, t("Yeniden kontrol et")),
-      risky && address && !result.trusted ? el("button", { class: "again", onclick: trust }, t("Yanlış alarm, bu gönderen güvenli")) : null));
+      isRisky(result) && address && !result.trusted ? el("button", { class: "again", onclick: trust }, t("Yanlış alarm, bu gönderen güvenli")) : null));
+}
+
+// The mail page opens or collapses a message when its surroundings are clicked, and has shortcuts.
+function keepEvents(host) {
+  for (const type of ["click", "pointerdown", "mousedown", "keydown"]) host.addEventListener(type, (event) => event.stopPropagation());
+}
+
+// Asks before a link of a risky message is opened, and shows where it really goes.
+function askAboutLink(link, target, result) {
+  const host = document.createElement("div");
+  const root = host.attachShadow({ mode: "closed" });
+  root.adoptedStyleSheets = [sheet];
+  keepEvents(host);
+  const known = result.modules.url.details.urls.find((u) => u.url === target);
+  const signs = (known?.findings ?? []).filter((f) => f.severity === "high" || f.severity === "medium");
+  const dialog = el("dialog", { "aria-labelledby": "title" },
+    el("h2", { id: "title" }, t("Bu bağlantıyı açmak istiyor musunuz?")),
+    el("p", {}, t("E-posta riskli görünüyor. Bağlantı şu siteye gidiyor:")),
+    el("p", { class: "target" }, known?.host || new URL(target).hostname),
+    el("p", { class: "muted" }, target.length > 200 ? `${target.slice(0, 200)}…` : target),
+    signs.length ? el("ul", {}, ...signs.slice(0, SHOWN).map(reasonRow)) : null,
+    el("div", { class: "foot" }, el("button", { class: "check", onclick: () => dialog.close() }, t("Geri dön")),
+      el("button", { class: "again", onclick: () => { dialog.close(); window.open(link.href, "_blank", "noopener,noreferrer"); } }, t("Yine de aç"))));
+  dialog.addEventListener("close", () => host.remove());
+  root.append(dialog);
+  document.body.append(host);
+  dialog.showModal();
+}
+
+function onLink(event) {
+  if (event.type === "auxclick" && event.button !== 1) return; // the right button opens a menu
+  const link = event.target.closest?.("a[href], area[href]");
+  if (!link || !linkWarning) return;
+  const [, panel] = [...panels].find(([body]) => body.contains(link)) ?? [];
+  const result = panel?.result();
+  const target = SITE.realTarget(link)?.trim();
+  if (!result || !isRisky(result) || !/^https?:\/\//i.test(target) || !URL.canParse(target)) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  askAboutLink(link, target, result);
 }
 
 function addPanel(open) {
@@ -143,16 +188,15 @@ function addPanel(open) {
     await run();
   }
 
-  // The mail page opens or collapses a message when its surroundings are clicked.
-  for (const type of ["click", "pointerdown", "mousedown", "keydown"]) host.addEventListener(type, (event) => event.stopPropagation());
+  keepEvents(host);
   if (autoCheck) run({ brief: true });
   else draw();
   open.body.before(host);
-  return { host, id: open.id, draw };
+  return { host, id: open.id, draw, result: () => state.answer?.result ?? null };
 }
 
-let autoCheck = true;
-const panels = new Map(); // body element -> {host, id, draw}
+let autoCheck = true, linkWarning = true;
+const panels = new Map(); // body element -> {host, id, draw, result}
 function scan() {
   for (const [body, { host }] of panels) {
     if (!body.isConnected) { host.remove(); panels.delete(body); }
@@ -166,10 +210,16 @@ function scan() {
   }
 }
 
+function readSwitches(settings) {
+  autoCheck = settings?.autoCheck ?? true; // for the messages opened from now on
+  linkWarning = settings?.linkWarning ?? true;
+}
+
 let pending = null;
 function start({ settings }) {
   setLanguage(settings?.language);
-  autoCheck = settings?.autoCheck ?? true;
+  readSwitches(settings);
+  for (const type of ["click", "auxclick"]) window.addEventListener(type, onLink, true);
   // On `document`, because Outlook fills a message window by replacing the whole page.
   new MutationObserver(() => {
     pending ??= setTimeout(() => { pending = null; scan(); }, 200);
@@ -179,7 +229,7 @@ function start({ settings }) {
 chrome.storage.local.get("settings").then(start);
 chrome.storage.onChanged.addListener(({ settings }) => {
   if (!settings) return;
-  autoCheck = settings.newValue?.autoCheck ?? true; // for the messages opened from now on
+  readSwitches(settings.newValue);
   if (settings.newValue?.language === settings.oldValue?.language) return;
   setLanguage(settings.newValue?.language);
   for (const { draw } of panels.values()) draw();

@@ -28,6 +28,8 @@ globalThis.PhishGuardText.add({
   "Kontroller": "Checks",
   "E-posta açılınca kendiliğinden kontrol et": "Check emails by themselves when they are opened",
   "Kapalıyken e-postanın üstünde Kontrol et düğmesi görünür. İki durumda da e-posta bilgisayarınızdan çıkmaz.": "When this is off, a Check button appears above the email. Either way the email stays on your computer.",
+  "Riskli e-postadaki bağlantıyı açmadan önce sor": "Ask before opening a link in a risky email",
+  "Bağlantının gerçekte hangi siteye gittiğini gösterir. Sağ tık menüsünden açılan bağlantılarda sorulmaz.": "Shows which site the link really goes to. It does not ask for links opened from the right-click menu.",
   "Dil": "Language",
   "E-postaların dili ayrıca algılanır, bu seçim yalnızca eklentinin yazılarını değiştirir.": "The language of each email is detected separately. This choice only changes the extension's own texts.",
   "Ayarlar ve son 100 kontrol yalnızca bu tarayıcıda saklanır.": "Settings and the last 100 checks are stored only in this browser.",

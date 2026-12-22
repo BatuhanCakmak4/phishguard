@@ -6,6 +6,7 @@ import { deleteAnalyses, getAnalysis, getSettings, listAnalyses, saveSettings } 
 
 const { t, translate, language, setLanguage } = globalThis.PhishGuardText;
 const $ = (id) => document.getElementById(id);
+const SWITCHES = ["autoCheck", "linkWarning"];
 
 async function showReport(id) {
   const item = await getAnalysis(id);
@@ -31,7 +32,7 @@ async function showHistory() {
 async function showSettings() {
   const settings = await getSettings();
   $("welcome").hidden = settings.companyDomains !== undefined;
-  $("autoCheck").checked = settings.autoCheck ?? true;
+  for (const name of SWITCHES) $(name).checked = settings[name] ?? true;
   const senders = settings.trustedSenders ?? [];
   const forget = async (sender) => { await saveSettings({ trustedSenders: senders.filter((x) => x !== sender) }); await showSettings(); };
   $("trusted").replaceChildren(...senders.map((s) => el("li", {}, s, el("button", { class: "del", "aria-label": t("Kaldır: {0}", s), onclick: () => forget(s) }, t("Kaldır")))));
@@ -55,7 +56,7 @@ $("add").addEventListener("submit", async (event) => {
   $("domain").value = "";
   await save([...new Set([...domains, domain])], t("@{0} kaydedildi. Yeni kontrollerde kullanılacak.", domain));
 });
-$("autoCheck").addEventListener("change", () => saveSettings({ autoCheck: $("autoCheck").checked }));
+for (const name of SWITCHES) $(name).addEventListener("change", () => saveSettings({ [name]: $(name).checked }));
 $("personal").addEventListener("click", () => save([], t("Kaydedildi. Şirket alan adını istediğiniz zaman buradan ekleyebilirsiniz.")));
 $("clear").addEventListener("click", async () => { await deleteAnalyses((await listAnalyses()).map((i) => i.id)); showHistory(); });
 

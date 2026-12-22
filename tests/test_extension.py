@@ -317,6 +317,29 @@ def test_interface_language(browser):
     mail.get_by_text("Görünen adres ile gerçek adres farklı").wait_for()
 
 
+def test_link_in_a_risky_message_asks_first(browser):
+    browser.context.route("http://paypal.com.evil.example/**", lambda route: route.fulfill(body="fake"))
+    page = browser.gmail()
+    link = page.get_by_role("link", name="www.paypal.com")
+    page.evaluate("document.querySelector('.a3s a').target = '_blank'")
+    page.get_by_role("button", name="Kontrol et").click()
+    page.get_by_text("Phishing olabilir").wait_for()
+    link.click()
+    dialog = page.get_by_role("dialog")
+    assert dialog.locator(".target").inner_text() == "paypal.com.evil.example"
+    dialog.get_by_text("Görünen adres ile gerçek adres farklı").wait_for()
+    dialog.get_by_role("button", name="Geri dön").click()
+    dialog.wait_for(state="detached")
+    link.click(button="middle")
+    with page.expect_popup() as opened:
+        dialog.get_by_role("button", name="Yine de aç").click()
+    assert opened.value.url == "http://paypal.com.evil.example/login"
+
+    browser.settings(autoCheck=False, linkWarning=False)
+    with page.expect_popup():
+        link.click()
+
+
 def test_message_is_checked_when_it_opens(browser):
     browser.settings()  # nothing chosen yet
     page = browser.gmail()
