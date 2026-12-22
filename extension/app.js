@@ -32,6 +32,10 @@ async function showSettings() {
   const settings = await getSettings();
   $("welcome").hidden = settings.companyDomains !== undefined;
   $("autoCheck").checked = settings.autoCheck ?? true;
+  const senders = settings.trustedSenders ?? [];
+  const forget = async (sender) => { await saveSettings({ trustedSenders: senders.filter((x) => x !== sender) }); await showSettings(); };
+  $("trusted").replaceChildren(...senders.map((s) => el("li", {}, s, el("button", { class: "del", "aria-label": t("Kaldır: {0}", s), onclick: () => forget(s) }, t("Kaldır")))));
+  if (!senders.length) $("trusted").append(el("li", { class: "muted" }, t("Henüz yok.")));
   const domains = settings.companyDomains ?? [];
   $("domains").replaceChildren(...domains.map((d) => el("li", {}, `@${d}`, el("button", { class: "del", "aria-label": t("Kaldır: {0}", d), onclick: () => save(domains.filter((x) => x !== d), t("@{0} kaldırıldı.", d)) }, t("Kaldır")))));
 }

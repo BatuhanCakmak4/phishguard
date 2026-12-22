@@ -16,6 +16,10 @@ const COMPANY = {
   lookalike: "Şirketinizden değil, adı benziyor",
   external: "Şirket dışından geldi",
 };
+const TRUSTED = {
+  verified: "Güvenli dediğiniz gönderen, kimliği doğrulandı",
+  unverified: "Güvenli dediğiniz adres, ama gerçekten ondan geldiği doğrulanamadı. Skor düşürülmedi.",
+};
 const SHOWN = 4;
 const { t, translate: localize, setLanguage } = globalThis.PhishGuardText;
 
@@ -73,7 +77,7 @@ function reasonList(reasons) {
   return list;
 }
 
-const isVerified = (result) => result.category === "Legitimate" && result.company?.status === "verified";
+const isVerified = (result) => result.category === "Legitimate" && [result.company, result.trusted].some((x) => x?.status === "verified");
 const shownScore = (result) => (result.score === null || result.category === "Unknown" ? "–" : String(Math.round(result.score)));
 
 // One line for a message that was checked by itself. The card opens on demand.
@@ -83,7 +87,8 @@ function resultLine({ result }, more) {
     risky ? el("span", {}, t(ADVICE[result.category])) : null, el("button", { class: "again", onclick: more }, t("Ayrıntılar")));
 }
 
-function resultCard({ result, id }, { clipped, address }, again) {
+function resultCard({ result, id }, { clipped, address }, again, trust) {
+  const risky = result.category === "Phishing" || result.category === "Suspicious";
   const notes = [];
   if (!result.modules.content.available) notes.push(t("Metin skora katılmadı: çok kısa ya da dili desteklenmiyor. Yalnızca bağlantılar ve gönderen incelendi."));
   if (clipped) notes.push(t("E-posta çok uzun olduğu için yalnızca görünen ilk bölümü incelendi."));
@@ -96,10 +101,12 @@ function resultCard({ result, id }, { clipped, address }, again) {
       el("div", { class: "score" }, shownScore(result), el("small", {}, " / 100")),
       el("div", {}, el("div", { class: "category" }, t(CATEGORY[result.category])), el("p", {}, isVerified(result) ? t("Gönderen doğrulandı, risk düzeyi düşük.") : t(ADVICE[result.category])))),
     company ? el("p", { class: `company ${result.company.status}` }, t(company)) : null,
+    result.trusted ? el("p", { class: `company ${result.trusted.status}` }, t(TRUSTED[result.trusted.status])) : null,
     reasonList(result.reasons),
     el("div", { class: "notes" }, ...notes.map((n) => el("p", { class: "muted" }, n))),
     el("div", { class: "foot" }, el("button", { class: "again", onclick: open }, t("Neden? Açıklamayı aç")),
-      el("button", { class: "again", onclick: again }, t("Yeniden kontrol et"))));
+      el("button", { class: "again", onclick: again }, t("Yeniden kontrol et")),
+      risky && address && !result.trusted ? el("button", { class: "again", onclick: trust }, t("Yanlış alarm, bu gönderen güvenli")) : null));
 }
 
 function addPanel(open) {
@@ -112,7 +119,7 @@ function addPanel(open) {
     state = next;
     if (state.busy) root.replaceChildren(el("button", { class: "check", disabled: "" }, t("Kontrol ediliyor…")));
     else if (state.answer && state.brief) root.replaceChildren(resultLine(state.answer, () => draw({ ...state, brief: false })));
-    else if (state.answer) root.replaceChildren(resultCard(state.answer, state.read, () => run()));
+    else if (state.answer) root.replaceChildren(resultCard(state.answer, state.read, () => run(), trust));
     else root.replaceChildren(el("button", { class: "check", onclick: () => run() }, t("Kontrol et")), ...(state.error ? [el("p", { class: "error", role: "alert" }, t(state.error))] : []));
   }
   async function run({ brief = false } = {}) {
@@ -126,6 +133,14 @@ function addPanel(open) {
       // Typical after the extension was updated while the mail page stayed open.
       draw({ error: "E-posta okunamadı. Sayfayı yenileyip yeniden deneyin." });
     }
+  }
+
+  // Remembers the sender, then checks again. The score drops only when the sender is verified.
+  async function trust() {
+    const { address } = state.read;
+    draw({ busy: true });
+    await chrome.runtime.sendMessage({ type: "trust", address }).catch(() => {});
+    await run();
   }
 
   // The mail page opens or collapses a message when its surroundings are clicked.

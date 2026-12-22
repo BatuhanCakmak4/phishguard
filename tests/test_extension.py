@@ -333,3 +333,24 @@ def test_message_is_checked_when_it_opens(browser):
     settings.get_by_label("E-posta açılınca kendiliğinden kontrol et").uncheck()
     page.reload()
     page.get_by_role("button", name="Kontrol et").wait_for()
+
+
+def test_false_alarm_remembers_the_sender(browser):
+    browser.body = "Your account was created. Please verify your account now and update your password"
+    browser.sender = "it@firma.com.tr"
+    browser.source = SOURCE.format(sender="it@firma.com.tr")
+    page = browser.check()
+    [before] = browser.stored()
+    page.get_by_role("button", name="Yanlış alarm").click()
+    page.get_by_text("Güvenli dediğiniz gönderen, kimliği doğrulandı").wait_for()
+    [after] = browser.stored()
+    assert after["score"] < before["score"] / 2
+    # Without the verification the same address earns nothing.
+    browser.source = None
+    browser.check().get_by_text("doğrulanamadı. Skor düşürülmedi").wait_for()
+    assert browser.stored()[0]["score"] > after["score"] * 2
+
+    settings = browser.context.new_page()
+    settings.goto(browser.base + "app.html#settings")
+    settings.get_by_role("button", name="Kaldır: it@firma.com.tr").click()
+    settings.locator("#trusted").get_by_text("Henüz yok").wait_for()

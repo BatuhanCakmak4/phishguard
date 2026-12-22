@@ -59,8 +59,9 @@ const STRONG = new Set(["high", "medium"]);
 
 const under = (host, domain) => Boolean(domain) && (host === domain || host.endsWith(`.${domain}`));
 
-function summarize({ category, modules, company }) {
+function summarize({ category, modules, company, trusted }) {
   if (category === "Legitimate" && company?.status === "verified") return t("Gönderen şirketinizden olduğu için metindeki kelimeler skoru az etkiledi. Beklemediğiniz bir istek varsa yine de kişiyi arayıp sorun.");
+  if (category === "Legitimate" && trusted?.status === "verified") return t("Gönderenin kimliği doğrulandığı ve onu güvenli işaretlediğiniz için metindeki kelimeler skoru az etkiledi. Beklemediğiniz bir istek varsa yine de sorun.");
   if (category === "Unknown") return t("Metin okunamadı ve başka güçlü bir işaret de bulunmadı. Bu, e-postanın güvenli olduğu anlamına gelmez.");
   if (category === "Legitimate") return t("İncelenen bilgilerde güçlü bir risk işareti yok. Bu, e-postanın kesin olarak güvenli olduğu anlamına gelmez.");
   const [top] = Object.entries(modules).filter(([, m]) => m.available).sort(([, a], [, b]) => b.share - a.share)[0];
@@ -125,7 +126,7 @@ function steps(category) {
 export function explain(result) {
   const reasons = result.reasons.map((r) => ({ ...r, title: translate(r.title), detail: translate(r.detail), why: t(TEXT[r.code] ?? "") }));
   return {
-    headline: result.category === "Legitimate" && result.company?.status === "verified" ? t("Risk düzeyi düşük") : t(HEADLINE[result.category]),
+    headline: result.category === "Legitimate" && [result.company, result.trusted].some((x) => x?.status === "verified") ? t("Risk düzeyi düşük") : t(HEADLINE[result.category]),
     summary: summarize(result),
     company: result.company ? t(COMPANY[result.company.status], result.company.domain) : "",
     scored: reasons.filter((r) => !r.code.startsWith("cue_")),

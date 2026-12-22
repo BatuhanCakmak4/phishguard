@@ -2,7 +2,7 @@
 // and the only files it fetches are its own models.
 import { analyze } from "./engine/detector.js";
 import { ContentModel } from "./engine/model.js";
-import { addAnalysis, getSettings } from "./store.js";
+import { addAnalysis, getSettings, saveSettings } from "./store.js";
 
 const LANGUAGES = ["en", "tr"];
 let loading = null;
@@ -16,7 +16,7 @@ const openPage = (hash) => chrome.tabs.create({ url: chrome.runtime.getURL(`app.
 
 async function check(message) {
   const [models, settings] = await Promise.all([loadModels(), getSettings()]);
-  const result = analyze(models, message, settings.companyDomains ?? []);
+  const result = analyze(models, message, settings);
   return { result, id: await addAnalysis(result, message.source, message.key) };
 }
 
@@ -31,6 +31,13 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
       reply({ error: "E-posta incelenirken bir hata oluştu." });
     });
     return true; // reply is called later
+  }
+  if (message?.type === "trust") {
+    inTurn(async () => {
+      const { trustedSenders = [] } = await getSettings();
+      await saveSettings({ trustedSenders: [...new Set([...trustedSenders, message.address.toLowerCase()])] });
+    }).then(() => reply({}), () => reply({ error: true }));
+    return true;
   }
   if (message?.type === "open") openPage(`#report-${Number(message.id)}`);
 });

@@ -2,7 +2,7 @@
 const KEEP = 100;
 const STORED_BODY = 20000; // The report page shows no more than this.
 
-// {companyDomains, language, autoCheck}. companyDomains is missing until the user has answered the
+// {companyDomains, language, autoCheck, trustedSenders}. companyDomains is missing until the user has answered the
 // first question about company use, language until one was chosen, autoCheck until it was changed.
 export async function getSettings() {
   return (await chrome.storage.local.get("settings")).settings ?? {};
