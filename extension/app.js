@@ -8,14 +8,14 @@ const $ = (id) => document.getElementById(id);
 async function showReport(id) {
   const item = await getAnalysis(id);
   if (item) renderReport($("report"), item);
-  else $("report").replaceChildren(el("div", { class: "panel empty" }, el("strong", {}, "Analiz bulunamadı"), el("span", {}, "Kayıt silinmiş olabilir. E-postayı Gmail'de yeniden kontrol edin.")));
+  else $("report").replaceChildren(el("div", { class: "panel empty" }, el("strong", {}, "Analiz bulunamadı"), el("span", {}, "Kayıt silinmiş olabilir. E-postayı Gmail'de veya Outlook'ta yeniden kontrol edin.")));
 }
 
 async function showHistory() {
   const items = await listAnalyses();
   $("clear").hidden = !items.length;
   if (!items.length) {
-    $("history").replaceChildren(el("div", { class: "empty" }, el("strong", {}, "Henüz kontrol yok"), el("span", {}, "Gmail'de bir e-posta açıp Kontrol et düğmesine basın.")));
+    $("history").replaceChildren(el("div", { class: "empty" }, el("strong", {}, "Henüz kontrol yok"), el("span", {}, "Gmail'de veya tarayıcıdaki Outlook'ta bir e-posta açıp Kontrol et düğmesine basın.")));
     return;
   }
   const row = (i) => el("tr", {}, el("td", {}, badge(i.category)), el("td", { class: "num" }, i.score === null || i.category === "Unknown" ? "–" : number(i.score)),

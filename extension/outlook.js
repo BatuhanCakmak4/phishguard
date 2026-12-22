@@ -1,0 +1,54 @@
+// Finds the open messages in Outlook on the web. Outlook has no public page API either. These ids do
+// not depend on the interface language; the class names are generated and cannot be used.
+const SITE = {
+  name: "outlook",
+  body: '[id^="UniqueMessageBody"]',
+  // MSG_<message>_FROM holds "Name<address>". For some senders, mostly colleagues, only the name.
+  sender: '[id^="MSG_"][id$="_FROM"]',
+  // "X on behalf of Y" shows two people; the last one is the From header.
+  person: '[data-lpc-hover-target-id], [role="button"][aria-haspopup="dialog"]',
+  subject: '[role="heading"][id^="CONV_"][id$="_SUBJECT"]',
+
+  // The header line of the message the body belongs to: the last one before the body. Lines inside a
+  // body are skipped, because the sender writes those.
+  senderOf(body) {
+    let found = null;
+    for (const line of document.querySelectorAll(this.sender)) {
+      if (line.closest(this.body)) continue;
+      if (line.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING) found = line;
+    }
+    if (!found) return null;
+    const between = [...document.querySelectorAll(this.body)].some((other) => other !== body && !other.contains(body)
+      && found.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING && other.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING);
+    return between ? null : found;
+  },
+
+  open() {
+    return [...document.querySelectorAll(this.body)]
+      .filter((body) => !body.parentElement.closest(this.body) && !body.isContentEditable && !body.querySelector('[contenteditable="true"]'))
+      .map((body) => ({ body, message: this.senderOf(body), id: `${this.senderOf(body)?.id} ${body.id}` }));
+  },
+
+  // Microsoft Defender wraps links in its own redirect. The wrapper carries the real address.
+  realTarget(link) {
+    const href = link.getAttribute("href");
+    try {
+      const url = new URL(href);
+      if (/(?:^|\.)safelinks\.protection\.(?:outlook\.com|office365\.us|partner\.outlook\.cn)$/.test(url.hostname)) return url.searchParams.get("url") || href;
+    } catch { /* not a full address */ }
+    return href;
+  },
+
+  read({ body, message }) {
+    const people = [...(message?.querySelectorAll(this.person) ?? [])];
+    const line = people.length > 1 ? people.at(-1) : message;
+    const text = (line?.textContent ?? "").trim();
+    // Only the last address counts: the name before it is free text chosen by the sender.
+    const [, name, address] = /^(.*)<\s*([^<>\s]+@[^<>\s]+)\s*>$/s.exec(text) ?? (/^[^<>\s]+@[^<>\s]+$/.test(text) ? [text, "", text] : [text, text, ""]);
+    const heading = document.querySelector(this.subject);
+    return buildMessage(body, this, { subject: (heading?.getAttribute("title") || heading?.textContent || "").trim(), name, address });
+  },
+
+  // Outlook's page does not hold SPF, DKIM, DMARC or Reply-To, so a sender is never verified here.
+  readHeaders: async () => null,
+};

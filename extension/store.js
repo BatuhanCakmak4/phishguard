@@ -11,10 +11,10 @@ export const saveSettings = (settings) => chrome.storage.local.set({ settings })
 const key = (id) => `analysis:${id}`;
 const getIndex = async () => (await chrome.storage.local.get("index")).index ?? [];
 
-export async function addAnalysis(result) {
+export async function addAnalysis(result, source) {
   const index = await getIndex();
   const id = Math.max(Date.now(), (index[0]?.id ?? 0) + 1);
-  const item = { ...result, id, source: "gmail", created_at: new Date().toISOString(), email: { ...result.email, body: result.email.body.slice(0, STORED_BODY) } };
+  const item = { ...result, id, source, created_at: new Date().toISOString(), email: { ...result.email, body: result.email.body.slice(0, STORED_BODY) } };
   const entry = { id, created_at: item.created_at, subject: item.email.subject, sender: item.email.from, score: item.score, category: item.category };
   const all = [entry, ...index];
   await chrome.storage.local.set({ [key(id)]: item, index: all.slice(0, KEEP) });

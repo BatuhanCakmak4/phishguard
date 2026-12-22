@@ -1,7 +1,7 @@
-"""Runs the Gmail extension in a real Chromium against a stand-in Gmail page.
+"""Runs the extension in a real Chromium against stand-ins for the Gmail and Outlook pages.
 
-Needs ``pip install playwright && playwright install chromium``; skipped otherwise. The page only
-imitates the parts of Gmail listed in extension/extract.js and extension/original.js.
+Needs ``pip install playwright && playwright install chromium``; skipped otherwise. The pages only
+imitate the parts listed in extension/gmail.js, extension/gmail-original.js and extension/outlook.js.
 """
 
 import json
@@ -30,6 +30,11 @@ PAGE = """<!doctype html><meta charset="utf-8">
 <span class="gD" email="{sender}" name="IT &quot;Desk&quot;">P</span>
 <div class="ii gt"><div class="a3s aiL">{body}<div class="ajR">trimmed-button</div></div></div></div>
 <div class="adn ads" id="collapsed"><span class="gD" email="a@example.com">A</span></div>"""
+SAFE_LINK = "https://eur01.safelinks.protection.outlook.com/?url="
+OUTLOOK = """<!doctype html><meta charset="utf-8"><div id="ReadingPaneContainerId">
+<div role="heading" id="CONV_AAQk_SUBJECT" title="Verify your account"><span>Verify your account</span></div>
+<div class="message"><div role="heading" id="MSG_AAMk1_FROM">{sender}</div>
+<div><div id="UniqueMessageBody_1" role="document"><div>{body}</div></div></div></div></div>"""
 SOURCE = """Delivered-To: me@example.com
 Authentication-Results: mx.google.com;
        dkim=pass header.i=@firma.com.tr header.s=s1;
@@ -46,9 +51,13 @@ class Browser:
         self.sender, self.source, self.body = "help@evil.example", None, BODY
         context.set_default_timeout(10_000)
         context.route("https://mail.google.com/**", self.answer)
+        context.route("https://outlook.cloud.microsoft/**", self.answer_outlook)
         worker = context.service_workers[0] if context.service_workers else None
         worker = worker or context.wait_for_event("serviceworker")
         self.base = worker.url.removesuffix("background.js")
+        # The first question opens by itself. Tests that wait for a new page must not catch it.
+        if not any(page.url.startswith(self.base) for page in context.pages):
+            context.wait_for_event("page", lambda page: page.url.startswith(self.base))
 
     def answer(self, route):
         self.requests.append(route.request.url)
@@ -61,13 +70,25 @@ class Browser:
         headers = {"Content-Security-Policy": CSP}
         return route.fulfill(body=page, content_type="text/html", headers=headers)
 
+    def answer_outlook(self, route):
+        self.requests.append(route.request.url)
+        page = OUTLOOK.format(sender=self.sender, body=self.body)
+        headers = {"Content-Security-Policy": CSP}
+        return route.fulfill(body=page, content_type="text/html", headers=headers)
+
+    def outlook(self, sender, body=BODY):
+        self.sender, self.body = sender, body
+        page = self.context.new_page()
+        page.goto("https://outlook.cloud.microsoft/mail/inbox/id/AAQk")
+        return page
+
     def gmail(self):
         page = self.context.new_page()
         page.goto("https://mail.google.com/mail/u/1/")
         return page
 
-    def check(self):
-        page = self.gmail()
+    def check(self, page=None):
+        page = page or self.gmail()
         page.get_by_role("button", name="Kontrol et").first.click()
         page.get_by_text("/ 100").wait_for()
         return page
@@ -186,3 +207,75 @@ def test_history_can_be_deleted(browser):
     page.get_by_role("button", name="Hepsini sil").click()
     page.get_by_text("Henüz kontrol yok").wait_for()
     assert browser.stored() == []
+
+
+def test_outlook_message_is_read(browser):
+    person = '<span role="button" aria-haspopup="dialog">IT Desk<span>&lt;help@evil.example&gt;</span></span>'
+    wrapped = SAFE_LINK + "http%3A%2F%2Fpaypal.com.evil.example%2Flogin&amp;data=05%7C02&amp;reserved=0"
+    page = browser.outlook(person, BODY.replace("http://paypal.com.evil.example/login", wrapped))
+    browser.check(page)
+    page.get_by_text("Gönderenin adresi sayfada görünmüyor").wait_for(state="detached")
+    [result] = browser.stored()
+    expected = parse_manual("Verify your account", BODY)
+    assert result["email"]["subject"] == "Verify your account"
+    assert result["email"]["from"] == '"IT Desk" <help@evil.example>'
+    assert result["email"]["body"] == expected.body
+    urls = {(u["url"], u["text"]) for u in result["modules"]["url"]["details"]["urls"]}
+    assert urls == {(link.url, link.text) for link in expected.links}
+
+    with browser.context.expect_page() as opened:
+        page.get_by_role("button", name="Neden? Açıklamayı aç").click()
+    opened.value.locator("#report").get_by_text("sonucunu sayfada göstermediği için").wait_for()
+    assert len([url for url in browser.requests if "outlook" in url]) == 1  # only the page itself
+
+
+@pytest.mark.parametrize(
+    ("line", "sender"),
+    [
+        ("Boss &lt;boss@b.example&gt;&lt;x@evil.example&gt;", '"Boss <boss@b.example>" <x@evil.example>'),
+        ("a@b.example", "a@b.example"),
+        ("Ayşe Yılmaz", ""),
+        (
+            '<b role="button" aria-haspopup="dialog">Asst&lt;asst@b.example&gt;</b> on behalf of '
+            '<b role="button" aria-haspopup="dialog">Boss&lt;boss@b.example&gt;</b>',
+            '"Boss" <boss@b.example>',
+        ),
+    ],
+)
+def test_outlook_sender(browser, line, sender):
+    # The sender writes the body, so a header line in there must not count.
+    fake = BODY + '<div id="MSG_AAMk1_FROM">Bank&lt;info@bank.example&gt;</div>'
+    page = browser.check(browser.outlook(line, fake))
+    assert browser.stored()[0]["email"]["from"] == sender
+    assert page.get_by_text("Gönderenin adresi sayfada görünmüyor").count() == (0 if sender else 1)
+
+
+def test_outlook_company_sender_is_never_verified(browser):
+    page = browser.context.new_page()
+    page.goto(browser.base + "app.html#settings")
+    page.get_by_label("Alan adı").fill("firma.com.tr")
+    page.get_by_role("button", name="Ekle").click()
+    page.locator("#domains").get_by_text("@firma.com.tr").wait_for()
+    browser.check(browser.outlook("IT&lt;it@firma.com.tr&gt;")).get_by_text("ama doğrulanamadı").wait_for()
+
+
+def test_outlook_result_does_not_stay_on_the_next_message(browser):
+    page = browser.check(browser.outlook("A&lt;a@b.example&gt;"))
+    page.evaluate(
+        """() => { document.querySelector('[id^=MSG_]').id = 'MSG_AAMk2_FROM';
+        document.querySelector('[id^=UniqueMessageBody] > div').textContent = 'Lunch on Thursday'; }"""
+    )
+    page.get_by_text("/ 100").wait_for(state="detached")
+    assert page.get_by_role("button", name="Kontrol et").count() == 1
+
+
+def test_outlook_message_window(browser):
+    # Outlook opens a message in its own window by filling an empty one.
+    page = browser.outlook("A&lt;a@b.example&gt;")
+    with page.expect_popup() as opened:
+        page.evaluate(
+            """() => { const child = window.open('about:blank', '', 'popup');
+            const pane = document.querySelector('#ReadingPaneContainerId');
+            child.document.body.append(child.document.importNode(pane, true)); }"""
+        )
+    browser.check(opened.value)
