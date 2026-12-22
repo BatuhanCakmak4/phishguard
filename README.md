@@ -115,10 +115,12 @@ Bir e-postayı açtığınızda sonuç, metnin hemen üstünde tek satır olarak
 
 Her sonucun, o e-postaya özel bir açıklama sayfası vardır. Kart kısa bir liste verir, bu sayfa ise dört soruyu sade bir dille yanıtlar:
 
-- Bu e-posta neden phishing olabilir?
-- Neden olmayabilir?
-- Şimdi ne yapmalıyım?
+- Neden phishing olabilir?
+- Neden phishing olmayabilir?
+- Ne yapmalısınız?
 - Neler incelenemedi?
+
+En altta merak edenler için **Teknik ayrıntılar** bölümü açılır: metinde işaretlenen kelimeler, her kelimenin karara katkısı, bağlantıların tek tek incelemesi ve başlık bilgileri.
 
 **Nasıl kullanılır?** Karttaki **Neden? Açıklamayı aç** bağlantısına basın. Aynı sayfaya sonradan [geçmişten](#geçmiş) de ulaşabilirsiniz.
 
