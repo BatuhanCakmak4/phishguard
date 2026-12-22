@@ -1,0 +1,47 @@
+name: Mac app
+on:
+  push:
+    branches: [main, mac-app]
+    tags: ["v*"]
+    paths:
+      - "src/**"
+      - "models/**"
+      - "packaging/**"
+      - "requirements.txt"
+      - ".github/workflows/mac-app.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: macos-15, name: Apple-Silicon}
+          - {runner: macos-15-intel, name: Intel}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: "**/requirements.txt"
+      - run: pip install -r requirements.txt -r packaging/macos/requirements.txt
+      - run: pyinstaller --noconfirm packaging/macos/PhishGuard.spec
+      - run: packaging/macos/smoke_test.sh dist/PhishGuard.app screen.png
+      # ditto keeps the symlinks and signatures that a plain zip breaks.
+      - run: ditto -c -k --keepParent dist/PhishGuard.app PhishGuard-Mac-${{ matrix.name }}.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PhishGuard-Mac-${{ matrix.name }}
+          path: PhishGuard-Mac-${{ matrix.name }}.zip
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens-${{ matrix.name }}
+          path: "screen.png*"
+          if-no-files-found: ignore
