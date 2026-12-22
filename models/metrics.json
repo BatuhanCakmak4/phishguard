@@ -1,5 +1,5 @@
 {
-  "trained_at": "2026-12-22T14:28:31+00:00",
+  "trained_at": "2026-12-22T17:18:41+00:00",
   "sklearn_version": "1.10.0",
   "models": {
     "en": {
@@ -13,128 +13,100 @@
       "min_df": 5,
       "max_features": 100000,
       "notice_weight": 20,
+      "recent_weight": 4,
       "search": [
         {
           "min_df": 5,
-          "max_features": 50000,
-          "notice_weight": 20,
-          "recall": 0.82238
-        },
-        {
-          "min_df": 5,
-          "max_features": 50000,
-          "notice_weight": 30,
-          "recall": 0.82238
-        },
-        {
-          "min_df": 5,
-          "max_features": 50000,
-          "notice_weight": 40,
-          "recall": 0.78741
-        },
-        {
-          "min_df": 5,
           "max_features": 100000,
           "notice_weight": 20,
-          "recall": 0.85594
-        },
-        {
-          "min_df": 5,
-          "max_features": 100000,
-          "notice_weight": 30,
-          "recall": 0.83497
-        },
-        {
-          "min_df": 5,
-          "max_features": 100000,
-          "notice_weight": 40,
-          "recall": 0.83776
+          "recent_weight": 4,
+          "recall": 0.88618
         }
       ],
       "top_terms": {
         "phishing": [
-          "spins",
-          "free spins",
-          "usaa",
-          "[sayı] free spins",
-          "paypal",
-          "dear customer",
           "your mailbox",
-          "paypal account",
-          "casino",
-          "verify your account",
-          "your paypal",
-          "gambling",
           "your email account",
-          "your wallet",
-          "ebay",
-          "user agreement",
-          "our emails list",
-          "emails list",
-          "from our emails",
-          "your paypal account",
-          "here to remove",
-          "airdrop",
+          "dear customer",
+          "your cloud",
+          "photos and videos",
+          "same password",
+          "cloud storage",
+          "and videos",
+          "paypal",
+          "renew your",
+          "will be deleted",
+          "your photos and",
           "you have [sayı]",
-          "ledger",
-          "bitcoin",
-          "yourself from our",
-          "your ebay",
-          "please update your",
-          "please update",
-          "our emails",
-          "[sayı] bonus",
-          "the ebay",
-          "welcome bonus",
-          "be suspended",
-          "is an advertisement",
-          "will be suspended",
-          "an advertisement",
-          "or by writing",
-          "by writing to",
-          "online banking"
+          "renew",
+          "videos will",
+          "and videos will",
+          "cloud",
+          "videos will be",
+          "dhl",
+          "photos and",
+          "has expired",
+          "be deleted",
+          "renew your subscription",
+          "verify your account",
+          "netflix",
+          "deleted on",
+          "your cloud storage",
+          "incoming emails",
+          "be deleted on",
+          "wetransfer",
+          "mailbox",
+          "your storage",
+          "continue using your",
+          "quota",
+          "usaa",
+          "videos",
+          "deleted on [sayı]",
+          "incoming messages",
+          "required dear",
+          "parcel"
         ],
         "legitimate": [
-          "python",
-          "wrote",
-          "we're sorry but",
-          "email issue",
+          "staff member",
           "sorry but your",
-          "message to titled",
+          "we're sorry but",
           "to titled",
+          "message to titled",
+          "email issue",
           "sorry but",
-          "titled didn't work",
           "to titled didn't",
           "titled didn't",
+          "titled didn't work",
           "but your email",
-          "staff member",
           "didn't work",
           "your email message",
-          "list [e-posta]",
-          "mailing list [e-posta]",
-          "list [e-posta] [bağlantı]",
-          "[e-posta] [bağlantı]",
-          "dev",
-          "mailing list",
-          "python dev",
-          "email message to",
-          "from to",
-          "the team",
           "staff member [bağlantı]",
-          "victoria bc",
           "member [bağlantı]",
-          "linux",
-          "python [sayı]",
+          "what you've",
+          "been invited",
+          "contact staff member",
+          "contact staff",
           "have been invited",
+          "email message to",
+          "been invited to",
+          "invited",
+          "cc",
           "here's reminder",
           "here's reminder of",
           "of what you've",
-          "contact staff member",
-          "contact staff",
-          "titled",
-          "order from",
-          "your order",
-          "been invited"
+          "reminder of what",
+          "name or",
+          "bob",
+          "[e-posta] [bağlantı]",
+          "object name",
+          "object name or",
+          "our shop",
+          "reminder of",
+          "victoria bc",
+          "awesome",
+          "from to",
+          "invited to",
+          "community guidelines [bağlantı]"
         ]
       }
     },
@@ -265,216 +237,265 @@
   },
   "scoring": {
     "weights": {
-      "content": 0.7,
-      "url": 0.6,
+      "content": 0.8,
+      "url": 0.5,
       "header": 0.1
     },
-    "suspicious_threshold": 23.5,
-    "phishing_threshold": 38.0,
+    "suspicious_threshold": 19.5,
+    "phishing_threshold": 40.5,
     "top_grid": [
       {
-        "content": 0.6,
-        "url": 0.7,
+        "content": 0.7,
+        "url": 0.6,
         "header": 0.6,
-        "suspicious_threshold": 20.5,
-        "phishing_threshold": 35.0,
-        "recall": 0.902
-      },
-      {
-        "content": 0.6,
-        "url": 0.7,
-        "header": 0.5,
-        "suspicious_threshold": 20.5,
-        "phishing_threshold": 35.0,
-        "recall": 0.9017
+        "suspicious_threshold": 19.0,
+        "phishing_threshold": 35.5,
+        "recall": 0.9072
       },
       {
         "content": 0.6,
         "url": 0.6,
-        "header": 0.6,
-        "suspicious_threshold": 20.5,
-        "phishing_threshold": 33.5,
-        "recall": 0.9015
+        "header": 0.1,
+        "suspicious_threshold": 14.5,
+        "phishing_threshold": 30.5,
+        "recall": 0.9067
       },
       {
-        "content": 0.6,
-        "url": 0.7,
-        "header": 0.4,
-        "suspicious_threshold": 20.5,
-        "phishing_threshold": 35.0,
-        "recall": 0.9006
-      },
-      {
-        "content": 0.6,
-        "url": 0.6,
-        "header": 0.5,
-        "suspicious_threshold": 20.5,
-        "phishing_threshold": 33.5,
-        "recall": 0.9004
-      },
-      {
-        "content": 0.7,
-        "url": 0.7,
-        "header": 0.6,
-        "suspicious_threshold": 23.5,
-        "phishing_threshold": 39.0,
-        "recall": 0.9001
-      },
-      {
-        "content": 0.6,
-        "url": 0.6,
-        "header": 0.4,
-        "suspicious_threshold": 20.5,
-        "phishing_threshold": 33.5,
-        "recall": 0.8997
-      },
-      {
-        "content": 0.6,
-        "url": 0.7,
-        "header": 0.3,
-        "suspicious_threshold": 20.5,
-        "phishing_threshold": 35.0,
-        "recall": 0.8996
-      },
-      {
-        "content": 0.7,
-        "url": 0.7,
-        "header": 0.5,
-        "suspicious_threshold": 23.5,
-        "phishing_threshold": 39.0,
-        "recall": 0.8994
-      },
-      {
-        "content": 0.7,
+        "content": 0.8,
         "url": 0.8,
-        "header": 0.6,
-        "suspicious_threshold": 23.5,
+        "header": 0.2,
+        "suspicious_threshold": 19.5,
+        "phishing_threshold": 40.5,
+        "recall": 0.9067
+      },
+      {
+        "content": 0.8,
+        "url": 0.8,
+        "header": 0.1,
+        "suspicious_threshold": 19.5,
+        "phishing_threshold": 40.5,
+        "recall": 0.9067
+      },
+      {
+        "content": 0.7,
+        "url": 0.6,
+        "header": 0.4,
+        "suspicious_threshold": 17.0,
+        "phishing_threshold": 35.5,
+        "recall": 0.9067
+      },
+      {
+        "content": 0.7,
+        "url": 0.7,
+        "header": 0.1,
+        "suspicious_threshold": 17.0,
+        "phishing_threshold": 35.5,
+        "recall": 0.9067
+      },
+      {
+        "content": 0.7,
+        "url": 0.6,
+        "header": 0.5,
+        "suspicious_threshold": 17.5,
+        "phishing_threshold": 35.5,
+        "recall": 0.9067
+      },
+      {
+        "content": 0.7,
+        "url": 0.7,
+        "header": 0.2,
+        "suspicious_threshold": 17.0,
+        "phishing_threshold": 35.5,
+        "recall": 0.9067
+      },
+      {
+        "content": 0.8,
+        "url": 0.8,
+        "header": 0.3,
+        "suspicious_threshold": 19.5,
         "phishing_threshold": 41.0,
-        "recall": 0.899
+        "recall": 0.9065
+      },
+      {
+        "content": 0.8,
+        "url": 0.7,
+        "header": 0.6,
+        "suspicious_threshold": 21.0,
+        "phishing_threshold": 40.5,
+        "recall": 0.9061
       }
     ]
   },
   "dataset": {
     "read": {
-      "phishing_pot": {
-        "read": 12864,
-        "short": 263,
-        "language": 6770
-      },
       "nazario": {
-        "read": 7143,
-        "short": 260,
-        "language": 570
+        "read": 6222,
+        "short": 235,
+        "language": 461,
+        "advert": 0
       },
-      "nazario_2024_2025": {
-        "read": 883,
-        "short": 3,
-        "language": 153
+      "nazario_recent": {
+        "read": 1323,
+        "short": 26,
+        "language": 186,
+        "advert": 0
+      },
+      "nazario_2025": {
+        "read": 481,
+        "short": 2,
+        "language": 74,
+        "advert": 0
+      },
+      "phishplens_phishing": {
+        "read": 124,
+        "short": 2,
+        "language": 23,
+        "advert": 0
+      },
+      "phishplens_ham": {
+        "read": 70,
+        "short": 1,
+        "language": 2,
+        "advert": 0
       },
       "spamassassin_ham": {
         "read": 4150,
         "short": 0,
-        "language": 536
+        "language": 536,
+        "advert": 0
+      },
+      "message_corpus": {
+        "read": 1565,
+        "short": 0,
+        "language": 66,
+        "advert": 602
       },
       "enron_ham": {
         "read": 15791,
         "short": 87,
-        "language": 3168
-      },
-      "ceas08_ham": {
-        "read": 17312,
-        "short": 6,
-        "language": 2684
+        "language": 3168,
+        "advert": 0
       },
       "trec07_ham": {
         "read": 24358,
         "short": 2,
-        "language": 6142
+        "language": 6142,
+        "advert": 0
       },
       "notices_en": {
         "read": 686,
         "short": 89,
-        "language": 61
+        "language": 61,
+        "advert": 0
       },
       "other_notices_en": {
         "read": 180,
         "short": 65,
-        "language": 4
+        "language": 4,
+        "advert": 0
       },
       "notices_tr": {
         "read": 254,
         "short": 23,
-        "language": 1
+        "language": 1,
+        "advert": 0
       },
       "other_notices_tr": {
         "read": 76,
         "short": 32,
-        "language": 0
+        "language": 0,
+        "advert": 0
       },
       "olta_tr_ham": {
         "read": 7223,
         "short": 0,
-        "language": 1
+        "language": 1,
+        "advert": 0
       },
       "olta_tr_phishing": {
         "read": 11082,
         "short": 1,
-        "language": 5
+        "language": 5,
+        "advert": 0
       },
       "turkphish_phishing": {
         "read": 1356,
         "short": 0,
-        "language": 61
+        "language": 61,
+        "advert": 0
       },
       "turkphish_ham": {
         "read": 1297,
         "short": 0,
-        "language": 78
+        "language": 78,
+        "advert": 0
       },
       "generated_en_phishing": {
         "read": 2477,
         "short": 0,
-        "language": 0
+        "language": 0,
+        "advert": 0
       },
       "generated_en_ham": {
         "read": 1269,
         "short": 0,
-        "language": 11
+        "language": 11,
+        "advert": 0
+      },
+      "ferb_ham": {
+        "read": 4772,
+        "short": 1,
+        "language": 4,
+        "advert": 0
+      },
+      "ferb_phishing": {
+        "read": 4708,
+        "short": 0,
+        "language": 14,
+        "advert": 0
       }
     },
     "used": {
       "en": {
         "external": {
-          "trec07_ham": 12636,
+          "trec07_ham": 12641,
           "generated_en_phishing": 2465,
-          "nazario_2024_2025": 475,
-          "other_notices_en": 103
+          "nazario_2025": 280,
+          "other_notices_en": 103,
+          "phishplens_phishing": 85,
+          "phishplens_ham": 63
         },
         "test": {
           "enron_ham": 600,
-          "ceas08_ham": 600,
           "spamassassin_ham": 473,
-          "phishing_pot": 360,
-          "nazario": 355,
-          "generated_en_ham": 188
+          "nazario": 279,
+          "generated_en_ham": 188,
+          "nazario_recent": 106,
+          "ferb_ham": 75,
+          "ferb_phishing": 75,
+          "message_corpus": 33
         },
         "train": {
-          "ceas08_ham": 3562,
-          "enron_ham": 3269,
-          "spamassassin_ham": 2493,
-          "nazario": 2380,
-          "phishing_pot": 2336,
-          "generated_en_ham": 878,
-          "notices_en": 350
+          "enron_ham": 3201,
+          "spamassassin_ham": 2456,
+          "nazario": 1894,
+          "generated_en_ham": 879,
+          "nazario_recent": 633,
+          "ferb_ham": 398,
+          "notices_en": 358,
+          "ferb_phishing": 350,
+          "message_corpus": 276
         },
         "validation": {
           "enron_ham": 600,
-          "ceas08_ham": 600,
           "spamassassin_ham": 472,
-          "phishing_pot": 360,
-          "nazario": 355,
+          "nazario": 278,
           "generated_en_ham": 187,
-          "notices_en": 133
+          "notices_en": 133,
+          "nazario_recent": 106,
+          "ferb_phishing": 75,
+          "ferb_ham": 75,
+          "message_corpus": 33
         }
       },
       "tr": {
@@ -507,321 +528,385 @@
   "evaluations": [
     {
       "name": "İngilizce test: hibrit, Phishing kategorisi",
-      "n": 2576,
-      "n_phishing": 715,
-      "n_legitimate": 1861,
-      "accuracy": 0.9627,
-      "precision": 0.9769,
-      "recall": 0.8867,
-      "f1": 0.9296,
-      "fpr": 0.0081,
-      "fnr": 0.1133,
+      "n": 1829,
+      "n_phishing": 493,
+      "n_legitimate": 1336,
+      "accuracy": 0.9699,
+      "precision": 0.9867,
+      "recall": 0.9006,
+      "f1": 0.9417,
+      "fpr": 0.0045,
+      "fnr": 0.0994,
       "confusion": {
-        "tn": 1846,
-        "fp": 15,
-        "fn": 81,
-        "tp": 634
+        "tn": 1330,
+        "fp": 6,
+        "fn": 49,
+        "tp": 444
       },
       "by_source": {
-        "ceas08_ham": {
-          "n": 600,
-          "flagged": 0.0167
-        },
         "enron_ham": {
           "n": 600,
           "flagged": 0.0083
+        },
+        "ferb_ham": {
+          "n": 75,
+          "flagged": 0.0
+        },
+        "ferb_phishing": {
+          "n": 75,
+          "flagged": 1.0
         },
         "generated_en_ham": {
           "n": 188,
           "flagged": 0.0
         },
-        "nazario": {
-          "n": 355,
-          "flagged": 0.9042
+        "message_corpus": {
+          "n": 33,
+          "flagged": 0.9394
         },
-        "phishing_pot": {
-          "n": 360,
-          "flagged": 0.8694
+        "nazario": {
+          "n": 279,
+          "flagged": 0.8423
+        },
+        "nazario_recent": {
+          "n": 106,
+          "flagged": 0.9717
         },
         "spamassassin_ham": {
           "n": 473,
-          "flagged": 0.0
+          "flagged": 0.0021
         }
       }
     },
     {
       "name": "İngilizce test: hibrit, Suspicious ve üzeri",
-      "n": 2576,
-      "n_phishing": 715,
-      "n_legitimate": 1861,
-      "accuracy": 0.9674,
-      "precision": 0.9316,
-      "recall": 0.9524,
-      "f1": 0.9419,
-      "fpr": 0.0269,
-      "fnr": 0.0476,
+      "n": 1829,
+      "n_phishing": 493,
+      "n_legitimate": 1336,
+      "accuracy": 0.9787,
+      "precision": 0.9614,
+      "recall": 0.9594,
+      "f1": 0.9604,
+      "fpr": 0.0142,
+      "fnr": 0.0406,
       "confusion": {
-        "tn": 1811,
-        "fp": 50,
-        "fn": 34,
-        "tp": 681
+        "tn": 1317,
+        "fp": 19,
+        "fn": 20,
+        "tp": 473
       },
       "by_source": {
-        "ceas08_ham": {
-          "n": 600,
-          "flagged": 0.04
-        },
         "enron_ham": {
           "n": 600,
-          "flagged": 0.02
+          "flagged": 0.0117
+        },
+        "ferb_ham": {
+          "n": 75,
+          "flagged": 0.0133
+        },
+        "ferb_phishing": {
+          "n": 75,
+          "flagged": 1.0
         },
         "generated_en_ham": {
           "n": 188,
           "flagged": 0.0053
         },
-        "nazario": {
-          "n": 355,
-          "flagged": 0.969
+        "message_corpus": {
+          "n": 33,
+          "flagged": 1.0
         },
-        "phishing_pot": {
-          "n": 360,
-          "flagged": 0.9361
+        "nazario": {
+          "n": 279,
+          "flagged": 0.9319
+        },
+        "nazario_recent": {
+          "n": 106,
+          "flagged": 0.9906
         },
         "spamassassin_ham": {
           "n": 473,
-          "flagged": 0.0275
+          "flagged": 0.0211
         }
       }
     },
     {
       "name": "İngilizce test: başlıksız metin girişi, Phishing kategorisi",
-      "n": 2576,
-      "n_phishing": 715,
-      "n_legitimate": 1861,
-      "accuracy": 0.9623,
-      "precision": 0.9769,
-      "recall": 0.8853,
-      "f1": 0.9288,
-      "fpr": 0.0081,
-      "fnr": 0.1147,
+      "n": 1829,
+      "n_phishing": 493,
+      "n_legitimate": 1336,
+      "accuracy": 0.9699,
+      "precision": 0.9867,
+      "recall": 0.9006,
+      "f1": 0.9417,
+      "fpr": 0.0045,
+      "fnr": 0.0994,
       "confusion": {
-        "tn": 1846,
-        "fp": 15,
-        "fn": 82,
-        "tp": 633
+        "tn": 1330,
+        "fp": 6,
+        "fn": 49,
+        "tp": 444
       },
       "by_source": {
-        "ceas08_ham": {
-          "n": 600,
-          "flagged": 0.0167
-        },
         "enron_ham": {
           "n": 600,
           "flagged": 0.0083
+        },
+        "ferb_ham": {
+          "n": 75,
+          "flagged": 0.0
+        },
+        "ferb_phishing": {
+          "n": 75,
+          "flagged": 1.0
         },
         "generated_en_ham": {
           "n": 188,
           "flagged": 0.0
         },
-        "nazario": {
-          "n": 355,
-          "flagged": 0.9042
+        "message_corpus": {
+          "n": 33,
+          "flagged": 0.9394
         },
-        "phishing_pot": {
-          "n": 360,
-          "flagged": 0.8667
+        "nazario": {
+          "n": 279,
+          "flagged": 0.8423
+        },
+        "nazario_recent": {
+          "n": 106,
+          "flagged": 0.9717
         },
         "spamassassin_ham": {
           "n": 473,
-          "flagged": 0.0
+          "flagged": 0.0021
         }
       }
     },
     {
       "name": "İngilizce test: yalnızca Naive Bayes, 50 eşiği",
-      "n": 2576,
-      "n_phishing": 715,
-      "n_legitimate": 1861,
-      "accuracy": 0.9565,
-      "precision": 0.9778,
-      "recall": 0.8629,
-      "f1": 0.9168,
-      "fpr": 0.0075,
-      "fnr": 0.1371,
+      "n": 1829,
+      "n_phishing": 493,
+      "n_legitimate": 1336,
+      "accuracy": 0.9683,
+      "precision": 0.9866,
+      "recall": 0.8945,
+      "f1": 0.9383,
+      "fpr": 0.0045,
+      "fnr": 0.1055,
       "confusion": {
-        "tn": 1847,
-        "fp": 14,
-        "fn": 98,
-        "tp": 617
+        "tn": 1330,
+        "fp": 6,
+        "fn": 52,
+        "tp": 441
       },
       "by_source": {
-        "ceas08_ham": {
-          "n": 600,
-          "flagged": 0.015
-        },
         "enron_ham": {
           "n": 600,
           "flagged": 0.0083
+        },
+        "ferb_ham": {
+          "n": 75,
+          "flagged": 0.0
+        },
+        "ferb_phishing": {
+          "n": 75,
+          "flagged": 1.0
         },
         "generated_en_ham": {
           "n": 188,
           "flagged": 0.0
         },
-        "nazario": {
-          "n": 355,
-          "flagged": 0.8648
+        "message_corpus": {
+          "n": 33,
+          "flagged": 0.9394
         },
-        "phishing_pot": {
-          "n": 360,
-          "flagged": 0.8611
+        "nazario": {
+          "n": 279,
+          "flagged": 0.8351
+        },
+        "nazario_recent": {
+          "n": 106,
+          "flagged": 0.9623
         },
         "spamassassin_ham": {
           "n": 473,
-          "flagged": 0.0
+          "flagged": 0.0021
         }
       }
     },
     {
       "name": "İngilizce harici kaynak: hibrit, Phishing kategorisi",
-      "n": 15679,
-      "n_phishing": 2940,
-      "n_legitimate": 12739,
-      "accuracy": 0.9487,
-      "precision": 0.9627,
-      "recall": 0.7554,
-      "f1": 0.8466,
-      "fpr": 0.0068,
-      "fnr": 0.2446,
+      "n": 15637,
+      "n_phishing": 2830,
+      "n_legitimate": 12807,
+      "accuracy": 0.9426,
+      "precision": 0.9658,
+      "recall": 0.7081,
+      "f1": 0.8171,
+      "fpr": 0.0055,
+      "fnr": 0.2919,
       "confusion": {
-        "tn": 12653,
-        "fp": 86,
-        "fn": 719,
-        "tp": 2221
+        "tn": 12736,
+        "fp": 71,
+        "fn": 826,
+        "tp": 2004
       },
       "by_source": {
         "generated_en_phishing": {
           "n": 2465,
-          "flagged": 0.7367
+          "flagged": 0.6974
         },
-        "nazario_2024_2025": {
-          "n": 475,
-          "flagged": 0.8526
+        "nazario_2025": {
+          "n": 280,
+          "flagged": 0.8393
         },
         "other_notices_en": {
           "n": 103,
-          "flagged": 0.1359
+          "flagged": 0.0971
+        },
+        "phishplens_ham": {
+          "n": 63,
+          "flagged": 0.1429
+        },
+        "phishplens_phishing": {
+          "n": 85,
+          "flagged": 0.5882
         },
         "trec07_ham": {
-          "n": 12636,
-          "flagged": 0.0057
+          "n": 12641,
+          "flagged": 0.0041
         }
       }
     },
     {
       "name": "İngilizce harici kaynak: hibrit, Suspicious ve üzeri",
-      "n": 15679,
-      "n_phishing": 2940,
-      "n_legitimate": 12739,
-      "accuracy": 0.9266,
-      "precision": 0.7932,
-      "recall": 0.8231,
-      "f1": 0.8079,
-      "fpr": 0.0495,
-      "fnr": 0.1769,
+      "n": 15637,
+      "n_phishing": 2830,
+      "n_legitimate": 12807,
+      "accuracy": 0.9255,
+      "precision": 0.7979,
+      "recall": 0.788,
+      "f1": 0.7929,
+      "fpr": 0.0441,
+      "fnr": 0.212,
       "confusion": {
-        "tn": 12108,
-        "fp": 631,
-        "fn": 520,
-        "tp": 2420
+        "tn": 12242,
+        "fp": 565,
+        "fn": 600,
+        "tp": 2230
       },
       "by_source": {
         "generated_en_phishing": {
           "n": 2465,
-          "flagged": 0.8077
+          "flagged": 0.7777
         },
-        "nazario_2024_2025": {
-          "n": 475,
-          "flagged": 0.9032
+        "nazario_2025": {
+          "n": 280,
+          "flagged": 0.9036
         },
         "other_notices_en": {
           "n": 103,
-          "flagged": 0.301
+          "flagged": 0.2524
+        },
+        "phishplens_ham": {
+          "n": 63,
+          "flagged": 0.381
+        },
+        "phishplens_phishing": {
+          "n": 85,
+          "flagged": 0.7059
         },
         "trec07_ham": {
-          "n": 12636,
-          "flagged": 0.0475
+          "n": 12641,
+          "flagged": 0.0407
         }
       }
     },
     {
       "name": "İngilizce harici kaynak: başlıksız metin girişi, Phishing kategorisi",
-      "n": 15679,
-      "n_phishing": 2940,
-      "n_legitimate": 12739,
-      "accuracy": 0.9484,
-      "precision": 0.9627,
-      "recall": 0.7541,
-      "f1": 0.8457,
-      "fpr": 0.0068,
-      "fnr": 0.2459,
+      "n": 15637,
+      "n_phishing": 2830,
+      "n_legitimate": 12807,
+      "accuracy": 0.9426,
+      "precision": 0.9658,
+      "recall": 0.7081,
+      "f1": 0.8171,
+      "fpr": 0.0055,
+      "fnr": 0.2919,
       "confusion": {
-        "tn": 12653,
-        "fp": 86,
-        "fn": 723,
-        "tp": 2217
+        "tn": 12736,
+        "fp": 71,
+        "fn": 826,
+        "tp": 2004
       },
       "by_source": {
         "generated_en_phishing": {
           "n": 2465,
-          "flagged": 0.7367
+          "flagged": 0.6974
         },
-        "nazario_2024_2025": {
-          "n": 475,
-          "flagged": 0.8442
+        "nazario_2025": {
+          "n": 280,
+          "flagged": 0.8393
         },
         "other_notices_en": {
           "n": 103,
-          "flagged": 0.1359
+          "flagged": 0.0971
+        },
+        "phishplens_ham": {
+          "n": 63,
+          "flagged": 0.1429
+        },
+        "phishplens_phishing": {
+          "n": 85,
+          "flagged": 0.5882
         },
         "trec07_ham": {
-          "n": 12636,
-          "flagged": 0.0057
+          "n": 12641,
+          "flagged": 0.0041
         }
       }
     },
     {
       "name": "İngilizce harici kaynak: yalnızca Naive Bayes, 50 eşiği",
-      "n": 15679,
-      "n_phishing": 2940,
-      "n_legitimate": 12739,
-      "accuracy": 0.9507,
-      "precision": 0.9601,
-      "recall": 0.769,
-      "f1": 0.854,
-      "fpr": 0.0074,
-      "fnr": 0.231,
+      "n": 15637,
+      "n_phishing": 2830,
+      "n_legitimate": 12807,
+      "accuracy": 0.9428,
+      "precision": 0.9667,
+      "recall": 0.7085,
+      "f1": 0.8177,
+      "fpr": 0.0054,
+      "fnr": 0.2915,
       "confusion": {
-        "tn": 12645,
-        "fp": 94,
-        "fn": 679,
-        "tp": 2261
+        "tn": 12738,
+        "fp": 69,
+        "fn": 825,
+        "tp": 2005
       },
       "by_source": {
         "generated_en_phishing": {
           "n": 2465,
-          "flagged": 0.7529
+          "flagged": 0.6978
         },
-        "nazario_2024_2025": {
-          "n": 475,
-          "flagged": 0.8526
+        "nazario_2025": {
+          "n": 280,
+          "flagged": 0.8393
         },
         "other_notices_en": {
           "n": 103,
-          "flagged": 0.165
+          "flagged": 0.0971
+        },
+        "phishplens_ham": {
+          "n": 63,
+          "flagged": 0.1429
+        },
+        "phishplens_phishing": {
+          "n": 85,
+          "flagged": 0.5882
         },
         "trec07_ham": {
-          "n": 12636,
-          "flagged": 0.0061
+          "n": 12641,
+          "flagged": 0.004
         }
       }
     },
@@ -830,17 +915,17 @@
       "n": 1569,
       "n_phishing": 791,
       "n_legitimate": 778,
-      "accuracy": 0.9516,
-      "precision": 0.9877,
-      "recall": 0.9153,
-      "f1": 0.9501,
+      "accuracy": 0.9547,
+      "precision": 0.9878,
+      "recall": 0.9216,
+      "f1": 0.9536,
       "fpr": 0.0116,
-      "fnr": 0.0847,
+      "fnr": 0.0784,
       "confusion": {
         "tn": 769,
         "fp": 9,
-        "fn": 67,
-        "tp": 724
+        "fn": 62,
+        "tp": 729
       },
       "by_source": {
         "olta_tr_ham": {
@@ -849,7 +934,7 @@
         },
         "olta_tr_phishing": {
           "n": 600,
-          "flagged": 0.8883
+          "flagged": 0.8967
         },
         "turkphish_ham": {
           "n": 178,
@@ -866,30 +951,30 @@
       "n": 1569,
       "n_phishing": 791,
       "n_legitimate": 778,
-      "accuracy": 0.9637,
-      "precision": 0.9816,
-      "recall": 0.9456,
-      "f1": 0.9633,
-      "fpr": 0.018,
-      "fnr": 0.0544,
+      "accuracy": 0.9656,
+      "precision": 0.978,
+      "recall": 0.9532,
+      "f1": 0.9654,
+      "fpr": 0.0219,
+      "fnr": 0.0468,
       "confusion": {
-        "tn": 764,
-        "fp": 14,
-        "fn": 43,
-        "tp": 748
+        "tn": 761,
+        "fp": 17,
+        "fn": 37,
+        "tp": 754
       },
       "by_source": {
         "olta_tr_ham": {
           "n": 600,
-          "flagged": 0.0233
+          "flagged": 0.0267
         },
         "olta_tr_phishing": {
           "n": 600,
-          "flagged": 0.9283
+          "flagged": 0.9383
         },
         "turkphish_ham": {
           "n": 178,
-          "flagged": 0.0
+          "flagged": 0.0056
         },
         "turkphish_phishing": {
           "n": 191,
@@ -902,17 +987,17 @@
       "n": 1569,
       "n_phishing": 791,
       "n_legitimate": 778,
-      "accuracy": 0.9516,
-      "precision": 0.9877,
-      "recall": 0.9153,
-      "f1": 0.9501,
+      "accuracy": 0.9547,
+      "precision": 0.9878,
+      "recall": 0.9216,
+      "f1": 0.9536,
       "fpr": 0.0116,
-      "fnr": 0.0847,
+      "fnr": 0.0784,
       "confusion": {
         "tn": 769,
         "fp": 9,
-        "fn": 67,
-        "tp": 724
+        "fn": 62,
+        "tp": 729
       },
       "by_source": {
         "olta_tr_ham": {
@@ -921,7 +1006,7 @@
         },
         "olta_tr_phishing": {
           "n": 600,
-          "flagged": 0.8883
+          "flagged": 0.8967
         },
         "turkphish_ham": {
           "n": 178,
@@ -998,22 +1083,22 @@
       "n": 44,
       "n_phishing": 0,
       "n_legitimate": 44,
-      "accuracy": 0.8182,
+      "accuracy": 0.7955,
       "precision": null,
       "recall": null,
       "f1": null,
-      "fpr": 0.1818,
+      "fpr": 0.2045,
       "fnr": null,
       "confusion": {
-        "tn": 36,
-        "fp": 8,
+        "tn": 35,
+        "fp": 9,
         "fn": 0,
         "tp": 0
       },
       "by_source": {
         "other_notices_tr": {
           "n": 44,
-          "flagged": 0.1818
+          "flagged": 0.2045
         }
       }
     },
