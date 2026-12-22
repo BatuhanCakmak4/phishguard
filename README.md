@@ -122,6 +122,7 @@ Doğrulanmış bir çalışandan gelen e-postada bile bağlantı uyarıları tam
 ### Bilinmesi gerekenler
 
 - SPF, DKIM, DMARC ve Reply-To, Gmail'in "Orijinali göster" sayfasından okunur. Bu sayfa belgelenmiş bir arayüz değildir. Değişirse e-posta bu bilgiler olmadan incelenir ve açıklama sayfası bunu söyler.
+- Arayüz Türkçe veya İngilizcedir. İlk açılışta tarayıcının dili kullanılır, ayarlardan değiştirilebilir. E-postanın dili ayrıca algılanır.
 - Son 50 kontrol ve ayarlar yalnızca tarayıcıda saklanır. Geçmiş sayfasından silinebilir.
 - Outlook, SPF, DKIM, DMARC ve Reply-To bilgisini sayfada göstermez. Bu yüzden Outlook'ta hiçbir gönderen doğrulanmış sayılmaz ve şirket adresi skoru düşürmez. Taklit ve benzer alan adı uyarıları çalışır.
 - Outlook bazı gönderenlerin yalnızca adını gösterir. O zaman gönderen incelenmez ve kart bunu söyler.

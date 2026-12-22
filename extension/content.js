@@ -17,6 +17,7 @@ const COMPANY = {
   external: "Şirket dışından geldi",
 };
 const SHOWN = 4;
+const { t, translate: localize, setLanguage } = globalThis.PhishGuardText;
 
 const sheet = new CSSStyleSheet();
 sheet.replaceSync(`
@@ -55,8 +56,8 @@ function el(tag, props = {}, ...children) {
 }
 
 function reasonRow(reason) {
-  return el("li", {}, el("span", { class: `sev ${reason.severity}` }, SEVERITY[reason.severity] ?? ""),
-    el("span", {}, reason.title, reason.detail ? el("span", { class: "muted" }, reason.detail) : null));
+  return el("li", {}, el("span", { class: `sev ${reason.severity}` }, t(SEVERITY[reason.severity] ?? "")),
+    el("span", {}, localize(reason.title), reason.detail ? el("span", { class: "muted" }, localize(reason.detail)) : null));
 }
 
 function reasonList(reasons) {
@@ -64,7 +65,7 @@ function reasonList(reasons) {
   const list = el("ul", {}, ...reasons.slice(0, SHOWN).map(reasonRow));
   if (reasons.length > SHOWN) {
     const rest = reasons.slice(SHOWN);
-    const row = el("li", {}, el("span"), el("button", { class: "more", onclick: () => row.replaceWith(...rest.map(reasonRow)) }, `${rest.length} gerekçe daha göster`));
+    const row = el("li", {}, el("span"), el("button", { class: "more", onclick: () => row.replaceWith(...rest.map(reasonRow)) }, t("{0} gerekçe daha göster", rest.length)));
     list.append(row);
   }
   return list;
@@ -72,21 +73,21 @@ function reasonList(reasons) {
 
 function resultCard({ result, id }, { clipped, address }, again) {
   const notes = [];
-  if (!result.modules.content.available) notes.push("Metin skora katılmadı: çok kısa ya da dili desteklenmiyor. Yalnızca bağlantılar ve gönderen incelendi.");
-  if (clipped) notes.push("E-posta çok uzun olduğu için yalnızca görünen ilk bölümü incelendi.");
-  if (!address) notes.push("Gönderenin adresi sayfada görünmüyor, bu yüzden gönderen incelenmedi.");
-  notes.push("Bu kesin bir sonuç değildir. Skor yalnızca risk düzeyini gösterir ve yanlış alarm verebilir.");
+  if (!result.modules.content.available) notes.push(t("Metin skora katılmadı: çok kısa ya da dili desteklenmiyor. Yalnızca bağlantılar ve gönderen incelendi."));
+  if (clipped) notes.push(t("E-posta çok uzun olduğu için yalnızca görünen ilk bölümü incelendi."));
+  if (!address) notes.push(t("Gönderenin adresi sayfada görünmüyor, bu yüzden gönderen incelenmedi."));
+  notes.push(t("Bu kesin bir sonuç değildir. Skor yalnızca risk düzeyini gösterir ve yanlış alarm verebilir."));
   const company = result.company ? COMPANY[result.company.status] : null;
   const open = () => chrome.runtime.sendMessage({ type: "open", id }).catch(() => {});
   return el("div", { class: `card ${result.category}` },
     el("div", { class: "top", role: "status" },
       el("div", { class: "score" }, result.score === null || result.category === "Unknown" ? "–" : String(Math.round(result.score)), el("small", {}, " / 100")),
-      el("div", {}, el("div", { class: "category" }, CATEGORY[result.category] ?? result.category), el("p", {}, result.category === "Legitimate" && result.company?.status === "verified" ? "Gönderen doğrulandı, risk düzeyi düşük." : ADVICE[result.category] ?? ""))),
-    company ? el("p", { class: `company ${result.company.status}` }, company) : null,
+      el("div", {}, el("div", { class: "category" }, t(CATEGORY[result.category])), el("p", {}, result.category === "Legitimate" && result.company?.status === "verified" ? t("Gönderen doğrulandı, risk düzeyi düşük.") : t(ADVICE[result.category])))),
+    company ? el("p", { class: `company ${result.company.status}` }, t(company)) : null,
     reasonList(result.reasons),
     el("div", { class: "notes" }, ...notes.map((n) => el("p", { class: "muted" }, n))),
-    el("div", { class: "foot" }, el("button", { class: "again", onclick: open }, "Neden? Açıklamayı aç"),
-      el("button", { class: "again", onclick: again }, "Yeniden kontrol et")));
+    el("div", { class: "foot" }, el("button", { class: "again", onclick: open }, t("Neden? Açıklamayı aç")),
+      el("button", { class: "again", onclick: again }, t("Yeniden kontrol et"))));
 }
 
 function addPanel(open) {
@@ -94,34 +95,34 @@ function addPanel(open) {
   const root = host.attachShadow({ mode: "closed" });
   root.adoptedStyleSheets = [sheet];
 
+  let state = {}; // {busy}, {error} or {answer, read}
+  function draw(next = state) {
+    state = next;
+    if (state.busy) root.replaceChildren(el("button", { class: "check", disabled: "" }, t("Kontrol ediliyor…")));
+    else if (state.answer) root.replaceChildren(resultCard(state.answer, state.read, run));
+    else root.replaceChildren(el("button", { class: "check", onclick: run }, t("Kontrol et")), ...(state.error ? [el("p", { class: "error", role: "alert" }, t(state.error))] : []));
+  }
   async function run() {
-    const button = el("button", { class: "check", disabled: "" }, "Kontrol ediliyor…");
-    root.replaceChildren(button);
-    let answer, read;
+    draw({ busy: true });
     try {
-      read = SITE.read(open);
+      const read = SITE.read(open);
       Object.assign(read.email.headers, await SITE.readHeaders(open, read.address));
-      answer = await chrome.runtime.sendMessage({ type: "check", email: read.email });
+      const answer = await chrome.runtime.sendMessage({ type: "check", email: read.email });
+      draw(answer?.result ? { answer, read } : { error: answer?.error ?? "Beklenmeyen bir hata oluştu." });
     } catch {
       // Typical after the extension was updated while the mail page stayed open.
-      answer = { error: "E-posta okunamadı. Sayfayı yenileyip yeniden deneyin." };
+      draw({ error: "E-posta okunamadı. Sayfayı yenileyip yeniden deneyin." });
     }
-    if (answer?.result) root.replaceChildren(resultCard(answer, read, run));
-    else idle(answer?.error ?? "Beklenmeyen bir hata oluştu.");
-  }
-  function idle(error) {
-    root.replaceChildren(el("button", { class: "check", onclick: run }, "Kontrol et"));
-    if (error) root.append(el("p", { class: "error", role: "alert" }, error));
   }
 
   // The mail page opens or collapses a message when its surroundings are clicked.
   for (const type of ["click", "pointerdown", "mousedown", "keydown"]) host.addEventListener(type, (event) => event.stopPropagation());
-  idle();
+  draw();
   open.body.before(host);
-  return { host, id: open.id };
+  return { host, id: open.id, draw };
 }
 
-const panels = new Map(); // body element -> {host, id}
+const panels = new Map(); // body element -> {host, id, draw}
 function scan() {
   for (const [body, { host }] of panels) {
     if (!body.isConnected) { host.remove(); panels.delete(body); }
@@ -136,8 +137,17 @@ function scan() {
 }
 
 let pending = null;
-// On `document`, because Outlook fills a message window by replacing the whole page.
-new MutationObserver(() => {
-  pending ??= setTimeout(() => { pending = null; scan(); }, 200);
-}).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["id"] });
-scan();
+function start({ settings }) {
+  setLanguage(settings?.language);
+  // On `document`, because Outlook fills a message window by replacing the whole page.
+  new MutationObserver(() => {
+    pending ??= setTimeout(() => { pending = null; scan(); }, 200);
+  }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["id"] });
+  scan();
+}
+chrome.storage.local.get("settings").then(start);
+chrome.storage.onChanged.addListener(({ settings }) => {
+  if (!settings || settings.newValue?.language === settings.oldValue?.language) return;
+  setLanguage(settings.newValue?.language);
+  for (const { draw } of panels.values()) draw();
+});

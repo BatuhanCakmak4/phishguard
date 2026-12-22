@@ -2,11 +2,14 @@
 const KEEP = 50;
 const STORED_BODY = 20000; // The report page shows no more than this.
 
-// null until the user has answered the first question about company use.
+// {companyDomains, language}. companyDomains is missing until the user has answered the first
+// question about company use, language until one was chosen.
 export async function getSettings() {
-  return (await chrome.storage.local.get("settings")).settings ?? null;
+  return (await chrome.storage.local.get("settings")).settings ?? {};
 }
-export const saveSettings = (settings) => chrome.storage.local.set({ settings });
+export async function saveSettings(changes) {
+  await chrome.storage.local.set({ settings: { ...await getSettings(), ...changes } });
+}
 
 const key = (id) => `analysis:${id}`;
 const getIndex = async () => (await chrome.storage.local.get("index")).index ?? [];

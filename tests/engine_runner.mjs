@@ -7,6 +7,10 @@ import { ContentModel } from "../extension/engine/model.js";
 import { detectLanguage, modelWords, normalize, tokenize } from "../extension/engine/text.js";
 import { analyzeLink } from "../extension/engine/url.js";
 
+import "../extension/texts.js";
+
+const { setLanguage, translate } = globalThis.PhishGuardText;
+setLanguage("en");
 const input = JSON.parse(readFileSync(0, "utf-8"));
 const load = (language) => new ContentModel(JSON.parse(readFileSync(new URL(`../extension/data/model-${language}.json`, import.meta.url), "utf-8")));
 const models = input.messages ? { en: load("en"), tr: load("tr") } : {};
@@ -17,5 +21,6 @@ process.stdout.write(JSON.stringify({
   languages: (input.texts ?? []).map((t) => detectLanguage(tokenize(normalize(t)))),
   hosts: (input.hosts ?? []).map((h) => [registeredDomain(h), brandAbuse(h)]),
   links: (input.links ?? []).map(([url, text]) => analyzeLink({ url, text })),
+  english: (input.english ?? []).map(translate),
   domains: (input.domains ?? []).map(readCompanyDomain),
 }));

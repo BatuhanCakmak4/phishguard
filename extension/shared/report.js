@@ -1,4 +1,7 @@
-// Plain-language texts for the report page. Pure data in, plain data out; app.js draws it.
+// Plain-language texts for the report page. Pure data in, plain data out; view.js draws it.
+import "./i18n.js";
+
+const { t, translate } = globalThis.PhishGuardText;
 const TEXT = {
   phishing_language: "Metindeki bu kelime ve kalıplar, modelin öğrendiği phishing örneklerinde daha sık geçiyor. Gerçek hesap bildirimleri de aynı kelimeleri kullanabilir.",
   ip_host: "Kurumlar bağlantılarında alan adı kullanır. Çıplak bir IP adresi, sitenin kime ait olduğunu gizler.",
@@ -57,15 +60,15 @@ const STRONG = new Set(["high", "medium"]);
 const under = (host, domain) => Boolean(domain) && (host === domain || host.endsWith(`.${domain}`));
 
 function summarize({ category, modules, company }) {
-  if (category === "Legitimate" && company?.status === "verified") return "Gönderen şirketinizden olduğu için metindeki kelimeler skoru az etkiledi. Beklemediğiniz bir istek varsa yine de kişiyi arayıp sorun.";
-  if (category === "Unknown") return "Metin okunamadı ve başka güçlü bir işaret de bulunmadı. Bu, e-postanın güvenli olduğu anlamına gelmez.";
-  if (category === "Legitimate") return "İncelenen bilgilerde güçlü bir risk işareti yok. Bu, e-postanın kesin olarak güvenli olduğu anlamına gelmez.";
+  if (category === "Legitimate" && company?.status === "verified") return t("Gönderen şirketinizden olduğu için metindeki kelimeler skoru az etkiledi. Beklemediğiniz bir istek varsa yine de kişiyi arayıp sorun.");
+  if (category === "Unknown") return t("Metin okunamadı ve başka güçlü bir işaret de bulunmadı. Bu, e-postanın güvenli olduğu anlamına gelmez.");
+  if (category === "Legitimate") return t("İncelenen bilgilerde güçlü bir risk işareti yok. Bu, e-postanın kesin olarak güvenli olduğu anlamına gelmez.");
   const [top] = Object.entries(modules).filter(([, m]) => m.available).sort(([, a], [, b]) => b.share - a.share)[0];
   const strongElsewhere = ["url", "header", "company"].some((k) => modules[k]?.findings.some((f) => STRONG.has(f.severity)));
   if (top === "content" && !strongElsewhere) {
-    return "Skoru yükselten neredeyse yalnızca metindeki kelimeler. Bağlantılarda ve gönderende güçlü bir risk işareti bulunmadı. Sıradan hesap ve kargo bildirimleri de bu yüzden yüksek puan alabiliyor.";
+    return t("Skoru yükselten neredeyse yalnızca metindeki kelimeler. Bağlantılarda ve gönderende güçlü bir risk işareti bulunmadı. Sıradan hesap ve kargo bildirimleri de bu yüzden yüksek puan alabiliyor.");
   }
-  return `Skoru en çok ${DRIVER[top]} yükseltti.`;
+  return t("Skoru en çok {0} yükseltti.", t(DRIVER[top]));
 }
 
 // Points in favour of the message. None of them proves that it is safe, and the page says so.
@@ -74,57 +77,57 @@ function reassuring({ modules: { url, header } }) {
   const host = (header.details.from_address ?? "").split("@")[1] ?? "";
   const links = url.details.urls.filter((u) => u.domain);
   if (host && links.length && links.every((u) => under(host, u.domain))) {
-    points.push(`Bağlantıların tamamı, gönderen adresiyle aynı alan adına gidiyor: ${links[0].domain}`);
+    points.push(t("Bağlantıların tamamı, gönderen adresiyle aynı alan adına gidiyor: {0}", links[0].domain));
   }
   if (links.length && !url.findings.some((f) => STRONG.has(f.severity))) {
-    points.push("Bağlantılarda marka taklidi veya gizlenmiş hedef gibi güçlü bir işaret bulunmadı.");
+    points.push(t("Bağlantılarda marka taklidi veya gizlenmiş hedef gibi güçlü bir işaret bulunmadı."));
   }
   const passed = ["spf", "dkim", "dmarc"].filter((k) => header.details[k] === "pass").map((k) => k.toUpperCase());
-  if (passed.length) points.push(`${passed.join(", ")} doğrulaması başarılı.`);
+  if (passed.length) points.push(t("{0} doğrulaması başarılı.", passed.join(", ")));
   return points;
 }
 
 // Only the Chrome extension knows the company's domains.
 const COMPANY = {
-  verified: (d) => `Gönderen şirketinizden: ${d} adresi Gmail'in kimlik doğrulamasından geçti. Bu yüzden metindeki kelimelerin skora etkisi dörtte bire indirildi. Bağlantı uyarıları tam ağırlıkla sayılır, çünkü gerçek bir çalışanın hesabı da ele geçirilmiş olabilir.`,
-  unverified: (d) => `Gönderen adresi ${d} alan adını kullanıyor, ancak bunun gerçek olduğu doğrulanamadı. Adres taklit edilebildiği için skor düşürülmedi.`,
-  related: (d) => `Gönderen, ${d} ile aynı ana alan adını kullanıyor ama ayarlardaki adresle birebir aynı değil. Skor değişmedi. Bu adres de şirketinizinse ayarlara ekleyin.`,
-  forged: (d) => `Gönderen adresi ${d} alan adını kullanıyor, ancak Gmail'in kimlik doğrulamasını geçemedi.`,
-  lookalike: (d) => `Gönderen şirketinizden değil, ama adı veya alan adı ${d} ile karıştırılabilir.`,
-  external: () => "Bu e-posta şirketinizin dışından geldi.",
+  verified: "Gönderen şirketinizden: {0} adresi Gmail'in kimlik doğrulamasından geçti. Bu yüzden metindeki kelimelerin skora etkisi dörtte bire indirildi. Bağlantı uyarıları tam ağırlıkla sayılır, çünkü gerçek bir çalışanın hesabı da ele geçirilmiş olabilir.",
+  unverified: "Gönderen adresi {0} alan adını kullanıyor, ancak bunun gerçek olduğu doğrulanamadı. Adres taklit edilebildiği için skor düşürülmedi.",
+  related: "Gönderen, {0} ile aynı ana alan adını kullanıyor ama ayarlardaki adresle birebir aynı değil. Skor değişmedi. Bu adres de şirketinizinse ayarlara ekleyin.",
+  forged: "Gönderen adresi {0} alan adını kullanıyor, ancak Gmail'in kimlik doğrulamasını geçemedi.",
+  lookalike: "Gönderen şirketinizden değil, ama adı veya alan adı {0} ile karıştırılabilir.",
+  external: "Bu e-posta şirketinizin dışından geldi.",
 };
 
 function unchecked({ source, modules: { content, header } }) {
   const items = [];
-  if (!content.available) items.push("E-postanın metni: çok kısa ya da dili desteklenmiyor. Skora katılmadı.");
+  if (!content.available) items.push(t("E-postanın metni: çok kısa ya da dili desteklenmiyor. Skora katılmadı."));
   const known = ["spf", "dkim", "dmarc"].some((k) => header.details[k] && header.details[k] !== "unknown");
   if (!known && source === "gmail") {
-    items.push("Gönderenin gerçekliği: SPF, DKIM, DMARC ve Reply-To bilgisi okunamadı. Gmail'de e-postanın üç nokta menüsünden “Orijinali göster”i açarak bakabilirsiniz.");
+    items.push(t("Gönderenin gerçekliği: SPF, DKIM, DMARC ve Reply-To bilgisi okunamadı. Gmail'de e-postanın üç nokta menüsünden “Orijinali göster”i açarak bakabilirsiniz."));
   } else if (!known && source === "outlook") {
-    items.push("Gönderenin gerçekliği: Outlook, SPF, DKIM ve DMARC sonucunu sayfada göstermediği için bakılamadı.");
+    items.push(t("Gönderenin gerçekliği: Outlook, SPF, DKIM ve DMARC sonucunu sayfada göstermediği için bakılamadı."));
   } else if (!known) {
-    items.push("Gönderenin gerçekliği: SPF, DKIM ve DMARC sonucu yok.");
+    items.push(t("Gönderenin gerçekliği: SPF, DKIM ve DMARC sonucu yok."));
   }
-  items.push("Ekler ve bağlantıların açtığı sayfalar: hiçbiri açılmaz.");
+  items.push(t("Ekler ve bağlantıların açtığı sayfalar: hiçbiri açılmaz."));
   return items;
 }
 
 function steps(category) {
-  if (category === "Legitimate") return ["Beklemediğiniz bir istek varsa yine de göndereni başka bir kanaldan doğrulayın.", "Parola veya kart bilginizi e-postadaki bir bağlantı üzerinden girmeyin."];
+  if (category === "Legitimate") return [t("Beklemediğiniz bir istek varsa yine de göndereni başka bir kanaldan doğrulayın."), t("Parola veya kart bilginizi e-postadaki bir bağlantı üzerinden girmeyin.")];
   return [
-    "Doğrulayana kadar bağlantılara tıklamayın, ekleri açmayın ve yanıt vermeyin.",
-    "Hizmeti kullanıyorsanız adresini tarayıcıya kendiniz yazın ve bildirimi hesabınızda arayın.",
-    "Gönderenin tam adresine bakın. Bu e-postayı bekliyor muydunuz?",
-    "Tıklayıp parola girdiyseniz parolanızı hemen gerçek siteden değiştirin.",
+    t("Doğrulayana kadar bağlantılara tıklamayın, ekleri açmayın ve yanıt vermeyin."),
+    t("Hizmeti kullanıyorsanız adresini tarayıcıya kendiniz yazın ve bildirimi hesabınızda arayın."),
+    t("Gönderenin tam adresine bakın. Bu e-postayı bekliyor muydunuz?"),
+    t("Tıklayıp parola girdiyseniz parolanızı hemen gerçek siteden değiştirin."),
   ];
 }
 
 export function explain(result) {
-  const reasons = result.reasons.map((r) => ({ ...r, why: TEXT[r.code] ?? "" }));
+  const reasons = result.reasons.map((r) => ({ ...r, title: translate(r.title), detail: translate(r.detail), why: t(TEXT[r.code] ?? "") }));
   return {
-    headline: result.category === "Legitimate" && result.company?.status === "verified" ? "Risk düzeyi düşük" : HEADLINE[result.category],
+    headline: result.category === "Legitimate" && result.company?.status === "verified" ? t("Risk düzeyi düşük") : t(HEADLINE[result.category]),
     summary: summarize(result),
-    company: result.company ? COMPANY[result.company.status](result.company.domain) : "",
+    company: result.company ? t(COMPANY[result.company.status], result.company.domain) : "",
     scored: reasons.filter((r) => !r.code.startsWith("cue_")),
     cues: reasons.filter((r) => r.code.startsWith("cue_")),
     reassuring: reassuring(result),

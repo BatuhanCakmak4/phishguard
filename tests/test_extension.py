@@ -5,6 +5,7 @@ imitate the parts listed in extension/gmail.js, extension/gmail-original.js and 
 """
 
 import json
+import re
 import shutil
 from html import escape
 from pathlib import Path
@@ -112,6 +113,7 @@ def browser(tmp_path):
         context = playwright.chromium.launch_persistent_context(
             str(tmp_path / "profile"),
             channel="chromium",
+            locale="tr-TR",
             args=[f"--disable-extensions-except={copy}", f"--load-extension={copy}"],
         )
         yield Browser(context)
@@ -279,3 +281,29 @@ def test_outlook_message_window(browser):
             child.document.body.append(child.document.importNode(pane, true)); }"""
         )
     browser.check(opened.value)
+
+
+def test_interface_language(browser):
+    mail = browser.check()
+    settings = browser.context.new_page()
+    settings.goto(browser.base + "app.html#settings")
+    assert settings.get_by_label("Dil").input_value() == "tr"  # the browser's language
+    settings.get_by_label("Dil").select_option("en")
+    settings.get_by_role("heading", name="Company domains").wait_for()
+    settings.get_by_text("Will you use PhishGuard for work?").wait_for()
+
+    # The open mail page follows, and so does the result that is already there.
+    mail.get_by_text("The shown address differs from the real one").wait_for()
+    mail.get_by_text("Shown: paypal.com → real: ").wait_for()
+    with browser.context.expect_page() as opened:
+        mail.get_by_role("button", name="Why? Open the explanation").click()
+    report = opened.value
+    report.get_by_text("Why might this be phishing?").wait_for()
+    report.locator("summary").click()
+    text = report.locator("#report").inner_text() + settings.locator("body").inner_text()
+    left = [line for line in text.splitlines() if re.search("[çğıöşüÇĞİÖŞÜ]", line)]
+    assert left == ["Türkçe"]  # the other choice in the list
+
+    settings.get_by_label("Language").select_option("tr")
+    settings.get_by_role("heading", name="Şirket alan adları").wait_for()
+    mail.get_by_text("Görünen adres ile gerçek adres farklı").wait_for()

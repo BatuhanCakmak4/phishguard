@@ -11,3 +11,4 @@ body { font-size: 15px; } /* Chrome makes text on extension pages smaller. */
 #domains { list-style: none; margin: 14px 0 0; padding: 0; }
 #domains li { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 #saved { margin: 10px 0 0; min-height: 1.5em; }
+.narrow h2 label { font: inherit; color: inherit; }

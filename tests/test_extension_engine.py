@@ -235,6 +235,35 @@ def test_whole_messages_get_the_same_result():
         close(json.loads(json.dumps(theirs)), ours, f"message {i}")
 
 
+def test_every_finding_has_an_english_text():
+    other = {"reply-to": ["x@reply.example"], "return-path": ["<b@bounce.example>"]}
+    senders = [{"from": [s]} | other for s in SENDERS]
+    auth = [{"from": ["a@b.com"], "authentication-results": [a]} for a in AUTH if a]
+    company = [{"from": [s]} for s in ("a@firma-x.com", "a@firma.net", "firma.com.tr <a@b.com>")]
+    company.append({"from": ["a@firma.com.tr"], "authentication-results": ["mx.google.com; dmarc=fail"]})
+    messages = [
+        {"subject": "", "body": body, "anchors": [], "headers": headers, "company": ["firma.com.tr"]}
+        for body, headers in zip(TEXTS * 2, [*senders, *auth, *company, *[{}] * len(TEXTS)], strict=False)
+    ]
+    anchors = [{"url": u, "text": t} for u, t in [*LINKS, ("https://firma-giris.com/", None)]]
+    messages.append({**messages[0], "anchors": anchors})
+    findings = [
+        finding
+        for result in run(messages=messages)["results"]
+        for module in result["modules"].values()
+        for part in [module, *module["details"].get("urls", [])]
+        for finding in part["findings"]
+    ]
+    assert len({f["code"] for f in findings}) > 40
+    titles = sorted({f["title"] for f in findings})
+    same = [a for a, b in zip(titles, run(english=titles)["english"], strict=True) if a == b]
+    assert same == []
+    # Details can quote the message, so only their fixed Turkish parts are checked.
+    details = sorted({re.sub("“[^”]*”", "“x”", f["detail"]) for f in findings})
+    fixed = "gerçek|taklit|karakter|Sonuç|adı |adıyla|modül|skoru|içeriğin"
+    assert [d for d in run(english=details)["english"] if re.search(fixed, d)] == []
+
+
 # --- Company domains exist only in the extension ---
 
 NOTICE = "Your account was created. Please verify your account now and update your password: click here"

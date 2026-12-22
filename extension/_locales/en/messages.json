@@ -1,0 +1,8 @@
+{
+  "description": {
+    "message": "Checks the open email in Gmail or Outlook on the web on your own computer and shows the level of risk and the reasons."
+  },
+  "action": {
+    "message": "PhishGuard history and settings"
+  }
+}

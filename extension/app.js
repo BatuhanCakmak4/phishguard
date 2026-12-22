@@ -1,36 +1,38 @@
 // The extension's own page: report of one message, history and settings.
 import { readCompanyDomain } from "./engine/company.js";
 import { badge, el, number, renderReport, when } from "./shared/view.js";
+import "./texts.js";
 import { deleteAnalyses, getAnalysis, getSettings, listAnalyses, saveSettings } from "./store.js";
 
+const { t, translate, language, setLanguage } = globalThis.PhishGuardText;
 const $ = (id) => document.getElementById(id);
 
 async function showReport(id) {
   const item = await getAnalysis(id);
   if (item) renderReport($("report"), item);
-  else $("report").replaceChildren(el("div", { class: "panel empty" }, el("strong", {}, "Analiz bulunamadı"), el("span", {}, "Kayıt silinmiş olabilir. E-postayı Gmail'de veya Outlook'ta yeniden kontrol edin.")));
+  else $("report").replaceChildren(el("div", { class: "panel empty" }, el("strong", {}, t("Analiz bulunamadı")), el("span", {}, t("Kayıt silinmiş olabilir. E-postayı Gmail'de veya Outlook'ta yeniden kontrol edin."))));
 }
 
 async function showHistory() {
   const items = await listAnalyses();
   $("clear").hidden = !items.length;
   if (!items.length) {
-    $("history").replaceChildren(el("div", { class: "empty" }, el("strong", {}, "Henüz kontrol yok"), el("span", {}, "Gmail'de veya tarayıcıdaki Outlook'ta bir e-posta açıp Kontrol et düğmesine basın.")));
+    $("history").replaceChildren(el("div", { class: "empty" }, el("strong", {}, t("Henüz kontrol yok")), el("span", {}, t("Gmail'de veya tarayıcıdaki Outlook'ta bir e-posta açıp Kontrol et düğmesine basın."))));
     return;
   }
   const row = (i) => el("tr", {}, el("td", {}, badge(i.category)), el("td", { class: "num" }, i.score === null || i.category === "Unknown" ? "–" : number(i.score)),
-    el("td", {}, el("button", { class: "open", onclick: () => { location.hash = `report-${i.id}`; } }, i.subject || "(konu yok)")),
+    el("td", {}, el("button", { class: "open", onclick: () => { location.hash = `report-${i.id}`; } }, i.subject || t("(konu yok)"))),
     el("td", { class: "wrap hide-sm" }, i.sender || "–"), el("td", { class: "hide-sm" }, when(i.created_at)),
-    el("td", {}, el("button", { class: "del", "aria-label": `Sil: ${i.subject || "konu yok"}`, onclick: async () => { await deleteAnalyses([i.id]); showHistory(); } }, "Sil")));
-  $("history").replaceChildren(el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Sonuç"), el("th", { class: "num" }, "Skor"), el("th", {}, "Konu"),
-    el("th", { class: "hide-sm" }, "Gönderen"), el("th", { class: "hide-sm" }, "Tarih"), el("th", {}))), el("tbody", {}, items.map(row))));
+    el("td", {}, el("button", { class: "del", "aria-label": t("Sil: {0}", i.subject || t("(konu yok)")), onclick: async () => { await deleteAnalyses([i.id]); showHistory(); } }, t("Sil"))));
+  $("history").replaceChildren(el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, t("Sonuç")), el("th", { class: "num" }, t("Skor")), el("th", {}, t("Konu")),
+    el("th", { class: "hide-sm" }, t("Gönderen")), el("th", { class: "hide-sm" }, t("Tarih")), el("th", {}))), el("tbody", {}, items.map(row))));
 }
 
 async function showSettings() {
   const settings = await getSettings();
-  $("welcome").hidden = settings !== null;
-  const domains = settings?.companyDomains ?? [];
-  $("domains").replaceChildren(...domains.map((d) => el("li", {}, `@${d}`, el("button", { class: "del", "aria-label": `Kaldır: ${d}`, onclick: () => save(domains.filter((x) => x !== d), `@${d} kaldırıldı.`) }, "Kaldır"))));
+  $("welcome").hidden = settings.companyDomains !== undefined;
+  const domains = settings.companyDomains ?? [];
+  $("domains").replaceChildren(...domains.map((d) => el("li", {}, `@${d}`, el("button", { class: "del", "aria-label": t("Kaldır: {0}", d), onclick: () => save(domains.filter((x) => x !== d), t("@{0} kaldırıldı.", d)) }, t("Kaldır")))));
 }
 async function save(companyDomains, message) {
   await saveSettings({ companyDomains });
@@ -42,13 +44,13 @@ function fail(message) { $("error").textContent = message; $("error").hidden = !
 $("add").addEventListener("submit", async (event) => {
   event.preventDefault();
   const { domain, error } = readCompanyDomain($("domain").value);
-  fail(error ?? "");
+  fail(translate(error) ?? "");
   if (error) return;
-  const domains = (await getSettings())?.companyDomains ?? [];
+  const domains = (await getSettings()).companyDomains ?? [];
   $("domain").value = "";
-  await save([...new Set([...domains, domain])], `@${domain} kaydedildi. Yeni kontrollerde kullanılacak.`);
+  await save([...new Set([...domains, domain])], t("@{0} kaydedildi. Yeni kontrollerde kullanılacak.", domain));
 });
-$("personal").addEventListener("click", () => save([], "Kaydedildi. Şirket alan adını istediğiniz zaman buradan ekleyebilirsiniz."));
+$("personal").addEventListener("click", () => save([], t("Kaydedildi. Şirket alan adını istediğiniz zaman buradan ekleyebilirsiniz.")));
 $("clear").addEventListener("click", async () => { await deleteAnalyses((await listAnalyses()).map((i) => i.id)); showHistory(); });
 
 async function route() {
@@ -64,5 +66,33 @@ async function route() {
   }
   scrollTo(0, 0);
 }
+
+// app.html is written in Turkish. Its texts are remembered, so the page can switch both ways.
+const page = [];
+for (const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); walker.nextNode();) {
+  const node = walker.currentNode, text = node.data.trim();
+  if (text) page.push(() => { node.data = node.data.replace(node.data.trim(), () => t(text)); });
+}
+for (const [selector, name] of [["[placeholder]", "placeholder"], ["[aria-label]", "aria-label"]]) {
+  for (const node of document.querySelectorAll(selector)) {
+    const text = node.getAttribute(name);
+    page.push(() => node.setAttribute(name, t(text)));
+  }
+}
+function applyLanguage(choice) {
+  setLanguage(choice);
+  document.documentElement.lang = language();
+  $("language").value = language();
+  for (const write of page) write();
+}
+$("language").addEventListener("change", async () => {
+  await saveSettings({ language: $("language").value });
+  applyLanguage($("language").value);
+  fail("");
+  $("saved").textContent = "";
+  await route();
+});
+
+applyLanguage((await getSettings()).language);
 addEventListener("hashchange", route);
-route();
+await route();

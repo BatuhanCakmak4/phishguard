@@ -16,7 +16,7 @@ const openPage = (hash) => chrome.tabs.create({ url: chrome.runtime.getURL(`app.
 
 async function check(message) {
   const [models, settings] = await Promise.all([loadModels(), getSettings()]);
-  const result = analyze(models, message, settings?.companyDomains ?? []);
+  const result = analyze(models, message, settings.companyDomains ?? []);
   return { result, id: await addAnalysis(result, message.source) };
 }
 
@@ -32,5 +32,5 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
 });
 
 // Ask about company use once, also after an update from a version without settings.
-chrome.runtime.onInstalled.addListener(async () => { if (!(await getSettings())) openPage("#settings"); });
+chrome.runtime.onInstalled.addListener(async () => { if (!(await getSettings()).companyDomains) openPage("#settings"); });
 chrome.action.onClicked.addListener(() => openPage("#history"));

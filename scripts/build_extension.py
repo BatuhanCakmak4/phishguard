@@ -27,7 +27,7 @@ from phishguard.url import brands, extractor
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "src" / "phishguard" / "api" / "static"
-SHARED = ("report.js", "view.js", "style.css", "icon.svg")
+SHARED = ("i18n.js", "report.js", "view.js", "style.css", "icon.svg")
 
 # JavaScript's \w, \d, \s and \b differ from Python's outside ASCII, so they are spelled out.
 _WORD = r"\p{L}\p{N}_"
