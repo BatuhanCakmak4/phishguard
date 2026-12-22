@@ -92,6 +92,17 @@ class Browser:
         page.evaluate("settings => chrome.storage.local.set({ settings })", values)
         page.close()
 
+    def policy(self, **values):
+        """What the company's administrator distributes."""
+        page = self.context.new_page()
+        page.goto(self.base + "app.html#settings")
+        page.evaluate(
+            """async managed => { await chrome.storage.local.set({ managed });
+            const { refreshPolicy } = await import('./policy.js'); await refreshPolicy(); }""",
+            values,
+        )
+        page.close()
+
     def answer(self, route):
         self.requests.append(route.request.url)
         if "view=om" in route.request.url:
@@ -168,10 +179,12 @@ def browser(tmp_path, source):
     text = (copy / "sites.js").read_text(encoding="utf-8")
     real = re.search(r'"(https://raw\.githubusercontent\.com/Phishing-Database/[^"]+)"', text)[1]
     (copy / "sites.js").write_text(text.replace(real, source), encoding="utf-8")
-    text = (copy / "manifest.json").read_text(encoding="utf-8")
-    allowed = "https://raw.githubusercontent.com/Phishing-Database/"
-    assert allowed in text
-    (copy / "manifest.json").write_text(text.replace(allowed, source), encoding="utf-8")
+    # Real administrator settings need a managed browser. Browser.policy() writes them here instead.
+    text = (copy / "policy.js").read_text(encoding="utf-8")
+    managed = "chrome.storage.managed.get(null)"
+    assert managed in text
+    stand_in = '(async () => (await chrome.storage.local.get("managed")).managed ?? {})()'
+    (copy / "policy.js").write_text(text.replace(managed, stand_in), encoding="utf-8")
     with sync_api.sync_playwright() as playwright:
         context = playwright.chromium.launch_persistent_context(
             str(tmp_path / "profile"),
@@ -183,12 +196,21 @@ def browser(tmp_path, source):
         context.close()
 
 
-def test_extension_can_only_reach_the_site_list():
+def test_only_two_files_reach_other_hosts():
     manifest = json.loads((EXTENSION / "manifest.json").read_text(encoding="utf-8"))
-    assert manifest["permissions"] == ["storage"] and "host_permissions" not in manifest
+    assert manifest["permissions"] == ["storage", "alarms"] and "host_permissions" not in manifest
     policy = manifest["content_security_policy"]["extension_pages"]
     connect = next(part.split() for part in policy.split(";") if "connect-src" in part)
-    assert connect == ["connect-src", "'self'", "https://raw.githubusercontent.com/Phishing-Database/"]
+    # The company panel can be at any address, but never on an unencrypted one of another computer.
+    assert connect == ["connect-src", "'self'", "https:", "http://localhost:*", "http://127.0.0.1:*"]
+    files = [f for f in EXTENSION.rglob("*.js") if "data" not in f.relative_to(EXTENSION).parts]
+    calls = {
+        f.name
+        for f in files
+        if re.search(r"\bfetch\(|XMLHttpRequest|WebSocket|sendBeacon", f.read_text("utf-8"))
+    }
+    # background.js loads its own models, gmail-original.js asks Gmail itself.
+    assert calls == {"background.js", "gmail-original.js", "sites.js", "panel.js"}
 
 
 def test_check_shows_score_and_opens_the_report(browser):
@@ -247,11 +269,11 @@ def test_company_domain_is_asked_and_used(browser):
     page = browser.context.new_page()
     page.goto(browser.base + "app.html#settings")
     page.get_by_text("iş için mi kullanacaksınız").wait_for()
-    page.get_by_label("Alan adı").fill("gmail.com")
-    page.get_by_role("button", name="Ekle").click()
+    page.get_by_label("Alan adı", exact=True).fill("gmail.com")
+    page.locator("#add").get_by_role("button", name="Ekle").click()
     page.get_by_role("alert").get_by_text("herkese açık").wait_for()
-    page.get_by_label("Alan adı").fill("@Firma.com.tr")
-    page.get_by_role("button", name="Ekle").click()
+    page.get_by_label("Alan adı", exact=True).fill("@Firma.com.tr")
+    page.locator("#add").get_by_role("button", name="Ekle").click()
     page.locator("#domains").get_by_text("@firma.com.tr").wait_for()
     assert page.locator("#welcome").is_hidden()
 
@@ -322,8 +344,8 @@ def test_outlook_sender(browser, line, sender):
 def test_outlook_company_sender_is_never_verified(browser):
     page = browser.context.new_page()
     page.goto(browser.base + "app.html#settings")
-    page.get_by_label("Alan adı").fill("firma.com.tr")
-    page.get_by_role("button", name="Ekle").click()
+    page.get_by_label("Alan adı", exact=True).fill("firma.com.tr")
+    page.locator("#add").get_by_role("button", name="Ekle").click()
     page.locator("#domains").get_by_text("@firma.com.tr").wait_for()
     browser.check(browser.outlook("IT&lt;it@firma.com.tr&gt;")).get_by_text("ama doğrulanamadı").wait_for()
 
@@ -721,3 +743,235 @@ def test_clipped_message(browser, start):
     with browser.context.expect_page() as opened:
         page.get_by_role("button", name="Neden? Açıklamayı aç").click()
     opened.value.get_by_text("E-postanın devamı").wait_for()
+
+
+# --- Company features: administrator settings, reports to the panel, suppliers ---
+
+
+class Panel(BaseHTTPRequestHandler):
+    """Stands in for the company's panel, with the rules of its API that the extension depends on."""
+
+    key, status, asked, reply = "k-1", None, [], b"{}"
+
+    def answer(self, status):
+        self.send_response(status)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
+        self.end_headers()
+        if self.command != "OPTIONS":
+            self.wfile.write(type(self).reply)
+
+    def do_OPTIONS(self):
+        self.answer(204)
+
+    def do_GET(self):
+        self.answer(200 if self.headers["Authorization"] == f"Bearer {self.key}" else 401)
+
+    def do_POST(self):
+        data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        type(self).asked.append((self.path, data))
+        if self.headers["Authorization"] != f"Bearer {self.key}":
+            return self.answer(401)
+        return self.answer(type(self).status or 201)
+
+    def log_message(self, *args):
+        pass
+
+
+@pytest.fixture
+def panel():
+    Panel.status, Panel.asked, Panel.reply = None, [], b"{}"
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Panel)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_port}"
+    server.shutdown()
+
+
+def reports():
+    return [data for path, data in Panel.asked if path == "/api/v1/reports"]
+
+
+def test_report_reaches_the_panel_whatever_the_score_is(browser, panel):
+    text = "Perşembe günkü toplantının notlarını ekledim, görüşmek üzere."
+    browser.body = text + ' <a href="https://menu.example/a">notlar</a>'
+    browser.files = gmail_file("menu.pdf")
+    browser.source = "Message-ID: <1@evil.example>\n" + SOURCE.format(sender="help@evil.example")
+    browser.policy(panelUrl=panel + "/", panelKey="k-1", autoCheck=True)
+    page = browser.gmail()
+    page.get_by_text("/ 100 · Risk işareti az").wait_for()
+    page.get_by_role("button", name="Bilgi işleme bildir").click()
+    dialog = page.get_by_role("dialog")
+    dialog.get_by_text("Eklerin kendisi gönderilmez").wait_for()
+    assert Panel.asked == []  # nothing leaves before the person agrees
+    assert dialog.get_by_label("E-posta adresiniz").input_value() == "me@example.com"
+    dialog.get_by_label("Neden şüphelendiniz?").fill("Bunu beklemiyordum 😀")
+    dialog.get_by_role("button", name="Gönder").click()
+    dialog.get_by_text("Bildiriminiz bilgi işlem ekibine ulaştı").wait_for()
+    dialog.get_by_role("button", name="Kapat").click()
+    page.get_by_text("Bilgi işleme bildirildi").wait_for()
+
+    [report] = reports()
+    assert re.fullmatch(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", report["id"])
+    assert (report["reporter"], report["note"]) == ("me@example.com", "Bunu beklemiyordum 😀")
+    assert report["source"] == "gmail" and report["extension_version"]
+    email = report["email"]
+    assert email["subject"] == "Verify your account" and email["body"] == f"{text} notlar"
+    assert email["from"] == '"IT  Desk" <help@evil.example>'
+    assert email["links"] == [{"url": "https://menu.example/a", "text": "notlar"}]
+    assert email["attachments"] == ["menu.pdf"]
+    assert email["headers"]["message-id"] == ["<1@evil.example>"]
+    assert "subject" not in email["headers"] and "from" not in email["headers"]
+    assert report["assessment"]["category"] == "Legitimate" and report["assessment"]["score"] < 23
+
+    page.reload()  # remembered for this message
+    page.get_by_text("Bilgi işleme bildirildi").wait_for()
+    assert page.get_by_role("button", name="Bilgi işleme bildir").count() == 0
+
+
+def test_no_report_button_without_a_panel(browser):
+    page = browser.check()
+    assert page.get_by_text("Bilgi işleme bildir").count() == 0
+
+
+def test_report_from_an_unchecked_outlook_message(browser, panel):
+    browser.policy(panelUrl=panel, panelKey="k-1")
+    page = browser.outlook("A&lt;a@b.example&gt;")
+    page.get_by_role("button", name="Bilgi işleme bildir").click()
+    assert page.get_by_label("E-posta adresiniz").input_value() == ""
+    page.get_by_label("E-posta adresiniz").fill("ayse@firma.com.tr")
+    page.get_by_role("button", name="Gönder").click()
+    page.get_by_text("Bildiriminiz bilgi işlem ekibine ulaştı").wait_for()
+    [report] = reports()
+    assert report["source"] == "outlook" and report["assessment"]["category"] == "Phishing"
+    # The address is remembered for the next report.
+    page.evaluate("document.querySelector('[id^=MSG_]').id = 'MSG_AAMk2_FROM'")
+    page.get_by_role("button", name="Kapat").click()
+    page.get_by_role("button", name="Bilgi işleme bildir").click()
+    assert page.get_by_label("E-posta adresiniz").input_value() == "ayse@firma.com.tr"
+
+
+def test_reported_drill_is_praised(browser, panel):
+    Panel.reply = b'{"drill": true}'
+    browser.policy(panelUrl=panel, panelKey="k-1")
+    page = browser.gmail()
+    page.get_by_role("button", name="Bilgi işleme bildir").click()
+    page.get_by_role("button", name="Gönder").click()
+    page.get_by_text("Tebrikler, bu bir tatbikattı").wait_for()
+
+
+def test_report_waits_for_an_unreachable_panel(browser, panel):
+    Panel.status = 503
+    browser.policy(panelUrl=panel, panelKey="k-1")
+    page = browser.gmail()
+    page.get_by_role("button", name="Bilgi işleme bildir").click()
+    page.get_by_role("button", name="Gönder").click()
+    page.get_by_text("Bildiriminiz kaydedildi, bağlantı kurulunca").wait_for()
+
+    settings = browser.context.new_page()
+    settings.goto(browser.base + "app.html#settings")
+    settings.get_by_text("bekleyen bildirim: 1").wait_for()
+    Panel.status = None
+    settings.get_by_role("button", name="Bağlantıyı dene").click()
+    settings.get_by_text("Panele bağlanıldı.").wait_for()
+    settings.wait_for_function("async () => !(await chrome.storage.local.get('outbox')).outbox.length")
+    first, second = reports()
+    assert first["id"] == second["id"]
+
+
+def test_refused_key_is_reported_to_the_person(browser, panel):
+    browser.policy(panelUrl=panel, panelKey="old")
+    page = browser.gmail()
+    page.get_by_role("button", name="Bilgi işleme bildir").click()
+    page.get_by_role("button", name="Gönder").click()
+    page.get_by_role("alert").get_by_text("anahtar yanlış ya da iptal edilmiş").wait_for()
+    assert page.get_by_role("button", name="Gönder").is_enabled()
+
+
+def test_counts_hold_numbers_and_codes_only(browser, panel):
+    browser.policy(panelUrl=panel, panelKey="k-1")
+    browser.check()
+    browser.check(browser.outlook("A&lt;a@b.example&gt;")).get_by_role("button", name="Yanlış alarm").click()
+    settings = browser.context.new_page()
+    settings.goto(browser.base + "app.html#settings")
+    flushed = "async () => { const { flushPanel } = await import('./panel.js'); await flushPanel(); }"
+    settings.wait_for_function(
+        "async () => (await chrome.storage.local.get('log')).log.filter((e) => e.falseAlarm).length === 1"
+    )
+    settings.evaluate(flushed)
+    settings.evaluate(flushed)  # nothing new, so nothing is sent
+    [(_, data)] = [entry for entry in Panel.asked if entry[0] == "/api/v1/counts"]
+    [day] = data["days"]
+    assert (day["checked"], day["phishing"], day["false_alarms"]) == (2, 1, 1)
+    assert day["methods"]["text_mismatch"] == 1
+    assert all(re.fullmatch("[a-z0-9_]{1,40}", code) for code in day["methods"])
+    assert set(data) == {"days"}
+    known = {"day", "batch", "checked", "phishing", "suspicious", "unknown", "false_alarms", "methods"}
+    assert set(day) == known
+
+    browser.check(browser.outlook("C&lt;c@d.example&gt;"))
+    settings.evaluate(flushed)
+    again = Panel.asked[-1][1]["days"][0]
+    assert again["batch"] == day["batch"]  # replaces the earlier numbers of the day
+
+
+def test_administrator_settings_are_locked(browser):
+    browser.settings(companyDomains=["eski.com.tr"], autoCheck=False)
+    browser.policy(
+        companyDomains=["@Firma.com.tr", "gmail.com"],
+        suppliers=["tedarikci.com.tr"],
+        panelUrl="https://panel.firma.com.tr",
+        panelKey="k",
+        autoCheck=True,
+    )
+    page = browser.context.new_page()
+    page.goto(browser.base + "app.html#settings")
+    page.get_by_text("Bazı ayarları şirketiniz yönetiyor.").wait_for()
+    page.get_by_text("okunamadı: companyDomains: gmail.com").wait_for()
+    assert page.locator("#domains li").all_inner_texts() == ["@firma.com.tr"]
+    assert page.locator("#suppliers li").all_inner_texts() == ["@tedarikci.com.tr"]
+    assert page.get_by_role("button", name="Ekle").count() == 0
+    automatic = page.get_by_label("E-posta açılınca kendiliğinden kontrol et")
+    assert automatic.is_checked() and automatic.is_disabled()
+    assert page.get_by_label("Bağlantıları bilinen zararlı sitelerle karşılaştır").is_enabled()
+    assert page.get_by_label("Panelin adresi").is_disabled()
+    assert page.get_by_label("Panelin adresi").input_value() == "https://panel.firma.com.tr"
+    assert page.get_by_role("button", name="Kaydet").count() == 0
+    # The mail page follows, too. Without the administrator the person's own settings are back.
+    browser.gmail().get_by_text("/ 100").wait_for()
+    browser.policy()
+    page.get_by_text("Bazı ayarları şirketiniz yönetiyor.").wait_for(state="hidden")
+    page.locator("#domains").get_by_text("@eski.com.tr").wait_for()
+
+
+def test_panel_can_be_set_by_hand(browser, panel):
+    page = browser.context.new_page()
+    page.goto(browser.base + "app.html#settings")
+    mail = browser.gmail()
+    page.get_by_label("Panelin adresi").fill("http://panel.firma.com.tr")
+    page.get_by_label("Gönderme anahtarı").fill("k-1")
+    page.get_by_role("button", name="Kaydet").click()
+    page.get_by_text("Panelin adresi https:// ile başlamalı").wait_for()
+    page.get_by_label("Panelin adresi").fill(panel)
+    page.get_by_role("button", name="Kaydet").click()
+    page.get_by_text("Panele bağlanıldı.").wait_for()
+    mail.get_by_role("button", name="Bilgi işleme bildir").wait_for()  # without a reload
+    popup = browser.popup(mail)
+    popup.get_by_role("button", name="Bilgi işleme bildir").click()
+    mail.get_by_role("dialog").get_by_label("Neden şüphelendiniz?").wait_for()
+
+
+def test_supplier_is_added_and_imitation_is_shown(browser):
+    page = browser.context.new_page()
+    page.goto(browser.base + "app.html#settings")
+    page.get_by_label("Tedarikçinin alan adı").fill("ozturklojistik.com.tr")
+    page.locator("#addSupplier").get_by_role("button", name="Ekle").click()
+    page.locator("#suppliers").get_by_text("@ozturklojistik.com.tr").wait_for()
+    browser.sender = "muhasebe@ozturk-lojistik.example"
+    browser.body = "Merhaba, IBAN numaramız değişti. Yeni bilgiler ektedir."
+    mail = browser.check()
+    mail.get_by_text("Tedarikçinizden değil, adı benziyor").wait_for()
+    mail.get_by_text("Hesap bilgilerinin değiştiği söyleniyor").wait_for()
+    mail.get_by_text("firmayı bildiğiniz numaradan arayın").wait_for()
+    with browser.context.expect_page() as opened:
+        mail.get_by_role("button", name="Neden? Açıklamayı aç").click()
+    opened.value.get_by_text("Gönderen tedarikçiniz ozturklojistik.com.tr değil").wait_for()
