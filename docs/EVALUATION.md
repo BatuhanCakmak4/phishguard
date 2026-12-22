@@ -6,20 +6,20 @@
 
 | Değerlendirme | E-posta | Accuracy | Precision | Recall | F1 | FPR | FNR |
 |---|---|---|---|---|---|---|---|
-| İngilizce test: hibrit, Phishing kategorisi | 2576 | %96,27 | %97,69 | %88,67 | %92,96 | %0,81 | %11,33 |
-| İngilizce test: hibrit, Suspicious ve üzeri | 2576 | %96,74 | %93,16 | %95,24 | %94,19 | %2,69 | %4,76 |
-| İngilizce test: başlıksız metin girişi, Phishing kategorisi | 2576 | %96,23 | %97,69 | %88,53 | %92,88 | %0,81 | %11,47 |
-| İngilizce test: yalnızca Naive Bayes, 50 eşiği | 2576 | %95,65 | %97,78 | %86,29 | %91,68 | %0,75 | %13,71 |
-| İngilizce harici kaynak: hibrit, Phishing kategorisi | 15679 | %94,87 | %96,27 | %75,54 | %84,66 | %0,68 | %24,46 |
-| İngilizce harici kaynak: hibrit, Suspicious ve üzeri | 15679 | %92,66 | %79,32 | %82,31 | %80,79 | %4,95 | %17,69 |
-| İngilizce harici kaynak: başlıksız metin girişi, Phishing kategorisi | 15679 | %94,84 | %96,27 | %75,41 | %84,57 | %0,68 | %24,59 |
-| İngilizce harici kaynak: yalnızca Naive Bayes, 50 eşiği | 15679 | %95,07 | %96,01 | %76,90 | %85,40 | %0,74 | %23,10 |
-| Türkçe test: hibrit, Phishing kategorisi | 1569 | %95,16 | %98,77 | %91,53 | %95,01 | %1,16 | %8,47 |
-| Türkçe test: hibrit, Suspicious ve üzeri | 1569 | %96,37 | %98,16 | %94,56 | %96,33 | %1,80 | %5,44 |
-| Türkçe test: başlıksız metin girişi, Phishing kategorisi | 1569 | %95,16 | %98,77 | %91,53 | %95,01 | %1,16 | %8,47 |
+| İngilizce test: hibrit, Phishing kategorisi | 1829 | %96,99 | %98,67 | %90,06 | %94,17 | %0,45 | %9,94 |
+| İngilizce test: hibrit, Suspicious ve üzeri | 1829 | %97,87 | %96,14 | %95,94 | %96,04 | %1,42 | %4,06 |
+| İngilizce test: başlıksız metin girişi, Phishing kategorisi | 1829 | %96,99 | %98,67 | %90,06 | %94,17 | %0,45 | %9,94 |
+| İngilizce test: yalnızca Naive Bayes, 50 eşiği | 1829 | %96,83 | %98,66 | %89,45 | %93,83 | %0,45 | %10,55 |
+| İngilizce harici kaynak: hibrit, Phishing kategorisi | 15637 | %94,26 | %96,58 | %70,81 | %81,71 | %0,55 | %29,19 |
+| İngilizce harici kaynak: hibrit, Suspicious ve üzeri | 15637 | %92,55 | %79,79 | %78,80 | %79,29 | %4,41 | %21,20 |
+| İngilizce harici kaynak: başlıksız metin girişi, Phishing kategorisi | 15637 | %94,26 | %96,58 | %70,81 | %81,71 | %0,55 | %29,19 |
+| İngilizce harici kaynak: yalnızca Naive Bayes, 50 eşiği | 15637 | %94,28 | %96,67 | %70,85 | %81,77 | %0,54 | %29,15 |
+| Türkçe test: hibrit, Phishing kategorisi | 1569 | %95,47 | %98,78 | %92,16 | %95,36 | %1,16 | %7,84 |
+| Türkçe test: hibrit, Suspicious ve üzeri | 1569 | %96,56 | %97,80 | %95,32 | %96,54 | %2,19 | %4,68 |
+| Türkçe test: başlıksız metin girişi, Phishing kategorisi | 1569 | %95,47 | %98,78 | %92,16 | %95,36 | %1,16 | %7,84 |
 | Türkçe test: yalnızca Naive Bayes, 50 eşiği | 1569 | %95,54 | %98,78 | %92,29 | %95,42 | %1,16 | %7,71 |
 | Türkçe harici kaynak: hibrit, Phishing kategorisi | 44 | %90,91 | – | – | – | %9,09 | – |
-| Türkçe harici kaynak: hibrit, Suspicious ve üzeri | 44 | %81,82 | – | – | – | %18,18 | – |
+| Türkçe harici kaynak: hibrit, Suspicious ve üzeri | 44 | %79,55 | – | – | – | %20,45 | – |
 | Türkçe harici kaynak: başlıksız metin girişi, Phishing kategorisi | 44 | %90,91 | – | – | – | %9,09 | – |
 | Türkçe harici kaynak: yalnızca Naive Bayes, 50 eşiği | 44 | %90,91 | – | – | – | %9,09 | – |
 
@@ -34,20 +34,20 @@
 
 | Değerlendirme | TN | FP | FN | TP |
 |---|---|---|---|---|
-| İngilizce test: hibrit, Phishing kategorisi | 1846 | 15 | 81 | 634 |
-| İngilizce test: hibrit, Suspicious ve üzeri | 1811 | 50 | 34 | 681 |
-| İngilizce test: başlıksız metin girişi, Phishing kategorisi | 1846 | 15 | 82 | 633 |
-| İngilizce test: yalnızca Naive Bayes, 50 eşiği | 1847 | 14 | 98 | 617 |
-| İngilizce harici kaynak: hibrit, Phishing kategorisi | 12653 | 86 | 719 | 2221 |
-| İngilizce harici kaynak: hibrit, Suspicious ve üzeri | 12108 | 631 | 520 | 2420 |
-| İngilizce harici kaynak: başlıksız metin girişi, Phishing kategorisi | 12653 | 86 | 723 | 2217 |
-| İngilizce harici kaynak: yalnızca Naive Bayes, 50 eşiği | 12645 | 94 | 679 | 2261 |
-| Türkçe test: hibrit, Phishing kategorisi | 769 | 9 | 67 | 724 |
-| Türkçe test: hibrit, Suspicious ve üzeri | 764 | 14 | 43 | 748 |
-| Türkçe test: başlıksız metin girişi, Phishing kategorisi | 769 | 9 | 67 | 724 |
+| İngilizce test: hibrit, Phishing kategorisi | 1330 | 6 | 49 | 444 |
+| İngilizce test: hibrit, Suspicious ve üzeri | 1317 | 19 | 20 | 473 |
+| İngilizce test: başlıksız metin girişi, Phishing kategorisi | 1330 | 6 | 49 | 444 |
+| İngilizce test: yalnızca Naive Bayes, 50 eşiği | 1330 | 6 | 52 | 441 |
+| İngilizce harici kaynak: hibrit, Phishing kategorisi | 12736 | 71 | 826 | 2004 |
+| İngilizce harici kaynak: hibrit, Suspicious ve üzeri | 12242 | 565 | 600 | 2230 |
+| İngilizce harici kaynak: başlıksız metin girişi, Phishing kategorisi | 12736 | 71 | 826 | 2004 |
+| İngilizce harici kaynak: yalnızca Naive Bayes, 50 eşiği | 12738 | 69 | 825 | 2005 |
+| Türkçe test: hibrit, Phishing kategorisi | 769 | 9 | 62 | 729 |
+| Türkçe test: hibrit, Suspicious ve üzeri | 761 | 17 | 37 | 754 |
+| Türkçe test: başlıksız metin girişi, Phishing kategorisi | 769 | 9 | 62 | 729 |
 | Türkçe test: yalnızca Naive Bayes, 50 eşiği | 769 | 9 | 61 | 730 |
 | Türkçe harici kaynak: hibrit, Phishing kategorisi | 40 | 4 | 0 | 0 |
-| Türkçe harici kaynak: hibrit, Suspicious ve üzeri | 36 | 8 | 0 | 0 |
+| Türkçe harici kaynak: hibrit, Suspicious ve üzeri | 35 | 9 | 0 | 0 |
 | Türkçe harici kaynak: başlıksız metin girişi, Phishing kategorisi | 40 | 4 | 0 | 0 |
 | Türkçe harici kaynak: yalnızca Naive Bayes, 50 eşiği | 40 | 4 | 0 | 0 |
 
@@ -57,37 +57,45 @@ Meşru (`_ham`, `notices`) kaynaklarda düşük, phishing kaynaklarında yüksek
 
 | Kaynak | E-posta | Phishing | Suspicious ve üzeri |
 |---|---|---|---|
-| ceas08_ham (İngilizce test) | 600 | %1,67 | %4,00 |
-| enron_ham (İngilizce test) | 600 | %0,83 | %2,00 |
+| enron_ham (İngilizce test) | 600 | %0,83 | %1,17 |
+| ferb_ham (İngilizce test) | 75 | %0,00 | %1,33 |
+| ferb_phishing (İngilizce test) | 75 | %100,00 | %100,00 |
 | generated_en_ham (İngilizce test) | 188 | %0,00 | %0,53 |
-| nazario (İngilizce test) | 355 | %90,42 | %96,90 |
-| phishing_pot (İngilizce test) | 360 | %86,94 | %93,61 |
-| spamassassin_ham (İngilizce test) | 473 | %0,00 | %2,75 |
-| generated_en_phishing (İngilizce harici kaynak) | 2465 | %73,67 | %80,77 |
-| nazario_2024_2025 (İngilizce harici kaynak) | 475 | %85,26 | %90,32 |
-| other_notices_en (İngilizce harici kaynak) | 103 | %13,59 | %30,10 |
-| trec07_ham (İngilizce harici kaynak) | 12636 | %0,57 | %4,75 |
-| olta_tr_ham (Türkçe test) | 600 | %1,50 | %2,33 |
-| olta_tr_phishing (Türkçe test) | 600 | %88,83 | %92,83 |
-| turkphish_ham (Türkçe test) | 178 | %0,00 | %0,00 |
+| message_corpus (İngilizce test) | 33 | %93,94 | %100,00 |
+| nazario (İngilizce test) | 279 | %84,23 | %93,19 |
+| nazario_recent (İngilizce test) | 106 | %97,17 | %99,06 |
+| spamassassin_ham (İngilizce test) | 473 | %0,21 | %2,11 |
+| generated_en_phishing (İngilizce harici kaynak) | 2465 | %69,74 | %77,77 |
+| nazario_2025 (İngilizce harici kaynak) | 280 | %83,93 | %90,36 |
+| other_notices_en (İngilizce harici kaynak) | 103 | %9,71 | %25,24 |
+| phishplens_ham (İngilizce harici kaynak) | 63 | %14,29 | %38,10 |
+| phishplens_phishing (İngilizce harici kaynak) | 85 | %58,82 | %70,59 |
+| trec07_ham (İngilizce harici kaynak) | 12641 | %0,41 | %4,07 |
+| olta_tr_ham (Türkçe test) | 600 | %1,50 | %2,67 |
+| olta_tr_phishing (Türkçe test) | 600 | %89,67 | %93,83 |
+| turkphish_ham (Türkçe test) | 178 | %0,00 | %0,56 |
 | turkphish_phishing (Türkçe test) | 191 | %100,00 | %100,00 |
-| other_notices_tr (Türkçe harici kaynak) | 44 | %9,09 | %18,18 |
+| other_notices_tr (Türkçe harici kaynak) | 44 | %9,09 | %20,45 |
 
 ## Kullanılan e-posta sayısı
 
 | Kaynak | Okunan | Eğitim | Doğrulama | Test | Harici |
 |---|---|---|---|---|---|
-| ceas08_ham | 17312 | 3562 | 600 | 600 | – |
-| enron_ham | 15791 | 3269 | 600 | 600 | – |
-| generated_en_ham | 1269 | 878 | 187 | 188 | – |
+| enron_ham | 15791 | 3201 | 600 | 600 | – |
+| ferb_ham | 4772 | 398 | 75 | 75 | – |
+| ferb_phishing | 4708 | 350 | 75 | 75 | – |
+| generated_en_ham | 1269 | 879 | 187 | 188 | – |
 | generated_en_phishing | 2477 | – | – | – | 2465 |
-| nazario | 7143 | 2380 | 355 | 355 | – |
-| nazario_2024_2025 | 883 | – | – | – | 475 |
-| notices_en | 686 | 350 | 133 | – | – |
+| message_corpus | 1565 | 276 | 33 | 33 | – |
+| nazario | 6222 | 1894 | 278 | 279 | – |
+| nazario_2025 | 481 | – | – | – | 280 |
+| nazario_recent | 1323 | 633 | 106 | 106 | – |
+| notices_en | 686 | 358 | 133 | – | – |
 | other_notices_en | 180 | – | – | – | 103 |
-| phishing_pot | 12864 | 2336 | 360 | 360 | – |
-| spamassassin_ham | 4150 | 2493 | 472 | 473 | – |
-| trec07_ham | 24358 | – | – | – | 12636 |
+| phishplens_ham | 70 | – | – | – | 63 |
+| phishplens_phishing | 124 | – | – | – | 85 |
+| spamassassin_ham | 4150 | 2456 | 472 | 473 | – |
+| trec07_ham | 24358 | – | – | – | 12641 |
 | notices_tr | 254 | 155 | 62 | – | – |
 | olta_tr_ham | 7223 | 2842 | 600 | 600 | – |
 | olta_tr_phishing | 11082 | 2803 | 600 | 600 | – |
@@ -95,28 +103,40 @@ Meşru (`_ham`, `notices`) kaynaklarda düşük, phishing kaynaklarında yüksek
 | turkphish_ham | 1297 | 841 | 178 | 178 | – |
 | turkphish_phishing | 1356 | 891 | 190 | 191 | – |
 
-Okunan ile kullanılan arasındaki fark başka dilde, çok kısa veya yakın kopya olan e-postalardan ve kaynak başına 4.000 grup sınırından gelir.
+Okunan ile kullanılan arasındaki fark başka dilde, çok kısa veya yakın kopya olan e-postalardan ve kaynak başına 4.000 grup sınırından gelir. FERB için sınır 500 gruptur, çünkü tek bir kurgusal kurumu anlatır. message-corpus içindeki düz reklamlar da alınmaz.
 
 ## Doğrulama setinde seçilenler
 
-- Ağırlıklar: içerik 0.7, URL 0.6, başlık 0.1
-- Eşikler: Suspicious 23.5, Phishing 38.0
-- İngilizce model: `min_df=5`, 100.000 terim, bildirim ağırlığı 20, α = 1
+- Ağırlıklar: içerik 0.8, URL 0.5, başlık 0.1
+- Eşikler: Suspicious 19.5, Phishing 40.5
+- İngilizce model: `min_df=5`, 100.000 terim, bildirim ağırlığı 20, son yılların saldırıları için ağırlık 4, α = 1
 - Türkçe model: `min_df=2`, 69.710 terim, bildirim ağırlığı 5, α = 1
 
 Yanlış pozitif sınırı her e-posta türü için ayrı uygulanır: Phishing eşiğinde sıradan e-postalarda %1, bildirimlerde %5. Tek bir sınır olsaydı binlerce eski e-posta, her kargo bildirimini işaretleyen bir modeli gizlerdi.
 
-## phishing_pot olmadan
+## Ticari kullanıma kapalı veri çıkarılınca ne değişti?
 
-phishing_pot ticari kullanıma kapalı olduğu için model bir de onsuz eğitilip denendi. Bu deneme son ayarlardan önce, daha küçük bir dağarcıkla (30.000–50.000 terim) yapıldı. İki satır aynı ayarlarla eğitildi:
+Önceki model, ticari kullanıma kapalı phishing_pot ve ticari izni doğrulanamayan CEAS 2008 ile eğitilmişti. İkisi de çıkarıldı, yerlerine message-corpus, FERB ve Nazario 2024 eklendi. İki model, ikisinin de eğitimde ve ayar seçiminde görmediği aynı e-postalarda karşılaştırıldı. Hücreler: Phishing kategorisi / Suspicious ve üzeri.
 
-| Phishing kategorisine giren oran | phishing_pot ile | phishing_pot olmadan |
-|---|---|---|
-| Nazario 2024–2025 (harici) | %77,26 | %66,81 |
-| phishing_pot e-postaları | %77,60 | %22,60 |
-| Eğitimde olmayan ürün bildirimleri (yanlış alarm) | %2,91 | %2,91 |
+| Kaynak | E-posta | Önceki model | Yeni model |
+|---|---:|---:|---:|
+| **Phishing, yüksek olmalı** | | | |
+| Nazario 2025 | 280 | %84,3 / %90,7 | %83,9 / %91,1 |
+| PhishPLENS, üniversite 2022–2026 | 83 | %68,7 / %84,3 | %61,4 / %72,3 |
+| phishing_pot | 358 | %86,9 / %93,6 | %52,2 / %71,8 |
+| message-corpus | 32 | %84,4 / %93,8 | %93,8 / %93,8 |
+| Yapay zekâ ile yazılmış phishing (LLMGen) | 2465 | %73,6 / %80,8 | %69,8 / %77,7 |
+| **Meşru, düşük olmalı** | | | |
+| PhishPLENS, güncel gerçek e-posta | 63 | %22,2 / %39,7 | %14,3 / %38,1 |
+| Eğitimde olmayan ürünlerin bildirimleri | 103 | %13,6 / %30,1 | %9,7 / %25,2 |
+| TREC 2007 | 12641 | %0,6 / %4,8 | %0,4 / %4,1 |
+| CEAS 2008 | 600 | %1,7 / %4,0 | %1,3 / %4,5 |
 
-phishing_pot'suz model güncel saldırıların önemli bir bölümünü kaçırıyor. Ticari kullanım için önce lisansı uygun, güncel phishing verisi gerekir.
+- phishing_pot satırında önceki model avantajlıdır, çünkü aynı kaynağın başka e-postalarıyla eğitilmişti. message-corpus satırında aynı avantaj yeni modeldedir. İki modelin de eğitiminde bulunmayan toplama kaynakları PhishPLENS ve LLMGen'dir.
+- Yeni model daha az yanlış alarm verir ve Nazario 2025'te geride kalmaz, ama diğer güncel saldırıların bir bölümünü kaçırır.
+- Veri karışımı seçilirken birkaç deneme bu tabloyla karşılaştırıldı. Bu yüzden yeni modelin sonuçları bağımsız bir ölçümden biraz iyimser olabilir.
+- Karşılaştırmadaki metinler önceki temizlik kurallarıyla hazırlandı, bu yüzden bazı oranlar yukarıdaki tablolardan bir iki e-posta kadar farklıdır.
+- phishing_pot ve CEAS yalnızca bu tek karşılaştırma için kullanıldı. `phishguard download` ve `phishguard train` onlara dokunmaz.
 
 ## Sınırlar
 
