@@ -47,6 +47,33 @@ export async function noteSender({ address, name }, message) {
   return { isNew: true, namesake: namesake?.[0] ?? "" };
 }
 
+// One small entry per checked message, for the weekly summary. It outlives the history.
+const LOG_DAYS = 14, MAX_LOG = 5000;
+const getLog = async () => (await chrome.storage.local.get("log")).log ?? [];
+// The wording is left out: it is behind almost every high score and says nothing about the method.
+const methods = (reasons) => reasons.filter((r) => r.code.startsWith("cue_") || (r.module !== "content" && (r.severity === "high" || r.severity === "medium"))).map((r) => r.title);
+
+export async function logCheck(result, message) {
+  const log = await getLog(), old = message ? log.find((e) => e.message === message) : undefined;
+  const entry = { at: old?.at ?? Date.now(), message, risky: result.category === "Phishing" || result.category === "Suspicious", methods: [...new Set(methods(result.reasons))], falseAlarm: old?.falseAlarm ?? false };
+  const since = Date.now() - LOG_DAYS * 86400000;
+  await chrome.storage.local.set({ log: [...log.filter((e) => e !== old && e.at >= since), entry].slice(-MAX_LOG) });
+}
+export async function logFalseAlarm(message) {
+  await chrome.storage.local.set({ log: (await getLog()).map((e) => (message && e.message === message ? { ...e, falseAlarm: true } : e)) });
+}
+
+// Totals of the last seven days and of the seven days before. A false alarm is not counted as risky.
+export async function summarizeWeek(now = Date.now()) {
+  const log = await getLog(), week = 7 * 86400000;
+  const total = (entries) => {
+    const risky = entries.filter((e) => e.risky && !e.falseAlarm), counts = new Map();
+    for (const method of risky.flatMap((e) => e.methods)) counts.set(method, (counts.get(method) ?? 0) + 1);
+    return { checked: entries.length, risky: risky.length, falseAlarms: entries.filter((e) => e.falseAlarm).length, methods: [...counts].sort(([, a], [, b]) => b - a).slice(0, 5) };
+  };
+  return { current: total(log.filter((e) => e.at > now - week)), previous: total(log.filter((e) => e.at <= now - week && e.at > now - 2 * week)) };
+}
+
 // Deletes everything that was learned from messages. The settings stay.
 export async function clearAll() {
   const names = Object.keys(await chrome.storage.local.get(null));

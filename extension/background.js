@@ -3,7 +3,7 @@
 import { analyze } from "./engine/detector.js";
 import { first, readAddress } from "./engine/header.js";
 import { ContentModel } from "./engine/model.js";
-import { addAnalysis, getSettings, noteSender, saveSettings } from "./store.js";
+import { addAnalysis, getSettings, logCheck, logFalseAlarm, noteSender, saveSettings } from "./store.js";
 
 const LANGUAGES = ["en", "tr"];
 let loading = null;
@@ -20,6 +20,7 @@ async function check(message) {
   const result = analyze(models, message, settings);
   const sender = readAddress(first(message.headers, "from"));
   if (sender.address) result.sender = await noteSender(sender, message.key);
+  await logCheck(result, message.key);
   return { result, id: await addAnalysis(result, message.source, message.key) };
 }
 
@@ -37,6 +38,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
   }
   if (message?.type === "trust") {
     inTurn(async () => {
+      await logFalseAlarm(message.key);
       const { trustedSenders = [] } = await getSettings();
       await saveSettings({ trustedSenders: [...new Set([...trustedSenders, message.address.toLowerCase()])] });
     }).then(() => reply({}), () => reply({ error: true }));

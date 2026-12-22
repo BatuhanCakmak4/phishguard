@@ -14,6 +14,7 @@
     <div class="brand"><img src="shared/icon.svg" alt="" width="26" height="26"><span>PhishGuard</span></div>
     <nav class="tabs" aria-label="Bölümler">
       <a href="#history" data-view="history">Geçmiş</a>
+      <a href="#summary" data-view="summary">Haftalık özet</a>
       <a href="#settings" data-view="settings">Ayarlar</a>
     </nav>
   </header>
@@ -22,8 +23,11 @@
 
     <section data-section="history" hidden>
       <div class="toolbar"><h1>Kontrol edilen e-postalar</h1><button class="ghost" id="clear">Hepsini sil</button></div>
+      <p class="note">“Hepsini sil” haftalık özeti ve bilinen gönderenleri de siler. Ayarlar kalır.</p>
       <div id="history"></div>
     </section>
+
+    <section data-section="summary" class="narrow" hidden><h1>Son 7 gün</h1><div id="summary"></div></section>
 
     <section data-section="settings" class="narrow" hidden>
       <div class="panel" id="welcome" hidden>
@@ -67,7 +71,7 @@
         <select id="language"><option value="tr">Türkçe</option><option value="en">English</option></select>
         <p class="muted">E-postaların dili ayrıca algılanır, bu seçim yalnızca eklentinin yazılarını değiştirir.</p>
       </div>
-      <p class="note">Ayarlar ve son 100 kontrol yalnızca bu tarayıcıda saklanır.</p>
+      <p class="note">Ayarlar, son 100 kontrol, haftalık özet ve kontrol edilen gönderenlerin adresleri yalnızca bu tarayıcıda saklanır.</p>
     </section>
   </main>
   <script src="app.js" type="module"></script>

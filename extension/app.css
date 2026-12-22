@@ -13,3 +13,6 @@ body { font-size: 15px; } /* Chrome makes text on extension pages smaller. */
 #saved { margin: 10px 0 0; min-height: 1.5em; }
 .narrow h2 label { font: inherit; color: inherit; }
 .switch { display: flex; align-items: center; gap: 10px; } .switch input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 18px; margin-top: 16px; }
+.totals .panel { display: grid; gap: 2px; } .totals strong { font-size: 34px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.method { display: grid; grid-template-columns: minmax(0, 1fr) 160px 36px; align-items: center; gap: 14px; padding: 8px 0; } .method b { text-align: right; font-variant-numeric: tabular-nums; }

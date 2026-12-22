@@ -193,9 +193,9 @@ function addPanel(open) {
 
   // Remembers the sender, then checks again. The score drops only when the sender is verified.
   async function trust() {
-    const { address } = state.read;
+    const { address, email } = state.read;
     draw({ busy: true });
-    await chrome.runtime.sendMessage({ type: "trust", address }).catch(() => {});
+    await chrome.runtime.sendMessage({ type: "trust", address, key: email.key }).catch(() => {});
     await run();
   }
 

@@ -1,8 +1,8 @@
 // The extension's own page: report of one message, history and settings.
 import { readCompanyDomain } from "./engine/company.js";
-import { badge, el, number, renderReport, when } from "./shared/view.js";
+import { badge, bar, el, number, renderReport, when } from "./shared/view.js";
 import "./texts.js";
-import { clearAll, deleteAnalyses, getAnalysis, getSettings, listAnalyses, saveSettings } from "./store.js";
+import { clearAll, deleteAnalyses, getAnalysis, getSettings, listAnalyses, saveSettings, summarizeWeek } from "./store.js";
 
 const { t, translate, language, setLanguage } = globalThis.PhishGuardText;
 const $ = (id) => document.getElementById(id);
@@ -27,6 +27,22 @@ async function showHistory() {
     el("td", {}, el("button", { class: "del", "aria-label": t("Sil: {0}", i.subject || t("(konu yok)")), onclick: async () => { await deleteAnalyses([i.id]); showHistory(); } }, t("Sil"))));
   $("history").replaceChildren(el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, t("Sonuç")), el("th", { class: "num" }, t("Skor")), el("th", {}, t("Konu")),
     el("th", { class: "hide-sm" }, t("Gönderen")), el("th", { class: "hide-sm" }, t("Tarih")), el("th", {}))), el("tbody", {}, items.map(row))));
+}
+
+async function showSummary() {
+  const { current, previous } = await summarizeWeek();
+  if (!current.checked && !previous.checked) {
+    $("summary").replaceChildren(el("div", { class: "empty" }, el("strong", {}, t("Henüz kontrol yok")), el("span", {}, t("Özet, e-postalar kontrol edildikçe burada oluşur."))));
+    return;
+  }
+  const total = (label, name) => el("div", { class: "panel" }, el("span", {}, t(label)), el("strong", {}, number(current[name])), el("span", { class: "muted" }, t("Önceki 7 gün: {0}", number(previous[name]))));
+  const most = current.methods[0]?.[1] ?? 1;
+  $("summary").replaceChildren(
+    el("div", { class: "totals" }, total("Kontrol edilen", "checked"), total("Riskli görünen", "risky"), total("Yanlış alarm", "falseAlarms")),
+    el("div", { class: "panel" }, el("h2", {}, t("En sık görülen yöntemler")), current.methods.length
+      ? [el("p", { class: "muted" }, t("Riskli görünen e-postalarda kaç kez rastlandığı. Yanlış alarm dedikleriniz sayılmaz.")),
+        ...current.methods.map(([title, count]) => el("div", { class: "method" }, el("span", {}, translate(title)), bar(count / most), el("b", {}, number(count))))]
+      : el("p", { class: "muted" }, t("Bu hafta riskli e-postalarda öne çıkan bir yöntem yok."))));
 }
 
 async function showSettings() {
@@ -62,9 +78,10 @@ $("clear").addEventListener("click", async () => { await clearAll(); showHistory
 
 async function route() {
   const id = /^#report-(\d+)$/.exec(location.hash)?.[1];
-  const view = id ? "report" : location.hash === "#history" ? "history" : "settings";
+  const view = id ? "report" : ["#history", "#summary"].includes(location.hash) ? location.hash.slice(1) : "settings";
   if (view === "report") await showReport(Number(id));
   if (view === "history") await showHistory();
+  if (view === "summary") await showSummary();
   if (view === "settings") await showSettings();
   for (const section of document.querySelectorAll("[data-section]")) section.hidden = section.dataset.section !== view;
   for (const tab of document.querySelectorAll("[data-view]")) {

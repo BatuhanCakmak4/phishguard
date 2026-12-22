@@ -394,3 +394,31 @@ def test_new_sender_and_known_name(browser):
     assert next_message("Ayşe Yılmaz&lt;ayse@firma.example&gt;", 2).get_by_text(first_time).count() == 0
     page = next_message("AYŞE YILMAZ&lt;ayse@evil.example&gt;", 3)
     page.get_by_text("başka bir adresten e-posta geldi: ayse@firma.example").wait_for()
+
+
+def test_weekly_summary(browser):
+    page = browser.check()
+    page.get_by_role("button", name="Yeniden kontrol et").click()  # the same message counts once
+    page.get_by_text("/ 100").wait_for()
+    browser.check(browser.outlook("A&lt;a@b.example&gt;"))
+    summary = browser.context.new_page()
+    summary.goto(browser.base + "app.html#summary")
+    totals = summary.locator(".totals strong")
+    totals.first.wait_for()
+    assert totals.all_inner_texts() == ["2", "2", "0"]
+    shown = summary.locator(".method", has_text="Görünen adres ile gerçek adres farklı")
+    assert shown.locator("b").inner_text() == "2"
+
+    page.get_by_role("button", name="Yanlış alarm").click()
+    page.get_by_text("Güvenli dediğiniz adres").wait_for()
+    summary.reload()
+    totals.first.wait_for()
+    assert totals.all_inner_texts() == ["2", "1", "1"]
+    # Entries move to the week before, and then out of the summary.
+    summary.evaluate(
+        """async () => { const { log } = await chrome.storage.local.get("log");
+        log[0].at -= 8 * 864e5; log[1].at -= 15 * 864e5; await chrome.storage.local.set({ log }); }"""
+    )
+    summary.reload()
+    summary.get_by_text("Önceki 7 gün: 1").first.wait_for()
+    assert totals.all_inner_texts() == ["0", "0", "0"]
