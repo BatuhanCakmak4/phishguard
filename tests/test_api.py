@@ -5,10 +5,12 @@ from phishguard.api.app import create_app
 
 PHISH = {"subject": "Verify your account", "body": "Your account has been suspended, click here now"}
 
+LOCAL = "http://127.0.0.1"  # TestClient's default host name is rejected
+
 
 @pytest.fixture
 def client(detector, tmp_path):
-    with TestClient(create_app(detector, tmp_path / "db.sqlite", tmp_path), base_url="http://127.0.0.1") as client:
+    with TestClient(create_app(detector, tmp_path / "db.sqlite", tmp_path), LOCAL) as client:
         yield client
 
 
@@ -66,7 +68,7 @@ def test_dashboard_and_security_headers(client):
 
 
 def test_missing_model_is_reported(tmp_path):
-    with TestClient(create_app(None, tmp_path / "db.sqlite", tmp_path), base_url="http://127.0.0.1") as client:
+    with TestClient(create_app(None, tmp_path / "db.sqlite", tmp_path), LOCAL) as client:
         assert client.get("/api/health").json()["model_loaded"] is False
         assert client.post("/api/analyze", json=PHISH).status_code == 503
         assert client.get("/api/model").status_code == 404
