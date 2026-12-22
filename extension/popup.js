@@ -1,5 +1,5 @@
 // The small window of the toolbar icon: the email that is open in the current tab, and the switches.
-import { ADVICE, el, number } from "./shared/view.js";
+import { el, number } from "./shared/view.js";
 import "./texts.js";
 import { getSettings, listAnalyses, saveSettings, summarizeWeek } from "./store.js";
 
@@ -27,10 +27,10 @@ function showMail(state) {
     show(el("h1", {}, t("Kontrol ediliyor…")));
     setTimeout(refresh, RETRY);
   } else if (state.result) {
-    const { score, category, subject, from } = state.result;
+    const { score, category, subject, from, advice } = state.result;
     show(el("div", { class: `result ${category}` },
       el("div", { class: "points", role: "img", "aria-label": t("Risk skoru {0} / 100", score ?? t("yok")) }, score === null ? "–" : number(score)),
-      el("div", {}, el("h1", {}, t(VERDICT[category])), el("p", {}, t(ADVICE[category])))),
+      el("div", {}, el("h1", {}, t(VERDICT[category])), el("p", {}, t(advice)))),
     el("p", { class: "about" }, el("span", {}, subject || t("(konu yok)")), from ? el("span", {}, from) : null),
     el("div", { class: "actions" }, el("button", { class: "primary", onclick: () => { chrome.tabs.create({ url: chrome.runtime.getURL(`app.html#report-${state.id}`) }); } }, t("Neden? Açıklamayı aç"))));
   } else {
