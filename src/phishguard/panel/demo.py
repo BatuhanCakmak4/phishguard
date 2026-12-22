@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import random
-from datetime import date, timedelta
+from contextlib import nullcontext
+from datetime import UTC, date, datetime, timedelta
+from types import SimpleNamespace
 from uuid import UUID
 
-from .store import Store
+from .drill_store import DrillStore
+from .store import Store, _iso
 
 USER, PASSWORD = "demo", "phishguard-demo"
 
@@ -109,3 +112,52 @@ def fill(store: Store) -> None:
                 "methods": {c: 1 for c, p in used if phishing + suspicious and chance.random() < p},
             })  # fmt: skip
     store.add_counts(entries)
+
+
+# Drills in the demo: every domain counts as verified, and "sent" emails go nowhere.
+_OUTBOX = SimpleNamespace(send_message=lambda message, **_: None)
+DRILL_OPTIONS = {
+    "server": SimpleNamespace(session=lambda: nullcontext(_OUTBOX)),
+    "lookup": lambda name: _codes,
+    "allow_http": True,
+}
+_codes: list[str] = []
+_NAMES = "ayse can elif mert selin deniz ali zeynep emre burak ceren derya kerem naz okan pelin".split()
+
+
+def fill_drills(store: DrillStore) -> None:
+    chance = random.Random(3)
+    store.set_manager(USER, True)
+    for domain in ("firma.example", "firma-bildirim.example"):
+        store.add_domain(domain, USER)
+        store.set_verified(domain, True, USER)
+    _codes[:] = [d["code"] for d in store.domains()]
+    people = [f"{first}.{last}@firma.example" for first in _NAMES for last in ("yilmaz", "kaya", "demir")]
+    plans = (("Ekim tatbikatı", "password", 70, 0.38, 0.3), ("Aralık tatbikatı", "parcel", 6, 0.54, 0.17))
+    for name, template, back, notice, click in plans:
+        started = datetime.now().astimezone() - timedelta(days=back)
+        number = store.create(
+            {"name": name, "template": template, "sender_domain": "firma-bildirim.example",
+             "link_base": "https://posta.firma-bildirim.example"},
+            people, USER,
+        )  # fmt: skip
+        with store._connect() as db:
+            db.execute("UPDATE drills SET started_at = ? WHERE id = ?", (_utc(started), number))
+            db.execute("UPDATE drill_log SET at = ? WHERE drill = ?", (_utc(started), number))
+            for (person,) in db.execute("SELECT id FROM drill_people WHERE drill = ?", (number,)).fetchall():
+                sent = started + timedelta(seconds=chance.randint(5, 60))
+                after = [_utc(sent + timedelta(minutes=chance.randint(3, 400))) for _ in range(2)]
+                clicked, reported = (
+                    moment if chance.random() < share else None
+                    for moment, share in zip(after, (click, notice), strict=True)
+                )
+                db.execute(
+                    "UPDATE drill_people SET state = 'sent', sent_at = ?, clicked_at = ?, reported_at = ?"
+                    " WHERE id = ?",
+                    (_utc(sent), clicked, reported, person),
+                )
+    store.purge()
+
+
+def _utc(moment: datetime) -> str:
+    return _iso(moment.astimezone(UTC))
