@@ -25,6 +25,7 @@ BODY = """<div dir="ltr"><h1>Your&nbsp; account</h1><p>has been <b>suspended</b>
 <img src="https://tracker.example/pixel?id=secret">
 <a href="http://paypal.com.evil.example/login">www.paypal.com</a><a href="mailto:a@b.example">mail us</a>
 <span style="display:none">meeting notes agenda</span><b>&lt;img src=x onerror=alert(1)&gt;</b>
+<a href="https://a.example/x">https://a.<wbr>example/<wbr>x</a> https://long-name.<wbr>shop.example/a
 <ul><li>one</li><li>two http://bit.ly/x1</li></ul><table><tr><td>a</td><td>b</td></tr></table></div>"""
 PAGE = """<!doctype html><meta charset="utf-8">
 <script>var GLOBALS=[null,null,1,"x","y",[],0,"z","en","0123456789","me@example.com"];</script>
@@ -659,3 +660,64 @@ def test_outlook_attachment_of_the_next_message(browser):
     assert page.get_by_text("Ek bilgisayarda program çalıştırabilir").count() == 0
     buttons.first.click()
     page.get_by_text("Ek bilgisayarda program çalıştırabilir").wait_for()
+
+
+RENT = """<p>Merhaba,</p><p>18.500 TL tutarındaki kira ödemesini aşağıdaki hesaba yapmanızı rica ederim.</p>
+<p>IBAN: TR12 0001 2345 6789 0123 4567 89</p><p>Saygılarımla,<br>Kemal</p>
+<a href="https://ev.ornek-sayfa.workers.dev/#ust">https://ev.ornek-<wbr>sayfa.workers.dev/#ust</a>"""
+
+
+def test_payment_request(browser):
+    browser.settings()
+    browser.body, browser.sender = RENT, "selin@example.com"
+    page = browser.context.new_page()
+    page.goto("https://mail.google.com/mail/u/1/")
+    page.get_by_text("Ödemeden önce kişiyi bildiğiniz numaradan arayıp doğrulayın.").wait_for()
+    page.get_by_text("/ 100 · Şüpheli").wait_for()
+    page.get_by_role("button", name="Ayrıntılar").click()
+    page.locator(".card").get_by_text("Para isteyen bu adresi ilk kez kontrol ediyorsunuz").wait_for()
+    [result] = browser.stored()
+    assert [u["url"] for u in result["modules"]["url"]["details"]["urls"]] == [
+        "https://ev.ornek-sayfa.workers.dev/#ust"
+    ]
+    with browser.context.expect_page() as opened:
+        page.get_by_role("button", name="Neden? Açıklamayı aç").click()
+    report = opened.value.locator("#report")
+    report.get_by_text("Skoru en çok ödeme isteği yükseltti").wait_for()
+    report.get_by_text("Ödeme yapmayın.").wait_for()
+
+
+@pytest.mark.parametrize("where", ["address", "label", "none"])
+def test_spam_folder(browser, where):
+    browser.body = "Lunch on Thursday? <span class=hN>Spam</span>"  # written by the sender
+    page = browser.context.new_page()
+    page.goto(
+        "https://mail.google.com/mail/u/1/" + ("#spam/FMfcgz" if where == "address" else "#inbox/FMfcgz")
+    )
+    page.get_by_role("button", name="Kontrol et").wait_for()
+    if where == "label":
+        page.evaluate(
+            """() => { const label = document.createElement('div'); label.className = 'hN';
+            label.textContent = 'Spam ×'; document.querySelector('h2.hP').after(label); }"""
+        )
+    browser.check(page)
+    found = page.get_by_text("Gmail bu e-postayı spam klasörüne koymuş").count()
+    assert found == (0 if where == "none" else 1)
+
+
+@pytest.mark.parametrize("start", ["https://mail.google.com/mail/u/0", ""])
+def test_clipped_message(browser, start):
+    more = start + "?ui=2&amp;ik=0123456789&amp;view=lg&amp;permmsgid=msg-f:1853"
+    notice = f'<div class="iX">[İleti kısaltıldı] <a href="{more}">Tüm iletiyi görüntüle</a></div>'
+    browser.body = "Perşembe günkü toplantının notlarını ekledim, görüşmek üzere. Elif" + notice
+    browser.settings()
+    page = browser.gmail()
+    page.get_by_text("Yalnızca ilk bölümü incelendi, orada").wait_for()
+    page.get_by_role("button", name="Ayrıntılar").click()
+    page.get_by_text("yalnızca görünen ilk bölümü incelendi").wait_for()
+    [result] = browser.stored()
+    assert "kısaltıldı" not in result["email"]["body"]
+    assert result["modules"]["url"]["details"]["urls"] == []
+    with browser.context.expect_page() as opened:
+        page.get_by_role("button", name="Neden? Açıklamayı aç").click()
+    opened.value.get_by_text("E-postanın devamı").wait_for()
