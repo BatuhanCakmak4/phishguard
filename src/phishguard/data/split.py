@@ -10,13 +10,17 @@ from .grouping import group_near_duplicates
 # Never used for fitting or tuning. Generated phishing shows how well texts written by a language
 # model are caught.
 EXTERNAL_SOURCES = (
-    "nazario_2024_2025",
+    "nazario_2025",
+    "phishplens_phishing",
+    "phishplens_ham",
     "trec07_ham",
     "generated_en_phishing",
     "other_notices_en",
     "other_notices_tr",
 )
 MAX_COPIES_IN_TRAINING = 3
+# FERB describes a single invented organisation. More of it only teaches that setting.
+GROUP_LIMITS = {"ferb_ham": 500, "ferb_phishing": 500}
 
 
 def source_kind(source: str) -> str:
@@ -42,7 +46,8 @@ def assign_splits(frame: pd.DataFrame, max_per_source: int, seed: int) -> pd.Dat
     split: dict[int, str] = {}
     first_source = frame[~is_external].groupby("group")["source"].min()
     for source, groups in first_source.groupby(first_source):
-        ids = rng.permutation(groups.index.to_numpy())[:max_per_source]
+        ids = rng.permutation(groups.index.to_numpy())
+        ids = ids[: min(max_per_source, GROUP_LIMITS.get(source, max_per_source))]
         # Notices are tested with other products, so theirs need no test part here.
         kind = source_kind(source)
         train_end = int(len(ids) * 0.70)

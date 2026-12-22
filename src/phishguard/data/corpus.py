@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import csv
+import io
 import re
 import sys
 import tarfile
+import zipfile
 from collections.abc import Iterator
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -23,14 +25,18 @@ from .notices import load_notices
 PHISHING, LEGITIMATE = 1, 0
 # Products whose notices are only used in the final test: does the model cope with unseen senders?
 EXTERNAL_PRODUCTS = ("mastodon", "gitea", "pretix", "zulip")
+# Recent attacks count more in training, and the last year is only used in the final test.
+NAZARIO_SOURCES = {f"phishing-{year}": "nazario_recent" for year in range(2020, 2025)} | {
+    "phishing-2025": "nazario_2025"
+}
 MIN_WORDS = 8
 MIN_LANGUAGE = 0.2
 
 # Traces of how a corpus was collected (honeypot name, mailbox owner, company). Left in, the model would
 # learn "this came from corpus X" instead of "this is phishing".
 _ARTEFACTS = re.compile(
-    r"\b(?:phishing\s*@\s*pot|phishing|pot|jose|nazario|monkey(?:\.org)?|"
-    r"enron|ect|hou|vince|kaminski|ceas|spamassassin|taint)\b",
+    r"\b(?:phishing|jose|nazario|monkey(?:\.org)?|"
+    r"enron|ect|hou|vince|kaminski|spamassassin|taint)\b",
     re.I,
 )
 # The same for text that people did not type into a mail client: product names in templates, field
@@ -47,6 +53,33 @@ _TEMPLATE_ARTEFACTS = re.compile(
     r"\b(?:eğitim|farkındalık|oltalama|phishing|siber|training|simülasyon)\w*|"
     r"\[[^\]\n]{1,40}\](?!\()|\*\*|^-{2,}|^#+",
     re.I | re.M,
+)
+# FERB plays in one London council. Its places, projects and people would become signs of phishing.
+_FERB_SETTING = re.compile(
+    r"\b(?:london borough of camden|camden|london|hs2|euston|chalcots|highline|wates|agilisys|"
+    r"highgate(?: newtown)?|west end|dobson court|cil|community infrastructure levy|local plan|cllr|"
+    r"councillor|council|borough|s151|raj patel)\b",
+    re.I,
+)
+# Every list mail has such a closing line, so it must not count as a sign of phishing.
+_OPT_OUT = re.compile(
+    r"if you no longer wish to receive.{0,120}?(?:clicking\s+here\.?|$)|to unsubscribe click\s+here",
+    re.I | re.S,
+)
+# message-corpus replaces the recipient with "redacted" and writes links in a form nobody can click.
+_REDACTED = re.compile(r"redacted(?:@redacted\.com)?", re.I)
+# It holds every kind of unwanted mail. Only messages that lean on an account, a payment, a parcel or
+# a prize are taken; a plain advert is spam, not phishing.
+_SCAM = re.compile(
+    r"\b(?:account|storage|password|verify|verification|payment|billing|invoice|subscription|renew\w*|"
+    r"suspend\w*|blocked|locked|expire[sd]?|delivery|package|parcel|refund|sign[- ]?in|log[- ]?in|"
+    r"security alert|you(?:'ve| have) (?:won|been selected)|winner|claim your|beneficiary)\b",
+    re.I,
+)
+_ADVERT = re.compile(
+    r"\b(?:doctors?|dr|pills?|stamina|weight|diabetes|prostate|erect\w*|pain|neuropathy|natural|"
+    r"wellness|health|smart band|% off)\b",
+    re.I,
 )
 _LINK = re.compile(r"(?:https?://|www\.)[^\s)\]>\"]*", re.I)
 _MBOX_START = re.compile(rb"(?:\A|\n)From [^\n]*\d{4}[^\n]*\n(?=[!-9;-~]+:)")
@@ -93,6 +126,18 @@ def _raw_job(job: tuple[bytes | Path, str, int]) -> dict | None:
     return _record(parse_eml(data), source, label)
 
 
+def _message_corpus_job(path: Path) -> dict | None:
+    """Keep the scams of message-corpus. Defanged links are made whole again: the URL rules need them."""
+    data = path.read_bytes().replace(b"hxxp", b"http").replace(b"[.]", b".")
+    email = parse_eml(data)
+    text = f"{email.subject}\n{email.body}"
+    if not _SCAM.search(text) or len(_ADVERT.findall(text)) >= 2:
+        return {"source": "message_corpus", "skip": "advert"}
+    email.subject = _REDACTED.sub(" ", email.subject)
+    email.body = _OPT_OUT.sub(" ", _REDACTED.sub(" ", email.body))
+    return _record(email, "message_corpus", PHISHING)
+
+
 def _csv_job(job: tuple[str, str, str, str, int]) -> dict | None:
     subject, body, sender, source, label = job
     return _record(parse_manual(subject, body, sender), source, label)
@@ -112,12 +157,17 @@ def _mbox(path: Path) -> Iterator[bytes]:
 
 
 def _raw_jobs(raw: Path) -> Iterator[tuple[bytes | Path, str, int]]:
-    for path in sorted((raw / "phishing_pot" / "email").glob("*.eml")):
-        yield path, "phishing_pot", PHISHING
     for path in sorted((raw / "nazario").iterdir()):
-        recent = path.name in ("phishing-2024", "phishing-2025")
         for message in _mbox(path):
-            yield message, "nazario_2024_2025" if recent else "nazario", PHISHING
+            yield message, NAZARIO_SOURCES.get(path.name, "nazario"), PHISHING
+    # University mail of 2022-2026, modern on both sides. Mail that is only spam is left out.
+    with zipfile.ZipFile(raw / "phishplens" / "PhishPLENS.zip") as archive:
+        for part in ("university", "private"):
+            labels = pd.read_csv(io.BytesIO(archive.read(f"{part}/labels_{part}.csv")), dtype=str)
+            for row in labels[labels["language"] == "en"].itertuples():
+                if row.classification in ("phishing", "ham"):
+                    label = PHISHING if row.classification == "phishing" else LEGITIMATE
+                    yield archive.read(f"{part}/EN/{row.file}"), f"phishplens_{row.classification}", label
     # Optional: your own recent legitimate mail, exported as .eml. It never leaves the machine.
     for path in sorted((raw / "my_legitimate").glob("*.eml")):
         yield path, "my_legitimate", LEGITIMATE
@@ -133,7 +183,6 @@ def _csv_jobs(raw: Path) -> Iterator[tuple[str, str, str, str, int]]:
     csv.field_size_limit(min(sys.maxsize, 2**31 - 1))
     for name, source in (
         ("Enron.csv", "enron_ham"),
-        ("CEAS_08.csv", "ceas08_ham"),
         ("TREC_07.csv", "trec07_ham"),
     ):
         frame = pd.read_csv(raw / "zenodo" / name, keep_default_na=False, dtype=str)
@@ -159,6 +208,11 @@ def _template_jobs(raw: Path) -> Iterator[tuple[str, str, int, str]]:
     for row in frame.itertuples():
         label = int(row.label)
         yield row.content, f"generated_en_{'ham' if label == LEGITIMATE else 'phishing'}", label, "en"
+    frame = pd.read_csv(raw / "ferb" / "ferb.csv", keep_default_na=False, dtype=str)
+    for row in frame.itertuples():
+        label = int(row.label)
+        text = _FERB_SETTING.sub(" ", f"{row.subject}\n{row.body}")
+        yield text, f"ferb_{'ham' if label == LEGITIMATE else 'phishing'}", label, "en"
 
 
 def load_corpus(raw: Path) -> tuple[pd.DataFrame, dict[str, dict[str, int]]]:
@@ -168,6 +222,9 @@ def load_corpus(raw: Path) -> tuple[pd.DataFrame, dict[str, dict[str, int]]]:
             r
             for r in (
                 *pool.map(_raw_job, _raw_jobs(raw), chunksize=64),
+                *pool.map(
+                    _message_corpus_job, sorted((raw / "message_corpus").glob("submissions/email/*/*/*.eml"))
+                ),
                 *pool.map(_csv_job, _csv_jobs(raw), chunksize=256),
                 *pool.map(_template_job, _template_jobs(raw), chunksize=256),
             )
@@ -175,7 +232,7 @@ def load_corpus(raw: Path) -> tuple[pd.DataFrame, dict[str, dict[str, int]]]:
         ]
     counts: dict[str, dict[str, int]] = {}
     for record in records:
-        entry = counts.setdefault(record["source"], {"read": 0, "short": 0, "language": 0})
+        entry = counts.setdefault(record["source"], {"read": 0, "short": 0, "language": 0, "advert": 0})
         entry["read"] += 1
         if record["skip"]:
             entry[record["skip"]] += 1

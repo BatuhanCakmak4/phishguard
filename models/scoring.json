@@ -1,9 +1,9 @@
 {
   "weights": {
-    "content": 0.7,
-    "url": 0.6,
+    "content": 0.8,
+    "url": 0.5,
     "header": 0.1
   },
-  "suspicious_threshold": 23.5,
-  "phishing_threshold": 38.0
+  "suspicious_threshold": 19.5,
+  "phishing_threshold": 40.5
 }

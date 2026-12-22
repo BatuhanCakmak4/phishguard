@@ -21,8 +21,12 @@ from .evaluate import evaluate
 from .tune import PHISHING_MAX_FPR, group_names, guarded_threshold, hybrid_scores, tune
 
 MAX_GROUPS_PER_SOURCE = 4_000
+# Real attacks of the last few years. There are few of them, so they may count more than old ones.
+RECENT_PHISHING = ("message_corpus", "nazario_recent")
 GRIDS = {
-    "en": {"min_df": [5], "max_features": [50_000, 100_000], "notice_weight": [20, 30, 40]},
+    # A notice weight of 30 or 40 added 0.2 points of validation recall at most, but flagged several times
+    # as much ordinary mail.
+    "en": {"min_df": [5], "max_features": [100_000], "notice_weight": [20], "recent_weight": [4]},
     "tr": {"min_df": [2, 5], "max_features": [100_000], "notice_weight": [5, 10]},
 }
 LANGUAGE_NAMES = {"en": "İngilizce", "tr": "Türkçe"}
@@ -45,7 +49,9 @@ def _fit(
     """Train one candidate. Its quality is the recall it reaches within the false positive limits."""
     options = dict(params)
     notice = (train["source"].map(source_kind) == "notice").to_numpy()
+    recent = train["source"].isin(RECENT_PHISHING).to_numpy()
     weights = np.where(notice, float(options.pop("notice_weight", 1)), 1.0)
+    weights = np.where(recent, float(options.pop("recent_weight", 1)), weights)
     model = ContentModel.train(
         train["text"].tolist(), train["label"].tolist(), weights, language=language, **options
     )

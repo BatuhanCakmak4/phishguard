@@ -425,7 +425,7 @@ Her parçaya bir ağırlık verilir. **TF** parçanın bu e-postada ne kadar ge�
 x_t = (1 + \ln \text{tf}_t) \cdot \left(\ln\frac{1+n}{1+\text{df}_t} + 1\right)
 ```
 
-$n$ eğitimdeki e-posta sayısı, $\text{df}_t$ parçayı içeren e-posta sayısıdır. Sonra tüm ağırlıklar, vektörün uzunluğu 1 olacak şekilde ölçeklenir. Örneğimizde `your` için IDF 1,55, daha nadir olan `your account now` için 6,85'tir.
+$n$ eğitimdeki e-posta sayısı, $\text{df}_t$ parçayı içeren e-posta sayısıdır. Sonra tüm ağırlıklar, vektörün uzunluğu 1 olacak şekilde ölçeklenir. Örneğimizde `your` için IDF 1,50, daha nadir olan `your account now` için 6,36'tir.
 
 ### 4. adım: Eğitim ve Laplace smoothing
 
@@ -442,14 +442,14 @@ Eğitimde her sınıf için, her parçanın toplam ağırlığı bulunur ve sın
 Paydaki **+1**, Laplace smoothing'dir. Neden gerektiğini örnek gösteriyor: `verify your account` eğitimdeki meşru e-postalarda **hiç geçmemiş**. +1 olmasaydı $P(\text{verify your account} \mid \text{meşru}) = 0$ olurdu ve bu tek sıfır, çarpımın tamamını sıfırlardı. Gerçek sayılarla:
 
 ```math
-\hat P(\text{verify your account} \mid \text{phishing}) = \frac{12{,}17 + 1}{55\,700 + 100\,000} \approx 0{,}0000846
+\hat P(\text{verify your account} \mid \text{phishing}) = \frac{17{,}27 + 1}{68\,492 + 100\,000} \approx 0{,}0001084
 ```
 
 ```math
-\hat P(\text{verify your account} \mid \text{meşru}) = \frac{0 + 1}{203\,549 + 100\,000} \approx 0{,}0000033
+\hat P(\text{verify your account} \mid \text{meşru}) = \frac{0 + 1}{156\,615 + 100\,000} \approx 0{,}0000039
 ```
 
-Bu ifade phishing sınıfında yaklaşık 26 kat daha olası.
+Bu ifade phishing sınıfında yaklaşık 28 kat daha olası.
 
 `account` kelimesinin tek başına katkısı ise küçüktür. Gerçek hesap bildirimleri de bu kelimeyi kullanır ve model bunu eğitimdeki bildirimlerden öğrenmiştir.
 
@@ -467,21 +467,21 @@ $L$ pozitifse metin phishing'e, negatifse meşruya yakındır. Sınıfların ba�
 
 | Parça | TF-IDF ($x_t$) | Log oranı | Katkı |
 |---|---:|---:|---:|
-| `verify your account` | 0,420 | 3,246 | **1,364** |
-| `your account now` | 0,513 | 2,397 | **1,230** |
-| `account now` | 0,470 | 1,482 | **0,697** |
-| `verify your` | 0,335 | 2,037 | **0,682** |
-| `verify` | 0,296 | 2,036 | **0,603** |
-| `your account` | 0,228 | 0,315 | **0,072** |
-| `account` | 0,199 | 0,218 | **0,043** |
-| `now` | 0,184 | 0,004 | **0,001** |
-| `your` | 0,116 | -0,107 | **-0,013** |
-| **Toplam ($L$)** | | | **4,68** |
+| `verify your account` | 0,428 | 3,326 | **1,424** |
+| `your account now` | 0,509 | 2,478 | **1,260** |
+| `account now` | 0,464 | 1,921 | **0,891** |
+| `verify your` | 0,335 | 2,612 | **0,874** |
+| `verify` | 0,289 | 2,526 | **0,730** |
+| `your account` | 0,225 | 0,526 | **0,118** |
+| `account` | 0,199 | 0,436 | **0,087** |
+| `your` | 0,120 | 0,013 | **0,002** |
+| `now` | 0,206 | -0,093 | **-0,019** |
+| **Toplam ($L$)** | | | **5,37** |
 
 $L$, doğrulama setinde öğrenilen iki sayıyla 0–100 aralığına taşınır:
 
 ```math
-s = \frac{100}{1 + e^{-(0{,}948 \cdot L + 0{,}771)}} \approx 99{,}5
+s = \frac{100}{1 + e^{-(1{,}012 \cdot L - 0{,}147)}} \approx 99{,}5
 ```
 
 ### 7. adım: Kararı açıklamak
@@ -549,12 +549,12 @@ $s_m$ modülün skoru, $w_m$ modülün tek başına verebileceği en yüksek ris
 
 | | İçerik | Bağlantılar | Başlıklar |
 |---|---:|---:|---:|
-| Ağırlık | 0,7 | 0,6 | 0,1 |
+| Ağırlık | 0,8 | 0,5 | 0,1 |
 
 | Eşik | Değer | Nasıl seçildi? |
 |---|---:|---|
-| Suspicious | 23,5 | Doğrulama setinde yanlış pozitif oranı en fazla %5, bildirimlerde %10 |
-| Phishing | 38,0 | Doğrulama setinde yanlış pozitif oranı en fazla %1, bildirimlerde %5 |
+| Suspicious | 19,5 | Doğrulama setinde yanlış pozitif oranı en fazla %5, bildirimlerde %10 |
+| Phishing | 40,5 | Doğrulama setinde yanlış pozitif oranı en fazla %1, bildirimlerde %5 |
 
 Sık kullanılan ağırlıklı ortalama yerine bu formül seçildi. Ortalamada, başlıkları temiz görünen bir phishing e-postasının skoru düşüyordu. Burada temiz bir modül riski azaltmaz, çünkü "sorun bulunamadı" güvenli olduğunun kanıtı değildir.
 
@@ -562,11 +562,13 @@ Sık kullanılan ağırlıklı ortalama yerine bu formül seçildi. Ortalamada, 
 
 | Kaynak | Sınıf | Kullanım |
 |---|---|---|
-| [phishing_pot](https://github.com/rf-peixoto/phishing_pot) | Phishing | Eğitim, doğrulama, test |
-| [Nazario Phishing Corpus](https://monkey.org/~jose/phishing/) 2005–2023 | Phishing | Eğitim, doğrulama, test |
-| Nazario 2024–2025 | Phishing | Yalnızca harici test |
+| [Nazario Phishing Corpus](https://monkey.org/~jose/phishing/) 2005–2024 | Phishing | Eğitim, doğrulama, test |
+| [message-corpus](https://github.com/cw-l/message-corpus) 2020–2026 | Phishing | Eğitim, doğrulama, test |
+| Nazario 2025 | Phishing | Yalnızca harici test |
+| [PhishPLENS](https://zenodo.org/records/23579138) 2022–2026 | Phishing ve meşru | Yalnızca harici test |
+| [FERB](https://zenodo.org/records/20055767) | İngilizce, sentetik | Eğitim, doğrulama, test |
 | [SpamAssassin](https://spamassassin.apache.org/old/publiccorpus/) | Meşru | Eğitim, doğrulama, test |
-| [Enron ve CEAS 2008](https://zenodo.org/records/8339691) | Meşru | Eğitim, doğrulama, test |
+| [Enron](https://zenodo.org/records/8339691) | Meşru | Eğitim, doğrulama, test |
 | [TREC 2007](https://zenodo.org/records/8339691) | Meşru | Yalnızca harici test |
 | 11 açık kaynak projenin bildirim şablonları (Discourse, PrestaShop, WooCommerce, Odoo...) | Meşru, TR + EN | Eğitim, doğrulama |
 | Mastodon, Gitea, pretix ve Zulip bildirimleri | Meşru, TR + EN | Yalnızca harici test |
@@ -574,7 +576,7 @@ Sık kullanılan ağırlıklı ortalama yerine bu formül seçildi. Ortalamada, 
 | [LLMGen](https://huggingface.co/datasets/Dizzzy0x00/LLMGen-Phishing-Email-Dataset) | İngilizce, sentetik | Meşru yarısı eğitimde, phishing yarısı harici testte |
 
 - Birbirine çok benzeyen e-postalar gruplanır ve grup bütün olarak tek bir bölüme gider. Aynı kampanyanın kopyaları hem eğitimde hem testte yer alamaz.
-- "phishing@pot" veya "Enron" gibi veri setini ele veren kelimeler silinir.
+- "Enron" gibi veri setini ele veren kelimeler silinir.
 - TF-IDF yalnızca eğitim verisinde öğrenilir. Ayarlar doğrulama setinde seçilir.
 - Harici test, eğitimde hiç bulunmayan kaynaklardan oluşur.
 
@@ -586,25 +588,25 @@ Sıradan bildirimlerde yanlış alarm, eski ve yeni model (uyarı: Suspicious ve
 
 | Test | Eski model | Yeni model |
 |---|---:|---:|
-| Eğitimde olmayan 4 ürünün İngilizce bildirimleri (111) | 107 uyarı, 87'si Phishing | 33 uyarı, 14'ü Phishing |
-| Aynı ürünlerin Türkçe bildirimleri (44) | Metin okunamıyordu | 8 uyarı, 4'ü Phishing |
-| Elle yazılmış günlük e-postalar, İngilizce meşru (24) | 20 uyarı, 13'ü Phishing | 8 uyarı, 5'i Phishing |
-| Elle yazılmış günlük e-postalar, Türkçe meşru (24) | Metin okunamıyordu | 2 uyarı, Phishing yok |
-| Elle yazılmış phishing, İngilizce (16) | 16'sı yakalandı | 16'sı yakalandı |
+| Eğitimde olmayan 4 ürünün İngilizce bildirimleri (103) | 107 / 111 uyarı, 87'si Phishing | 26 uyarı, 10'u Phishing |
+| Aynı ürünlerin Türkçe bildirimleri (44) | Metin okunamıyordu | 9 uyarı, 4'ü Phishing |
+| Elle yazılmış günlük e-postalar, İngilizce meşru (24) | 20 uyarı, 13'ü Phishing | 8 uyarı, 6'sı Phishing |
+| Elle yazılmış günlük e-postalar, Türkçe meşru (24) | Metin okunamıyordu | 3 uyarı, Phishing yok |
+| Elle yazılmış phishing, İngilizce (16) | 16'sı yakalandı | 15'i yakalandı |
 | Elle yazılmış phishing, Türkçe (16) | Metin okunamıyordu | 13'ü yakalandı |
 
-Bunun bedeli var: 2024–2025 tarihli gerçek phishing e-postalarında Phishing kategorisine giren oran %92,42'den %85,26'ya indi. Suspicious ile birlikte bu e-postaların %90,32'si uyarı alıyor.
+"Eski model", bildirimlerle eğitilmeye başlamadan önceki sürümdür. Yeni model, eğitimde hiç görmediği 2025 tarihli 280 gerçek phishing e-postasının %83,93'ünü Phishing sayıyor, Suspicious ile birlikte %90,36'sına uyarı veriyor. Ticari kullanıma kapalı veri çıkarılınca bazı güncel saldırılardaki yakalama oranı düştü: [karşılaştırma](docs/EVALUATION.md#ticari-kullanıma-kapalı-veri-çıkarılınca-ne-değişti).
 
 Elle yazılmış e-postalar `benchmarks/everyday.jsonl` içindedir ve `python scripts/benchmark.py` ile yeniden ölçülür. Bu set eğitimde kullanılmadı, ama geliştirme sırasında sonuçlarına bakıldı.
 
 | Değerlendirme | E-posta | Accuracy | Precision | Recall | F1 | FPR | FNR |
 |---|---|---|---|---|---|---|---|
-| İngilizce test, Phishing kategorisi | 2576 | %96,27 | %97,69 | %88,67 | %92,96 | %0,81 | %11,33 |
-| İngilizce test, Suspicious ve üzeri | 2576 | %96,74 | %93,16 | %95,24 | %94,19 | %2,69 | %4,76 |
-| İngilizce harici kaynak, Phishing kategorisi | 15679 | %94,87 | %96,27 | %75,54 | %84,66 | %0,68 | %24,46 |
-| İngilizce harici kaynak, Suspicious ve üzeri | 15679 | %92,66 | %79,32 | %82,31 | %80,79 | %4,95 | %17,69 |
-| Türkçe test, Phishing kategorisi | 1569 | %95,16 | %98,77 | %91,53 | %95,01 | %1,16 | %8,47 |
-| Türkçe test, Suspicious ve üzeri | 1569 | %96,37 | %98,16 | %94,56 | %96,33 | %1,80 | %5,44 |
+| İngilizce test, Phishing kategorisi | 1829 | %96,99 | %98,67 | %90,06 | %94,17 | %0,45 | %9,94 |
+| İngilizce test, Suspicious ve üzeri | 1829 | %97,87 | %96,14 | %95,94 | %96,04 | %1,42 | %4,06 |
+| İngilizce harici kaynak, Phishing kategorisi | 15637 | %94,26 | %96,58 | %70,81 | %81,71 | %0,55 | %29,19 |
+| İngilizce harici kaynak, Suspicious ve üzeri | 15637 | %92,55 | %79,79 | %78,80 | %79,29 | %4,41 | %21,20 |
+| Türkçe test, Phishing kategorisi | 1569 | %95,47 | %98,78 | %92,16 | %95,36 | %1,16 | %7,84 |
+| Türkçe test, Suspicious ve üzeri | 1569 | %96,56 | %97,80 | %95,32 | %96,54 | %2,19 | %4,68 |
 
 "Harici" satırları eğitimde hiç kullanılmayan kaynaklardandır. Türkçe test verisi sentetiktir, gerçek saldırılardaki oran daha düşük olabilir. TurkPhish'in eğitim ve test metinleri ortak cümleler içerdiği için o kaynaktaki sonuçlar fazla iyimserdir.
 
@@ -614,8 +616,8 @@ Elle yazılmış e-postalar `benchmarks/everyday.jsonl` içindedir ve `python sc
 
 | | Tahmin: meşru | Tahmin: phishing |
 |---|---:|---:|
-| **Gerçek: meşru** | 1.846 | 15 |
-| **Gerçek: phishing** | 81 | 634 |
+| **Gerçek: meşru** | 1.330 | 6 |
+| **Gerçek: phishing** | 49 | 444 |
 
 Tüm ölçümler: [docs/EVALUATION.md](docs/EVALUATION.md)
 
@@ -627,7 +629,7 @@ Tüm ölçümler: [docs/EVALUATION.md](docs/EVALUATION.md)
 - **Sıradan bildirimlerde hâlâ yanlış alarm verebilir.** Oran belirgin biçimde düştü, sıfırlanmadı. Doğrulama kodu, hesap özeti ve teslimat bildirimleri en çok karışanlar. [Kendi güncel e-postalarınızla](docs/DATASET.md#kendi-meşru-e-postalarınızı-ekleme) yeniden eğitmek yardımcı olur.
 - **Türkçe model sentetik phishing ile eğitildi.** Açık ve etiketli gerçek Türkçe phishing verisi bulunamadı.
 - **Yalnızca İngilizce ve Türkçe metin değerlendirilir.** Diğer dillerde bağlantı ve başlık analizi çalışır, metin skora katılmaz.
-- **Hazır model ticari kullanıma uygun değildir.** Eğitimdeki phishing_pot verisi CC BY-NC lisanslıdır. Ayrıntı: [docs/DATASET.md](docs/DATASET.md)
+- **Güncel İngilizce saldırıların bir bölümünü kaçırır.** Lisansı şirket kullanımına uygun, güncel ve gerçek phishing verisi azdır.
 - **Başlıkların ağırlığı düşüktür.** Eldeki meşru veride SPF, DKIM ve DMARC sonucu neredeyse yok, bu yüzden katkıları güvenilir biçimde ölçülemedi.
 - **Para isteği kontrolünün başarısı ölçülmedi.** Puanları elle seçildi, çünkü etiketli ödeme dolandırıcılığı verisi yok. Yalnızca IBAN veya hesap numarası içeren e-postalarda çalışır.
 - **Uzun e-postaların tamamı okunmaz.** Gmail yaklaşık 102 KB'den uzun e-postaları keser. Yalnızca görünen bölüm incelenir ve kart bunu söyler.
@@ -776,7 +778,7 @@ Tasarım kararları ve geliştirme planı: [docs/ARCHITECTURE.md](docs/ARCHITECT
 .venv/bin/ruff check .
 ```
 
-Modeli yeniden eğitmek için (yaklaşık 2 GB indirme, git gerekir):
+Modeli yeniden eğitmek için (yaklaşık 500 MB indirme, git gerekir):
 
 ```bash
 .venv/bin/phishguard download
@@ -791,4 +793,4 @@ Kod [MIT](LICENSE) lisanslıdır.
 
 Bilinen zararlı siteler listesi: [Phishing.Database](https://github.com/Phishing-Database/Phishing.Database), MIT, © 2018-2025 Mitchell Krog, Nissar Chababy ve katkıda bulunanlar. Liste bu depoda yer almaz, eklenti onu kaynağından indirir.
 
-Hazır model, ticari kullanıma kapalı (CC BY-NC 4.0) phishing_pot verisiyle eğitildi. Ticari kullanım için bu kaynak çıkarılıp model yeniden eğitilmelidir. Diğer kaynakların lisansları ve atıflar: [docs/DATASET.md](docs/DATASET.md)
+Hazır modelin eğitiminde ticari kullanımı yasaklayan veri yoktur. İki eski derlemenin (Enron ve SpamAssassin) ise açık bir lisansı yoktur, satıştan önce bir hukukçuya danışın. Kullanılan veri: Jose Nazario Phishing Corpus, FERB (GECAD), OLTA-TR ve TurkPhish v2 (Çetlenbik ve Süzen), CC BY 4.0; message-corpus, MIT, © 2026 Lee Cheng Wei; LLMGen, Apache 2.0. Tüm kaynaklar ve lisanslar: [docs/DATASET.md](docs/DATASET.md#ticari-kullanım)
