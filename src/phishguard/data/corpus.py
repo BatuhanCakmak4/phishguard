@@ -37,11 +37,12 @@ _ARTEFACTS = re.compile(
 # labels and unfilled slots left by language models, and the awareness-training vocabulary that the
 # generated Turkish set uses mostly in its legitimate half.
 _TEMPLATE_ARTEFACTS = re.compile(
-    r"\[\[\w+\]\]|"
-    r"\b(?:powered by )?(?:discourse|prestashop(?:\(tm\))?|"
+    r"\[\[\w+\]\]|\(tm\)|"
+    r"\b(?:powered by )?(?:discourse|prestashop|"
     r"keycloak|postmark|magento|woocommerce|edx|sentry|odoo|sendwithus|mjml)\b"
     r"(?: tarafından\s+desteklenmektedir)?|"
-    r"\b(?:mitchell admin|marc demo|azure interior|yourcompany|awesome (?:co|inc)|company name)\b|"
+    r"\b(?:mitchell admin|brandon freeman|marc demo|azure interior|yourcompany|"
+    r"awesome (?:co|inc)|company name)\b|"
     r"\b(?:subject|konu|sender|from|to|date|gönderen|tarih):|"
     r"\b(?:eğitim|farkındalık|oltalama|phishing|siber|training|simülasyon)\w*|"
     r"\[[^\]\n]{1,40}\](?!\()|\*\*|^-{2,}|^#+",
