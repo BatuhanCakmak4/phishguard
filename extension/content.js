@@ -1,6 +1,6 @@
 // Adds the check button above each open message. Text from the message or the server is only ever
 // inserted as text nodes, never as HTML.
-const CATEGORY = { Phishing: "Phishing", Suspicious: "Şüpheli", Legitimate: "Risk işareti az", Unknown: "Değerlendirilemedi" };
+const CATEGORY = { Phishing: "Phishing olabilir", Suspicious: "Şüpheli", Legitimate: "Risk işareti az", Unknown: "Değerlendirilemedi" };
 const ADVICE = {
   Phishing: "Bağlantılara tıklamayın, bilgi paylaşmayın.",
   Suspicious: "Göndereni başka bir kanaldan doğrulayın.",
@@ -65,14 +65,14 @@ function resultCard({ result, url }, partial, again) {
   const notes = [];
   if (!result.modules.content.available) notes.push("Metin skora katılmadı: çok kısa ya da dili desteklenmiyor. Yalnızca bağlantılar ve gönderen incelendi.");
   if (partial) notes.push("E-posta çok uzun olduğu için yalnızca görünen ilk bölümü incelendi.");
-  notes.push("Skor bir olasılık değildir. Yanlış alarm verebilir.");
+  notes.push("Bu kesin bir sonuç değildir. Skor yalnızca risk düzeyini gösterir ve yanlış alarm verebilir.");
   return el("div", { class: `card ${result.category}` },
     el("div", { class: "top", role: "status" },
       el("div", { class: "score" }, result.score === null || result.category === "Unknown" ? "–" : String(Math.round(result.score)), el("small", {}, " / 100")),
       el("div", {}, el("div", { class: "category" }, CATEGORY[result.category] ?? result.category), el("p", {}, ADVICE[result.category] ?? ""))),
     reasonList(result.reasons),
     el("div", { class: "notes" }, ...notes.map((n) => el("p", { class: "muted" }, n))),
-    el("div", { class: "foot" }, el("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, "Ayrıntıları PhishGuard'da aç"),
+    el("div", { class: "foot" }, el("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, "Neden? Açıklamayı aç"),
       el("button", { class: "again", onclick: again }, "Yeniden kontrol et")));
 }
 

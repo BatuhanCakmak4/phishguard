@@ -27,7 +27,7 @@ async function check(email) {
   if (!response.ok) {
     throw new Error(typeof data.detail === "string" ? data.detail : `Analiz başarısız oldu (${response.status}).`);
   }
-  return { result: data, url: `${SERVER}/#analysis-${data.id}` };
+  return { result: data, url: `${SERVER}/#report-${data.id}` };
 }
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {

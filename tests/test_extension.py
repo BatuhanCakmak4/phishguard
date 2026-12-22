@@ -97,10 +97,13 @@ def test_check_shows_score_and_reasons(gmail, server):
     assert gmail.locator(".card li").count() >= 2
     assert gmail.locator(".card img").count() == 0
 
-    link = gmail.get_by_role("link", name="Ayrıntıları PhishGuard'da aç")
+    link = gmail.get_by_role("link", name="Neden? Açıklamayı aç")
     with gmail.context.expect_page() as opened:
         link.click()
-    opened.value.locator("#details").get_by_text("paypal.com.evil.example/login").first.wait_for()
+    report = opened.value.locator("#report")
+    report.get_by_text("Bu kesin bir sonuç değildir.").wait_for()
+    report.get_by_text("Görünen adres ile gerçek adres farklı").first.wait_for()
+    assert opened.value.locator("#form").is_hidden()
 
 
 def test_button_follows_gmail_page_changes(gmail):
