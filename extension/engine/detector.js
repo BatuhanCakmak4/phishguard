@@ -1,28 +1,42 @@
 // Runs the modules and explains the combined result, like phishguard.detector.
+import { analyzeAttachments } from "./attachment.js";
 import { VERIFIED_TEXT_FACTOR, checkCompany, checkTrusted, judgeCompanyLink } from "./company.js";
 import { analyzeHeaders, first } from "./header.js";
 import { analyzeContent } from "./model.js";
 import { rules } from "./rules.js";
+import { judgeListedSite } from "./sites.js";
 import { combinePoints, round, strip } from "./text.js";
 import { analyzeUrls, mergeLinks } from "./url.js";
 
 const { weights, suspicious_threshold: suspicious, phishing_threshold: phishing } = rules.scoring;
 const ORDER = { high: 0, medium: 1, low: 2, info: 3 };
 
-// models: {en, tr}; message: {subject, body (visible text), anchors: [{url, text}], headers: {name: [values]}}
-export function analyze(models, message, { companyDomains = [], trustedSenders = [] } = {}) {
+// models: {en, tr}; message: {subject, body (visible text), anchors: [{url, text}], headers: {name: [values]},
+// attachments: [file names]}; sites: the list of known phishing sites, see sites.js
+export function analyze(models, message, { companyDomains = [], trustedSenders = [] } = {}, sites = null) {
   const body = message.body.slice(0, rules.limits.maxTextChars);
   const email = { subject: strip(message.subject), body, headers: message.headers };
   const company = checkCompany(email, companyDomains);
   const trusted = checkTrusted(email, trustedSenders);
   const links = mergeLinks(message.anchors, body);
+  const judgeLink = (link) => {
+    const judged = judgeListedSite(link, sites);
+    return companyDomains.length ? judgeCompanyLink(judged, companyDomains) : judged;
+  };
   const modules = [
     analyzeContent(models, email),
-    analyzeUrls(links, companyDomains.length ? (link) => judgeCompanyLink(link, companyDomains) : undefined),
+    analyzeUrls(links, judgeLink),
     analyzeHeaders(email),
   ];
   const used = { ...weights };
-  if (company?.status === "verified" || trusted?.status === "verified") used.content *= VERIFIED_TEXT_FACTOR;
+  const verified = company?.status === "verified" || trusted?.status === "verified";
+  if (verified) used.content *= VERIFIED_TEXT_FACTOR;
+  const attachment = analyzeAttachments(message.attachments);
+  if (attachment) {
+    modules.push(attachment);
+    // Colleagues do send each other macros and web pages. A program or a disguised file stays a warning.
+    used.attachment = verified && !attachment.findings.some((f) => f.severity === "high") ? VERIFIED_TEXT_FACTOR : 1;
+  }
   if (company?.findings.length) {
     modules.push({ name: "company", available: true, score: combinePoints(company.findings.map((f) => f.points)), findings: company.findings, details: {} });
     used.company = 1;

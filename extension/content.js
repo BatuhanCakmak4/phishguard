@@ -34,7 +34,7 @@ sheet.replaceSync(`
   :focus-visible { outline: 2px solid #0f6e66; outline-offset: 2px; }
   .card { background: #fff; border: 1px solid #cfd8dc; border-radius: 8px; padding: 14px 16px; max-width: 680px; }
   .brief { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; background: #fff; border: 1px solid #cfd8dc; border-left: 4px solid var(--tone); border-radius: 6px; padding: 5px 12px; }
-  .brief strong { color: var(--tone); }
+  .brief strong { color: var(--tone); } .alert { color: #b3261e; font-weight: 600; overflow-wrap: anywhere; }
   .top { display: flex; align-items: center; gap: 16px; }
   .score { font-size: 32px; font-weight: 700; line-height: 1; color: var(--tone); font-variant-numeric: tabular-nums; }
   .score small { font-size: 13px; font-weight: 400; color: #5b6b74; }
@@ -94,11 +94,21 @@ function senderNote({ sender }) {
   return sender?.isNew ? ["new", t("Bu adresi ilk kez kontrol ediyorsunuz.")] : null;
 }
 
+const advice = ({ category, reasons }) => (reasons.some((r) => r.module === "attachment" && r.severity === "high") ? "Eki açmayın, bağlantılara tıklamayın." : ADVICE[category]);
+
+// The two warnings that have to be seen without opening the card.
+function alerts({ reasons }) {
+  const [file] = reasons.filter((r) => r.code === "attachment_disguised" || r.code === "attachment_program");
+  const site = reasons.find((r) => r.code === "listed_site");
+  return [file && t("Tehlikeli ek: {0}", file.detail), site && t("Bilinen zararlı site: {0}", site.detail)].filter(Boolean);
+}
+
 // One line for a message that was checked by itself. The card opens on demand.
 function resultLine({ result }, more) {
   const note = senderNote(result);
   return el("div", { class: `brief ${result.category}`, role: "status" }, el("strong", {}, `${shownScore(result)} / 100 · ${t(CATEGORY[result.category])}`),
-    isRisky(result) ? el("span", {}, t(ADVICE[result.category])) : null,
+    ...alerts(result).map((text) => el("span", { class: "alert" }, text)),
+    isRisky(result) ? el("span", {}, t(advice(result))) : null,
     note ? el("span", { class: `company ${note[0]}` }, note[1]) : null, el("button", { class: "again", onclick: more }, t("Ayrıntılar")));
 }
 
@@ -114,7 +124,7 @@ function resultCard({ result, id }, { clipped, address }, again, trust) {
   return el("div", { class: `card ${result.category}` },
     el("div", { class: "top", role: "status" },
       el("div", { class: "score" }, shownScore(result), el("small", {}, " / 100")),
-      el("div", {}, el("div", { class: "category" }, t(CATEGORY[result.category])), el("p", {}, isVerified(result) ? t("Gönderen doğrulandı, risk düzeyi düşük.") : t(ADVICE[result.category])))),
+      el("div", {}, el("div", { class: "category" }, t(CATEGORY[result.category])), el("p", {}, isVerified(result) ? t("Gönderen doğrulandı, risk düzeyi düşük.") : t(advice(result))))),
     company ? el("p", { class: `company ${result.company.status}` }, t(company)) : null,
     result.trusted ? el("p", { class: `company ${result.trusted.status}` }, t(TRUSTED[result.trusted.status])) : null,
     note ? el("p", { class: `company ${note[0]}` }, note[1]) : null,
@@ -199,11 +209,18 @@ function addPanel(open) {
     await run();
   }
 
+  // Attachments can appear after the body. A result that was given without them is replaced.
+  function lookAgain() {
+    if (!state.answer) return;
+    const names = SITE.attachments(open), known = state.read.email.attachments;
+    if (names.some((name) => !known.includes(name))) run({ brief: state.brief });
+  }
+
   keepEvents(host);
   if (autoCheck) run({ brief: true });
   else draw();
   open.body.before(host);
-  return { host, id: open.id, draw, run, state: () => state, result: () => state.answer?.result ?? null };
+  return { host, id: open.id, draw, run, lookAgain, state: () => state, result: () => state.answer?.result ?? null };
 }
 
 let autoCheck = true, linkWarning = true;
@@ -215,7 +232,7 @@ function scan() {
   for (const open of SITE.open()) {
     const panel = panels.get(open.body);
     // The page can show the next message in the same element. Its panel must not keep the old result.
-    if (panel?.host.isConnected && panel.id === open.id) continue;
+    if (panel?.host.isConnected && panel.id === open.id) { panel.lookAgain(); continue; }
     panel?.host.remove();
     panels.set(open.body, addPanel(open));
   }

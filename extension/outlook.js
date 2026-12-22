@@ -39,6 +39,28 @@ const SITE = {
     return href;
   },
 
+  // Outlook gives attachments no fixed id. So this takes everything around the body that reads like a
+  // file name, and the analysis picks the dangerous types. Text inside a body does not count.
+  attachments({ body, message }) {
+    if (!message) return [];
+    let area = body.parentElement;
+    while (area && !area.contains(message)) area = area.parentElement;
+    if (!area) return [];
+    const after = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const next = [...area.querySelectorAll(this.sender)].find((line) => !line.closest(this.body) && after(body, line));
+    const names = new Set();
+    const add = (text, pattern) => { const [, name] = pattern.exec(text?.trim() ?? "") ?? []; if (name) names.add(name); };
+    const whole = /^([^\n\\/:*?"<>|]{1,200}\.[a-z][a-z0-9-]{1,10})$/i, start = /^([^\n\\/:*?"<>|]{1,200}\.[a-z][a-z0-9-]{1,10})(?=\s|$)/i;
+    const walker = document.createTreeWalker(area, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, (node) =>
+      (node.nodeType === Node.ELEMENT_NODE && (node.matches(this.body) || message.contains(node)) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT));
+    for (let node = walker.nextNode(); node && node !== next; node = walker.nextNode()) {
+      if (!after(message, node)) continue;
+      if (node.nodeType === Node.TEXT_NODE) add(node.data, whole);
+      else { add(node.getAttribute("title"), whole); add(node.getAttribute("aria-label"), start); }
+    }
+    return [...names];
+  },
+
   read({ body, message }) {
     const people = [...(message?.querySelectorAll(this.person) ?? [])];
     const line = people.length > 1 ? people.at(-1) : message;
@@ -47,7 +69,7 @@ const SITE = {
     const [, name, address] = /^(.*)<\s*([^<>\s]+@[^<>\s]+)\s*>$/s.exec(text) ?? (/^[^<>\s]+@[^<>\s]+$/.test(text) ? [text, "", text] : [text, text, ""]);
     const heading = document.querySelector(this.subject);
     const hidden = address || !line ? "" : this.askPage(line);
-    return buildMessage(body, this, { key: message?.id ?? null, subject: (heading?.getAttribute("title") || heading?.textContent || "").trim(), name, address: address || hidden });
+    return buildMessage(body, this, { key: message?.id ?? null, subject: (heading?.getAttribute("title") || heading?.textContent || "").trim(), name, address: address || hidden, attachments: this.attachments({ body, message }) });
   },
 
   // outlook-page.js can look where this script cannot. The answer comes before dispatchEvent returns.

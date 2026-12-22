@@ -34,11 +34,11 @@ function readBody(body, site) {
 
 // The message in the form the analysis expects. Without an address there is no From header:
 // a name alone says nothing about the sender.
-function buildMessage(body, site, { key, subject, name, address }) {
+function buildMessage(body, site, { key, subject, name, address, attachments }) {
   const { text, anchors, clipped } = readBody(body, site);
   const label = name.replace(/["\\\r\n]/g, " ").trim();
   const headers = {};
   if (subject) headers.subject = [subject];
   if (address) headers.from = [label && label !== address ? `"${label}" <${address}>` : address];
-  return { address, clipped, email: { source: site.name, key, subject, body: text, anchors, headers } };
+  return { address, clipped, email: { source: site.name, key, subject, body: text, anchors, headers, attachments } };
 }
