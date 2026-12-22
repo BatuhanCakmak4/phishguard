@@ -9,8 +9,10 @@ const GMAIL = {
   controls: ".ajR, .yj6qo, .a6S",
   clipped: 'a[href*="view=lge"]',
 };
-const MAX_BODY = 200000; // Same limit as the server.
 const HIDDEN = /display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0(?!\.?\d)/i;
+// The rest mirrors html_to_text and extract_links_from_html in src/phishguard/parsing.py.
+const SKIPPED = new Set(["SCRIPT", "STYLE", "HEAD", "TITLE", "NOSCRIPT", "TEMPLATE", "SVG"]);
+const BLOCKS = new Set(["BR", "P", "DIV", "TR", "LI", "H1", "H2", "H3", "H4", "TABLE"]);
 
 function realTarget(link) {
   const href = link.getAttribute("href");
@@ -22,36 +24,40 @@ function realTarget(link) {
   return href;
 }
 
-// Only text, structure, link targets and hidden styles leave the page. Images, tracking
-// addresses and Gmail's own attributes do not.
-function cleanBody(body) {
+function strings(node, pieces = [], visibleOnly = false) {
+  for (const child of node.childNodes) {
+    if (child.nodeType === Node.TEXT_NODE) pieces.push(child.data);
+    else if (child.nodeType === Node.ELEMENT_NODE) {
+      const tag = child.tagName.toUpperCase();
+      if (SKIPPED.has(tag) || (visibleOnly && HIDDEN.test(child.getAttribute("style") ?? ""))) continue;
+      strings(child, pieces, visibleOnly);
+      if (visibleOnly && BLOCKS.has(tag)) pieces.push("\n");
+    }
+  }
+  return pieces;
+}
+
+function readBody(body) {
   const copy = body.cloneNode(true);
   const clipped = copy.querySelector(GMAIL.clipped) !== null;
-  copy.querySelectorAll(`${GMAIL.controls}, ${GMAIL.clipped}, img, svg, video, audio, script, style`).forEach((n) => n.remove());
-  for (const node of [copy, ...copy.querySelectorAll("*")]) {
-    const keep = {};
-    if (node.matches("a, area")) keep.href = realTarget(node);
-    if (node.matches("form")) keep.action = node.getAttribute("action");
-    const style = node.getAttribute("style");
-    if (style && HIDDEN.test(style)) keep.style = style;
-    for (const name of node.getAttributeNames()) node.removeAttribute(name);
-    for (const [name, value] of Object.entries(keep)) if (value) node.setAttribute(name, value);
-  }
-  const html = copy.outerHTML;
-  return { html: html.slice(0, MAX_BODY), partial: clipped || html.length > MAX_BODY };
+  copy.querySelectorAll(`${GMAIL.controls}, ${GMAIL.clipped}`).forEach((node) => node.remove());
+  // Hidden text is left out: it is a common way to feed harmless words to a filter.
+  const text = strings(copy, [], true).join(" ").replace(/[ \t\xa0]+/g, " ").replace(/\s*\n\s*/g, "\n").trim();
+  const anchors = [...copy.querySelectorAll("a, area, form")].map((node) => ({
+    url: node.matches("form") ? node.getAttribute("action") : realTarget(node),
+    text: node.matches("a") ? strings(node).join(" ") : null,
+  })).filter((link) => link.url);
+  return { text, anchors, clipped };
 }
 
 function readMessage(message) {
   const sender = message.querySelector(GMAIL.sender);
   const address = sender?.getAttribute("email") ?? "";
   const name = (sender?.getAttribute("name") ?? "").replace(/["\\\r\n]/g, " ").trim();
-  const { html, partial } = cleanBody(message.querySelector(GMAIL.body));
-  return {
-    partial,
-    email: {
-      subject: (document.querySelector(GMAIL.subject)?.textContent ?? "").trim().slice(0, 1000),
-      sender: (name && name !== address ? `"${name.slice(0, 200)}" <${address}>` : address).slice(0, 500),
-      body: html,
-    },
-  };
+  const subject = (document.querySelector(GMAIL.subject)?.textContent ?? "").trim();
+  const { text, anchors, clipped } = readBody(message.querySelector(GMAIL.body));
+  const headers = {};
+  if (subject) headers.subject = [subject];
+  if (address) headers.from = [name && name !== address ? `"${name}" <${address}>` : address];
+  return { address, clipped, email: { subject, body: text, anchors, headers } };
 }

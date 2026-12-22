@@ -1,0 +1,89 @@
+// Company domains from the settings. This is the one part the Python version does not have.
+//
+// Anyone can write a company address in From, so the address alone never earns trust. Trust needs
+// all of: the exact domain, a result written by Gmail itself, and a check that covers that domain.
+// The numbers below were chosen by hand, not measured, because there is no labelled company mail.
+import { brandAbuse, registeredDomain, splitHost, toUnicode } from "./domain.js";
+import { first, readAddress, readAuthentication } from "./header.js";
+import { rules } from "./rules.js";
+import { combinePoints } from "./text.js";
+
+// What is left of the text score for a verified colleague. Links and headers keep their full
+// weight, because a real colleague's account can be taken over.
+export const VERIFIED_TEXT_FACTOR = 0.25;
+const FORGED = 65, LOOKALIKE = 60, SAME_NAME = 30, NAMED = 50, LOOKALIKE_LINK = 45;
+const under = (host, domain) => host === domain || host.endsWith(`.${domain}`);
+
+// The company names as a brand table for the look-alike check. Very short names match too much.
+function companyNames(domains) {
+  const names = {};
+  for (const domain of domains) {
+    const label = splitHost(domain).domain;
+    if (label.length >= 4) (names[label] ??= []).push(registeredDomain(domain));
+  }
+  return names;
+}
+
+// One domain as typed: "@firma.com.tr", "ali@firma.com.tr" or a web address. Returns {domain} or {error}.
+export function readCompanyDomain(input) {
+  const host = input.trim().toLowerCase().replace(/^[a-z]+:\/\//, "").replace(/[/?#].*$/, "").replace(/^.*@/, "").replace(/^www\./, "").replace(/\.$/, "");
+  if (!/^[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+$/u.test(host) || !splitHost(host).suffix || !splitHost(host).domain) {
+    return { error: `“${input.trim()}” geçerli bir alan adı değil. Örnek: firma.com.tr` };
+  }
+  if (rules.freeMail.includes(registeredDomain(host))) return { error: `${host} herkese açık bir e-posta hizmeti. Şirkete ait bir alan adı yazın.` };
+  return { domain: toUnicode(host) };
+}
+
+// Gmail puts its own Authentication-Results on top. DMARC covers the From domain by definition;
+// a DKIM pass counts only when the signature belongs to the same domain.
+function verified(headers, domain) {
+  const result = first(headers, "authentication-results") ?? "";
+  if (!/^\s*mx\.google\.com\s*;/i.test(result)) return false;
+  // Comments can hold text chosen by the sender.
+  const checks = result.replace(/\([^()]*\)/g, " ").split(";").slice(1).map((c) => c.trim().toLowerCase());
+  return checks.some((check) => {
+    const value = (key) => toUnicode(new RegExp(`(?:^|\\s)${key}=(\\S+)`).exec(check)?.[1].split("@").at(-1) ?? "");
+    if (/^dmarc\s*=\s*pass\b/.test(check)) return value("header\\.from") === domain;
+    return /^dkim\s*=\s*pass\b/.test(check) && (value("header\\.i") === domain || value("header\\.d") === domain);
+  });
+}
+
+export function checkCompany({ headers }, domains) {
+  if (!domains.length) return null;
+  const from = readAddress(first(headers, "from"));
+  if (!from.host) return null;
+  const host = toUnicode(from.host);
+  const outcome = (status, domain, finding = null) => ({ status, domain, findings: finding ? [finding] : [] });
+  const finding = (code, points, title, detail) => ({ code, severity: points >= 50 ? "high" : "medium", title, detail, points });
+
+  if (domains.includes(host)) {
+    if (verified(headers, host)) return outcome("verified", host);
+    const auth = readAuthentication(headers);
+    // One failed method next to a passed one is common for forwarded mail.
+    const failed = auth.dmarc === "fail" || (Object.values(auth).includes("fail") && !Object.values(auth).includes("pass"));
+    if (!failed) return outcome("unverified", host);
+    return outcome("forged", host, finding("company_forged", FORGED, "Şirket adresiniz taklit edilmiş olabilir", `${from.address} adresi Gmail'in kimlik doğrulamasını geçemedi`));
+  }
+  const names = companyNames(domains);
+  const parent = domains.find((d) => registeredDomain(d) === registeredDomain(host));
+  if (parent) return outcome("related", parent);
+  const abuse = brandAbuse(from.host, names);
+  if (abuse) return outcome("lookalike", names[abuse[1]][0], finding("company_lookalike", LOOKALIKE, "Gönderen alan adı şirketinizinkine benziyor", `${from.host} ≠ ${names[abuse[1]][0]}`));
+  const label = splitHost(from.host).domain;
+  if (Object.hasOwn(names, label)) return outcome("lookalike", names[label][0], finding("company_same_name", SAME_NAME, "Şirketinizle aynı ad, farklı uzantı", `${from.host} ≠ ${names[label][0]}`));
+  const named = domains.find((d) => from.name.toLowerCase().includes(d));
+  if (named) return outcome("lookalike", named, finding("company_named", NAMED, "Gönderen adında şirketinizin alan adı yazıyor", `“${from.name}” adıyla ${from.address} adresinden gönderilmiş`));
+  return outcome("external", "");
+}
+
+// Links to the company's own sites do not collect the weak points every account link gets, and
+// links to look-alikes of the company count like any other imitated brand.
+export function judgeCompanyLink(result, domains) {
+  if (!result.host) return result;
+  const withFindings = (findings) => ({ ...result, findings, score: combinePoints(findings.map((f) => f.points)) });
+  if (domains.some((d) => under(toUnicode(result.host), d))) return withFindings(result.findings.filter((f) => f.severity !== "low"));
+  const abuse = brandAbuse(result.host, companyNames(domains));
+  if (!abuse) return result;
+  const detail = `${result.host} → taklit edilen alan adı: ${companyNames(domains)[abuse[1]][0]}`;
+  return withFindings([...result.findings, { code: "company_link", severity: "high", title: "Bağlantı şirketinizin alan adını taklit ediyor olabilir", detail, points: LOOKALIKE_LINK }]);
+}

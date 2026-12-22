@@ -1,0 +1,132 @@
+// Plain-language texts for the report page. Pure data in, plain data out; app.js draws it.
+const TEXT = {
+  phishing_language: "Metindeki bu kelime ve kalıplar, modelin öğrendiği phishing örneklerinde daha sık geçiyor. Gerçek hesap bildirimleri de aynı kelimeleri kullanabilir.",
+  ip_host: "Kurumlar bağlantılarında alan adı kullanır. Çıplak bir IP adresi, sitenin kime ait olduğunu gizler.",
+  very_long_url: "Çok uzun adreslerde asıl hedefi fark etmek zorlaşır. Bültenlerin takip bağlantıları da uzundur, bu yüzden zayıf bir işarettir.",
+  long_url: "Uzun adreslerde asıl hedefi fark etmek zorlaşır. Normal bağlantılarda da sık görülür.",
+  no_https: "Bağlantı şifresiz. Bu sayfaya yazılan bilgiler yolda okunabilir.",
+  shortener: "Kısaltılmış bağlantı, tıklamadan önce nereye gittiğinizi görmenizi engeller.",
+  userinfo: "Adreste @ işaretinden önceki kısım yalnızca süstür. Tarayıcı, @ işaretinden sonraki siteye gider.",
+  odd_port: "Normal siteler bu bağlantı noktasını kullanmaz.",
+  idn_host: "Alan adındaki özel harfler, tanıdık bir adrese benzeyen sahte adres oluşturmak için kullanılabilir.",
+  many_subdomains: "Uzun alt alan adları, adresin sonundaki gerçek siteyi gözden kaçırmanıza yol açabilir.",
+  risky_tld: "Bu uzantı kötü amaçlı sitelerde sık görülür. Aynı uzantıyı kullanan dürüst siteler de vardır.",
+  odd_domain: "Çok sayıda rakam veya tire içeren alan adları, kısa süreli sahte sitelerde sık görülür.",
+  no_public_suffix: "Bu adres, internetteki normal bir alan adına benzemiyor.",
+  brand_lookalike: "Alan adı bilinen bir markaya çok benziyor ama o markanın adresi değil. Sahte giriş sayfalarında yaygın bir yöntemdir.",
+  brand_embedded: "Adreste marka adı geçiyor, ancak alan adı o markanın resmî adresi olarak bilinmiyor.",
+  brand_subdomain: "Marka adı yalnızca adresin başında yazıyor. Sitenin gerçek sahibi, adresin sonundaki alan adıdır.",
+  sensitive_host: "Alan adında giriş, hesap veya ödeme çağrıştıran bir kelime var. Sahte giriş sayfaları güven vermek için bunu kullanır.",
+  sensitive_path: "Bağlantı giriş, hesap veya ödeme çağrıştıran bir kelime içeriyor. Gerçek hesap bağlantılarında da görülür, bu yüzden zayıf bir işarettir.",
+  open_redirect: "Bağlantı sizi önce bir adrese, oradan başka bir siteye götürüyor. Son durak ilk bakışta görünmez.",
+  obfuscated: "Adresin bir kısmı kodlanmış veya görünmez karakterler içeriyor. Bu, gerçek hedefi gizlemek için kullanılabilir.",
+  dangerous_file: "Bağlantı, bilgisayarınızda program çalıştırabilecek bir dosyaya gidiyor.",
+  malformed_url: "Adres bozuk yazılmış. Bazı saldırılarda filtreleri atlatmak için böyle yapılır.",
+  dangerous_scheme: "Bu bağlantı bir siteyi açmak yerine tarayıcıda kod çalıştırabilir.",
+  text_mismatch: "Bağlantıda yazan adres ile gideceğiniz adres aynı değil. Phishing e-postalarında sık görülür, bazı takip bağlantılarında da olur.",
+  reply_to_mismatch: "Yanıtınız, e-postayı gönderenden farklı bir adrese gider.",
+  return_path_mismatch: "Teslim hataları başka bir alan adına dönüyor. Bültenlerde normaldir.",
+  display_name_address: "Görünen adda bir adres yazıyor ama e-posta başka bir adresten gelmiş.",
+  display_name_brand: "Gönderen kendini bilinen bir marka olarak tanıtıyor, ancak adresi o markanın bilinen alan adlarından değil.",
+  sender_brand_abuse: "Gönderenin alan adı bilinen bir markayı taklit ediyor olabilir.",
+  spf_fail: "Gönderen sunucu, bu alan adı adına e-posta göndermeye yetkili görünmüyor.",
+  dkim_fail: "E-postanın dijital imzası doğrulanamadı. İçerik yolda değişmiş veya imza sahte olabilir.",
+  dmarc_fail: "E-posta, görünen alan adının kendi doğrulama kuralını geçemedi.",
+  company_forged: "Gönderen sizin şirketinizin adresini yazmış, ancak Gmail e-postanın gerçekten oradan geldiğini doğrulayamadı. Yönetici veya İK adına gönderilen sahte e-postalarda sık görülür.",
+  company_lookalike: "Alan adı şirketinizinkini andırıyor ama aynı değil. Saldırganlar çalışanları kandırmak için benzer alan adları alır.",
+  company_same_name: "Ad aynı, uzantı farklı. Şirketinize ait başka bir alan adıysa ayarlara ekleyin.",
+  company_named: "Gönderen adında şirketinizin alan adı yazıyor, ama e-posta başka bir adresten gelmiş.",
+  company_link: "Bağlantı, şirketinizin sitesine benzeyen başka bir siteye gidiyor. Sahte giriş sayfası olabilir.",
+  cue_urgency: "Acele ettirmek, düşünmeden tıklamanızı sağlamak için sık kullanılır.",
+  cue_threat: "Hesabı kaybetme korkusu, kişiyi hemen işlem yapmaya iter.",
+  cue_verification: "Phishing e-postaları sık sık hesabınızı veya kimliğinizi doğrulamanızı ister. Gerçek hizmetler de böyle bildirimler gönderir.",
+  cue_credentials: "Parola veya giriş uyarıları, sahte giriş sayfasına yönlendirmek için sık taklit edilir.",
+  cue_payment: "Ödeme bilgisi istemek, kart bilgilerini ele geçirmenin yaygın bir yoludur.",
+  cue_click: "E-posta sizi bir bağlantıya yönlendiriyor. Bağlantının nereye gittiğine bakmadan tıklamayın.",
+  cue_reward: "Beklenmedik ödül veya para vaadi, dolandırıcılıkta sık kullanılır.",
+};
+const HEADLINE = {
+  Phishing: "Bu e-posta phishing olabilir",
+  Suspicious: "Bu e-postada bazı risk işaretleri var",
+  Legitimate: "Belirgin bir phishing işareti bulunmadı",
+  Unknown: "Bu e-posta değerlendirilemedi",
+};
+const DRIVER = { content: "metnin dili", url: "bağlantılar", header: "gönderen bilgileri", company: "şirket alan adı kontrolü" };
+const STRONG = new Set(["high", "medium"]);
+
+const under = (host, domain) => Boolean(domain) && (host === domain || host.endsWith(`.${domain}`));
+
+function summarize({ category, modules, company }) {
+  if (category === "Legitimate" && company?.status === "verified") return "Gönderen şirketinizden olduğu için metindeki kelimeler skoru az etkiledi. Beklemediğiniz bir istek varsa yine de kişiyi arayıp sorun.";
+  if (category === "Unknown") return "Metin okunamadı ve başka güçlü bir işaret de bulunmadı. Bu, e-postanın güvenli olduğu anlamına gelmez.";
+  if (category === "Legitimate") return "İncelenen bilgilerde güçlü bir risk işareti yok. Bu, e-postanın kesin olarak güvenli olduğu anlamına gelmez.";
+  const [top] = Object.entries(modules).filter(([, m]) => m.available).sort(([, a], [, b]) => b.share - a.share)[0];
+  const strongElsewhere = ["url", "header", "company"].some((k) => modules[k]?.findings.some((f) => STRONG.has(f.severity)));
+  if (top === "content" && !strongElsewhere) {
+    return "Skoru yükselten neredeyse yalnızca metindeki kelimeler. Bağlantılarda ve gönderende güçlü bir risk işareti bulunmadı. Sıradan hesap ve kargo bildirimleri de bu yüzden yüksek puan alabiliyor.";
+  }
+  return `Skoru en çok ${DRIVER[top]} yükseltti.`;
+}
+
+// Points in favour of the message. None of them proves that it is safe, and the page says so.
+function reassuring({ modules: { url, header } }) {
+  const points = [];
+  const host = (header.details.from_address ?? "").split("@")[1] ?? "";
+  const links = url.details.urls.filter((u) => u.domain);
+  if (host && links.length && links.every((u) => under(host, u.domain))) {
+    points.push(`Bağlantıların tamamı, gönderen adresiyle aynı alan adına gidiyor: ${links[0].domain}`);
+  }
+  if (links.length && !url.findings.some((f) => STRONG.has(f.severity))) {
+    points.push("Bağlantılarda marka taklidi veya gizlenmiş hedef gibi güçlü bir işaret bulunmadı.");
+  }
+  const passed = ["spf", "dkim", "dmarc"].filter((k) => header.details[k] === "pass").map((k) => k.toUpperCase());
+  if (passed.length) points.push(`${passed.join(", ")} doğrulaması başarılı.`);
+  return points;
+}
+
+// Only the Chrome extension knows the company's domains.
+const COMPANY = {
+  verified: (d) => `Gönderen şirketinizden: ${d} adresi Gmail'in kimlik doğrulamasından geçti. Bu yüzden metindeki kelimelerin skora etkisi dörtte bire indirildi. Bağlantı uyarıları tam ağırlıkla sayılır, çünkü gerçek bir çalışanın hesabı da ele geçirilmiş olabilir.`,
+  unverified: (d) => `Gönderen adresi ${d} alan adını kullanıyor, ancak bunun gerçek olduğu doğrulanamadı. Adres taklit edilebildiği için skor düşürülmedi.`,
+  related: (d) => `Gönderen, ${d} ile aynı ana alan adını kullanıyor ama ayarlardaki adresle birebir aynı değil. Skor değişmedi. Bu adres de şirketinizinse ayarlara ekleyin.`,
+  forged: (d) => `Gönderen adresi ${d} alan adını kullanıyor, ancak Gmail'in kimlik doğrulamasını geçemedi.`,
+  lookalike: (d) => `Gönderen şirketinizden değil, ama adı veya alan adı ${d} ile karıştırılabilir.`,
+  external: () => "Bu e-posta şirketinizin dışından geldi.",
+};
+
+function unchecked({ source, modules: { content, header } }) {
+  const items = [];
+  if (!content.available) items.push("E-postanın metni: çok kısa ya da dili desteklenmiyor. Skora katılmadı.");
+  const known = ["spf", "dkim", "dmarc"].some((k) => header.details[k] && header.details[k] !== "unknown");
+  if (!known && source === "gmail") {
+    items.push("Gönderenin gerçekliği: SPF, DKIM, DMARC ve Reply-To bilgisi okunamadı. Gmail'de e-postanın üç nokta menüsünden “Orijinali göster”i açarak bakabilirsiniz.");
+  } else if (!known) {
+    items.push("Gönderenin gerçekliği: SPF, DKIM ve DMARC sonucu yok.");
+  }
+  items.push("Ekler ve bağlantıların açtığı sayfalar: hiçbiri açılmaz.");
+  return items;
+}
+
+function steps(category) {
+  if (category === "Legitimate") return ["Beklemediğiniz bir istek varsa yine de göndereni başka bir kanaldan doğrulayın.", "Parola veya kart bilginizi e-postadaki bir bağlantı üzerinden girmeyin."];
+  return [
+    "Doğrulayana kadar bağlantılara tıklamayın, ekleri açmayın ve yanıt vermeyin.",
+    "Hizmeti kullanıyorsanız adresini tarayıcıya kendiniz yazın ve bildirimi hesabınızda arayın.",
+    "Gönderenin tam adresine bakın. Bu e-postayı bekliyor muydunuz?",
+    "Tıklayıp parola girdiyseniz parolanızı hemen gerçek siteden değiştirin.",
+  ];
+}
+
+export function explain(result) {
+  const reasons = result.reasons.map((r) => ({ ...r, why: TEXT[r.code] ?? "" }));
+  return {
+    headline: result.category === "Legitimate" && result.company?.status === "verified" ? "Risk düzeyi düşük" : HEADLINE[result.category],
+    summary: summarize(result),
+    company: result.company ? COMPANY[result.company.status](result.company.domain) : "",
+    scored: reasons.filter((r) => !r.code.startsWith("cue_")),
+    cues: reasons.filter((r) => r.code.startsWith("cue_")),
+    reassuring: reassuring(result),
+    unchecked: unchecked(result),
+    steps: steps(result.category),
+  };
+}

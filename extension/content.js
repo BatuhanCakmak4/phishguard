@@ -1,5 +1,5 @@
-// Adds the check button above each open message. Text from the message or the server is only ever
-// inserted as text nodes, never as HTML.
+// Adds the check button above each open message. Text from the message is only ever inserted
+// as text nodes, never as HTML.
 const CATEGORY = { Phishing: "Phishing olabilir", Suspicious: "Şüpheli", Legitimate: "Risk işareti az", Unknown: "Değerlendirilemedi" };
 const ADVICE = {
   Phishing: "Bağlantılara tıklamayın, bilgi paylaşmayın.",
@@ -8,6 +8,14 @@ const ADVICE = {
   Unknown: "Skor üretmek için yeterli bilgi yok.",
 };
 const SEVERITY = { high: "Yüksek", medium: "Orta", low: "Düşük", info: "Bilgi" };
+const COMPANY = {
+  verified: "Şirketinizden, kimliği doğrulandı",
+  unverified: "Şirket adresinizi kullanıyor ama doğrulanamadı",
+  related: "Şirketinizin alan adına bağlı farklı bir adres",
+  forged: "Şirket adresiniz taklit edilmiş olabilir",
+  lookalike: "Şirketinizden değil, adı benziyor",
+  external: "Şirket dışından geldi",
+};
 const SHOWN = 4;
 
 const sheet = new CSSStyleSheet();
@@ -30,8 +38,9 @@ sheet.replaceSync(`
   li { display: grid; grid-template-columns: 62px 1fr; gap: 10px; padding: 7px 0; border-top: 1px solid #e6ebed; overflow-wrap: anywhere; }
   .sev { color: #5b6b74; font-size: 13px; } .sev.high { color: #b3261e; font-weight: 600; } .sev.medium { color: #8a5a00; font-weight: 600; }
   li .muted { display: block; }
+  .company { margin-top: 10px; font-weight: 600; } .company.verified { color: #1b6e3c; } .company.forged, .company.lookalike { color: #b3261e; } .company.external, .company.related, .company.unverified { color: #51616a; }
   .notes { display: grid; gap: 4px; margin-top: 10px; }
-  .foot { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 12px; } a { color: #0f6e66; }
+  .foot { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 12px; }
   .error { color: #b3261e; margin-top: 8px; }
 `);
 
@@ -61,19 +70,21 @@ function reasonList(reasons) {
   return list;
 }
 
-function resultCard({ result, url }, partial, again) {
+function resultCard({ result, id }, clipped, again) {
   const notes = [];
   if (!result.modules.content.available) notes.push("Metin skora katılmadı: çok kısa ya da dili desteklenmiyor. Yalnızca bağlantılar ve gönderen incelendi.");
-  if (!url) notes.push("Bilgisayarınızda PhishGuard'ın eski sürümü çalışıyor, bu yüzden açıklama sayfası açılamıyor. PhishGuard'ı kapatın, güncelleyin ve yeniden başlatın.");
-  if (partial) notes.push("E-posta çok uzun olduğu için yalnızca görünen ilk bölümü incelendi.");
+  if (clipped) notes.push("E-posta çok uzun olduğu için yalnızca görünen ilk bölümü incelendi.");
   notes.push("Bu kesin bir sonuç değildir. Skor yalnızca risk düzeyini gösterir ve yanlış alarm verebilir.");
+  const company = result.company ? COMPANY[result.company.status] : null;
+  const open = () => chrome.runtime.sendMessage({ type: "open", id }).catch(() => {});
   return el("div", { class: `card ${result.category}` },
     el("div", { class: "top", role: "status" },
       el("div", { class: "score" }, result.score === null || result.category === "Unknown" ? "–" : String(Math.round(result.score)), el("small", {}, " / 100")),
-      el("div", {}, el("div", { class: "category" }, CATEGORY[result.category] ?? result.category), el("p", {}, ADVICE[result.category] ?? ""))),
+      el("div", {}, el("div", { class: "category" }, CATEGORY[result.category] ?? result.category), el("p", {}, result.category === "Legitimate" && result.company?.status === "verified" ? "Gönderen doğrulandı, risk düzeyi düşük." : ADVICE[result.category] ?? ""))),
+    company ? el("p", { class: `company ${result.company.status}` }, company) : null,
     reasonList(result.reasons),
     el("div", { class: "notes" }, ...notes.map((n) => el("p", { class: "muted" }, n))),
-    el("div", { class: "foot" }, url ? el("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, "Neden? Açıklamayı aç") : null,
+    el("div", { class: "foot" }, el("button", { class: "again", onclick: open }, "Neden? Açıklamayı aç"),
       el("button", { class: "again", onclick: again }, "Yeniden kontrol et")));
 }
 
@@ -85,16 +96,17 @@ function addPanel(message, body) {
   async function run() {
     const button = el("button", { class: "check", disabled: "" }, "Kontrol ediliyor…");
     root.replaceChildren(button);
-    let answer, partial;
+    let answer, clipped;
     try {
       const read = readMessage(message);
-      partial = read.partial;
+      clipped = read.clipped;
+      Object.assign(read.email.headers, await readOriginalHeaders(message, read.address));
       answer = await chrome.runtime.sendMessage({ type: "check", email: read.email });
     } catch {
       // Typical after the extension was updated while Gmail stayed open.
       answer = { error: "E-posta okunamadı. Gmail sayfasını yenileyip yeniden deneyin." };
     }
-    if (answer?.result) root.replaceChildren(resultCard(answer, partial, run));
+    if (answer?.result) root.replaceChildren(resultCard(answer, clipped, run));
     else idle(answer?.error ?? "Beklenmeyen bir hata oluştu.");
   }
   function idle(error) {

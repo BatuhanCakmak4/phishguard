@@ -1,0 +1,286 @@
+"""The extension's JavaScript analysis has to give the same result as the Python version."""
+
+import json
+import random
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+from scripts import build_extension
+
+from phishguard.content.preprocessing import normalize, tokenize
+from phishguard.detector import Detector
+from phishguard.parsing import _merge_links
+from phishguard.schemas import Link, ParsedEmail
+from phishguard.url.analyzer import analyze_link, detect_brand_abuse, registered_domain
+from phishguard.url.extractor import extract_urls_from_text
+
+ROOT = Path(__file__).parents[1]
+pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="needs Node.js")
+
+TEXTS = [
+    "Urgent action required: verify your account within 24 hours or it will be suspended. Click here now.",
+    "Hi team, the meeting notes are attached. Let me know what you think before Friday, thanks.",
+    "You have a new Credly account. If you prefer not to receive emails like this, you may unsubscribe.",
+    "Your parcel is on its way. Track it at https://www.dhl.com/track?id=81 or call +90 (212) 555 12 34.",
+    "Merhaba, geçen toplantının notlarını ekledim. Görüşlerinizi cuma gününden önce yazın.",
+    "HESABINIZ ASKIYA ALINDI! Kimliğinizi doğrulamak için hemen buraya tıklayın. Acil: 24 saat içinde",
+    "ACİL ödeme: şifrenizi yenileyin, KAZANDINIZ, İstanbul Iğdır ısı İSİM",
+    "Pay $1,200.50 or 300 USD, 45 TL or €99 by 12/05/2026 to ali.veli+x@example.co.uk",
+    "ｆｕｌｌｗｉｄｔｈ ver\u200bify y\u00adour acc\u2060ount don’t ‘quote’ ½ ² x² Ⅷ naïve café e\u0301",
+    "ΟΔΥΣΣΕΥΣ Straße ﬁle ĳ ǅ 中文 字符 кириллица пароль العربية १२३ 42nd a1b2 _under_score_",
+    "Visit www.example.com, paypa1.com/login. Or (see http://a.example/x_(y)) hxxp://evil[.]example/a",
+    "password has expired; payment failed: unpaid invoice!! claim your gift card, you have been selected",
+    "",
+    "ok",
+    "\x1c tab\tnew\nline\x85next\u2028sep\u3000wide",
+]
+LINKS = [
+    ("https://www.paypal.com/signin", "PayPal"),
+    ("http://paypal.com.account-verify.example.xyz/login", "www.paypal.com/login"),
+    ("https://paypa1.com", None),
+    ("http://раypal.com/", "paypal.com"),
+    ("http://xn--pypal-4ve.com/login", None),
+    ("https://xn--mnchen-3ya.de/", "münchen.de"),
+    ("https://xn--zzzz99999-/", None),
+    ("http://192.168.4.7/login", None),
+    ("http://0x7f000001/", None),
+    ("http://2130706433/", None),
+    ("http://0177.0.0.1/", None),
+    ("http://09.1.1.1/", None),
+    ("http://1.2.3/", None),
+    ("http://[2001:DB8:0:0::1]:8080/a", None),
+    ("http://[zz]/", None),
+    ("https://paypal.com@evil.example/%70%61ssword", None),
+    ("https://user:pw@host.example:99999/", None),
+    ("https://host.example:abc/", None),
+    ("https://host.example:/", None),
+    ("https://amazon.nl/", None),
+    ("https://amazon.co.jp/ap/signin", None),
+    ("https://amazon-destek.com.tr", None),
+    ("https://secure.garantibbva.com.tr.guncelle.top", "garantibbva.com.tr"),
+    ("https://bit.ly/3xYz", None),
+    ("https://a.b.c.d.example.com/fatura.exe", None),
+    ("https://example.com/r?url=https%3A%2F%2Fevil.example", None),
+    ("https://example.com/r?next=https://evil.example#frag?x=1", None),
+    ("https://example.com/" + "%41" * 12, None),
+    ("https://example.com/" + "a" * 80, None),
+    ("https://example.com/%ff%fe/ho%C5%9Fgeldin", None),
+    ("https://example.com/" + "😀" * 40, None),
+    ("javascript:alert(1)", None),
+    ("data:text/html,x", None),
+    ("http:///nohost", None),
+    ("www.city.kawasaki.jp", None),
+    ("https://a.b.kobe.jp/x", None),
+    ("https://foo.ck", None),
+    ("https://www.ck/x", None),
+    ("https://localhost/x", None),
+    ("https://my-long-odd-name.example.co.uk/", None),
+    ("https://promo20261234.click", None),
+    ("https://rnicrosoft.com", None),
+    ("https://micorsoft.com/account", None),
+    ("https://user.github.io/x", "github.io"),
+    ("//example.com/x", None),
+    ("https://exa\nmple.com/pa\tth", None),
+    ("https://EXAMPLE.com./A", "Example.com"),
+    ("https://example。com/x", None),
+    ("https://example.com/\u200bx", None),
+    ("ftp://files.example.com/a.zip", None),
+    ("tel-link", "call us"),
+    ("https://şirket.com.tr/giriş", "şirket.com.tr"),
+]
+SENDERS = [
+    "Credly <admin@credly.com>",
+    '"PayPal Support" <help@evil.example>',
+    '"Ali \\"X\\" Veli" <ali@example.com>',
+    '"info@paypal.com" <x@evil.example>',
+    "bare@example.com.tr",
+    "DHL Express <noreply@dhl-kargo.top>",
+    "",
+    "only a name",
+]
+AUTH = [
+    None,
+    "mx.google.com; dkim=pass header.i=@a.com; spf=softfail (x) smtp.mailfrom=b.com; dmarc=fail (p=NONE)",
+    "mx.google.com; spf=pass smtp.mailfrom=a.com; dkim=fail; dkim=pass header.i=@c.com; dmarc=pass",
+]
+
+
+def run(**payload) -> dict:
+    process = subprocess.run(
+        ["node", str(ROOT / "tests" / "engine_runner.mjs")],
+        input=json.dumps(payload),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=60,
+    )
+    assert process.returncode == 0, process.stderr
+    return json.loads(process.stdout)
+
+
+def close(a, b, path="") -> None:
+    """Compare nested results; numbers may differ in the last printed digit."""
+    if isinstance(a, dict):
+        a, b = ({k: v for k, v in sorted(x.items(), key=lambda i: i[0] == "score")} for x in (a, b))
+    if isinstance(a, dict) and isinstance(b, dict):
+        assert a.keys() == b.keys(), path
+        for key in a:
+            close(a[key], b[key], f"{path}/{key}")
+    elif isinstance(a, list) and isinstance(b, list):
+        assert len(a) == len(b), f"{path}: {a} != {b}"
+        for i, pair in enumerate(zip(a, b, strict=True)):
+            close(*pair, f"{path}/{i}")
+    elif isinstance(a, int | float) and isinstance(b, int | float):
+        assert a == pytest.approx(b, abs=0.11 if path.endswith(("share", "/score")) else 0.0011), path
+    else:
+        assert a == b, path
+
+
+def test_generated_files_are_current(tmp_path):
+    build_extension.build(tmp_path)
+    for name in ("data/model.json", *(f"shared/{n}" for n in build_extension.SHARED)):
+        same = (tmp_path / name).read_bytes() == (ROOT / "extension" / name).read_bytes()
+        assert same, f"extension/{name} is old: run python scripts/build_extension.py"
+
+    def rules(folder: Path) -> dict:
+        text = (folder / "data" / "rules.js").read_text(encoding="utf-8")
+        data = json.loads(re.search(r"export default (.*);\n$", text, re.S).group(1))
+        data.pop("suffixes")  # changes with every tldextract release
+        return data
+
+    assert rules(tmp_path) == rules(ROOT / "extension"), "run python scripts/build_extension.py"
+
+
+def test_text_is_split_the_same_way():
+    assert run(texts=TEXTS)["tokens"] == [tokenize(normalize(t)) for t in TEXTS]
+
+
+def test_links_get_the_same_findings():
+    ours = run(links=LINKS)["links"]
+    for (url, text), result in zip(LINKS, ours, strict=True):
+        close(analyze_link(Link(url, text)), result, url)
+
+
+def test_hosts_get_the_same_domain_and_brand():
+    hosts = [h for url, _ in LINKS if (h := re.sub(r"^\w+://|[/:@?#].*$", "", url).strip().lower())]
+    expected = [[registered_domain(h), list(a) if (a := detect_brand_abuse(h)) else None] for h in hosts]
+    assert run(hosts=hosts)["hosts"] == expected
+
+
+def test_whole_messages_get_the_same_result():
+    detector, rng, messages, expected = Detector.load(), random.Random(7), [], []
+    for i in range(120):
+        subject = rng.choice(TEXTS)[:60].strip()
+        body = "\n".join(rng.sample(TEXTS, rng.randint(1, 4)))
+        anchors = [link for link in rng.sample(LINKS, rng.randint(0, 3)) if link[0] != "tel-link"]
+        headers = {}
+        for name, value in (
+            ("subject", subject),
+            ("from", rng.choice(SENDERS)),
+            ("reply-to", rng.choice([*SENDERS, "", ""])),
+            ("return-path", rng.choice(["", "<bounce@mail.example.com>"])),
+            ("authentication-results", AUTH[i % 3]),
+        ):
+            if value:
+                headers[name] = [value]
+        messages.append(
+            {
+                "subject": subject,
+                "body": body,
+                "anchors": [{"url": u, "text": t} for u, t in anchors],
+                "headers": headers,
+            }
+        )
+        own = [Link(re.sub(r"[\t\r\n]", "", u), t) for u, t in anchors]
+        links = _merge_links(own, extract_urls_from_text(body))
+        expected.append(detector.analyze(ParsedEmail(subject, body, links, headers)))
+    for i, (ours, theirs) in enumerate(zip(run(messages=messages)["results"], expected, strict=True)):
+        assert ours.pop("company") is None
+        theirs.pop("disclaimer")
+        close(json.loads(json.dumps(theirs)), ours, f"message {i}")
+
+
+# --- Company domains exist only in the extension ---
+
+NOTICE = "Your account was created. Please verify your account now and update your password: click here"
+PASS = "mx.google.com; dkim=pass header.i=@firma.com.tr header.s=s1; spf=pass smtp.mailfrom=firma.com.tr; "
+PASS += "dmarc=pass (p=REJECT sp=REJECT dis=NONE) header.from=firma.com.tr"
+
+
+def company(sender, auth=None, anchors=(), domains=("firma.com.tr",)):
+    headers = {"from": [sender]} | ({"authentication-results": [auth]} if auth else {})
+    message = {"subject": "", "body": NOTICE, "headers": headers, "company": list(domains)}
+    return run(messages=[message | {"anchors": [{"url": u, "text": t} for u, t in anchors]}])["results"][0]
+
+
+def test_verified_company_sender_lowers_the_score_clearly():
+    before = company("IT <it@firma.com.tr>", PASS, domains=())
+    after = company("IT <it@firma.com.tr>", PASS)
+    assert before["category"] == "Phishing" and after["category"] == "Legitimate"
+    assert after["company"] == {"status": "verified", "domain": "firma.com.tr"}
+    assert after["score"] < before["score"] / 2
+
+
+def test_strong_link_warning_survives_a_verified_sender():
+    link = [("http://paypal.com.evil.example/login", "www.paypal.com")]
+    result = company("IT <it@firma.com.tr>", PASS, link)
+    assert result["company"]["status"] == "verified" and result["category"] == "Phishing"
+
+
+@pytest.mark.parametrize(
+    "auth",
+    [
+        None,
+        # Passed, but for somebody else's domain.
+        "mx.google.com; dkim=pass header.i=@evil.example; spf=pass smtp.mailfrom=evil.example",
+        "mx.google.com; dkim=pass header.i=@firma.com.tr.evil.example",
+        "mx.google.com; spf=pass (evil dkim=pass header.i=@firma.com.tr) smtp.mailfrom=evil.example",
+        # Not written by Gmail.
+        PASS.replace("mx.google.com", "mail.evil.example"),
+        "mx.google.com; dmarc=pass header.from=mail.firma.com.tr",
+    ],
+)
+def test_unverified_company_address_earns_nothing(auth):
+    result = company("IT <it@firma.com.tr>", auth)
+    assert result["company"]["status"] == "unverified"
+    assert result["score"] == company("IT <it@firma.com.tr>", auth, domains=())["score"]
+
+
+@pytest.mark.parametrize(
+    ("sender", "auth", "status"),
+    [
+        ("IT <it@firma.com.tr>", "mx.google.com; spf=fail; dmarc=fail header.from=firma.com.tr", "forged"),
+        ("IT <it@firma-destek.com>", None, "lookalike"),
+        ("IT <it@firma.com.co>", None, "lookalike"),
+        ("it@firma.com.tr <x@example.com>", None, "lookalike"),
+        ("IT <it@firma.com.tr.example.com>", None, "lookalike"),
+        ("IT <it@mail.firma.com.tr>", PASS, "related"),
+        ("Ayşe <ayse@example.com>", None, "external"),
+    ],
+)
+def test_other_senders(sender, auth, status):
+    result, plain = company(sender, auth), company(sender, auth, domains=())
+    assert result["company"]["status"] == status
+    if status in ("forged", "lookalike"):
+        assert result["score"] > plain["score"]
+    else:
+        assert result["score"] == plain["score"]
+
+
+def test_links_to_company_lookalikes_raise_the_score():
+    link = [("https://firma-giris.com/", None)]
+    result = company("Ayşe <ayse@example.com>", None, link)
+    assert "company_link" in [r["code"] for r in result["reasons"]]
+    own = company("Ayşe <ayse@example.com>", None, [("http://portal.firma.com.tr/account", None)])
+    assert own["modules"]["url"]["score"] == 0
+
+
+def test_company_domain_input():
+    good = ["@firma.com.tr", " Ali@Firma.com.tr ", "https://www.firma.com.tr/iletisim", "mail.firma.com.tr"]
+    bad = ["gmail.com", "com.tr", "firma", "", "a b.com"]
+    answers = run(domains=good + bad)["domains"]
+    assert [a.get("domain") for a in answers] == ["firma.com.tr"] * 3 + ["mail.firma.com.tr"] + [None] * 5
+    assert all(a["error"] for a in answers[4:])
