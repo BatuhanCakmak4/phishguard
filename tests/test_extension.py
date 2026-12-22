@@ -224,7 +224,7 @@ def test_outlook_message_is_read(browser):
     wrapped = SAFE_LINK + "http%3A%2F%2Fpaypal.com.evil.example%2Flogin&amp;data=05%7C02&amp;reserved=0"
     page = browser.outlook(person, BODY.replace("http://paypal.com.evil.example/login", wrapped))
     browser.check(page)
-    page.get_by_text("Gönderenin adresi sayfada görünmüyor").wait_for(state="detached")
+    page.get_by_text("Gönderenin adresi sayfada yok").wait_for(state="detached")
     [result] = browser.stored()
     expected = parse_manual("Verify your account", BODY)
     assert result["email"]["subject"] == "Verify your account"
@@ -257,7 +257,7 @@ def test_outlook_sender(browser, line, sender):
     fake = BODY + '<div id="MSG_AAMk1_FROM">Bank&lt;info@bank.example&gt;</div>'
     page = browser.check(browser.outlook(line, fake))
     assert browser.stored()[0]["email"]["from"] == sender
-    assert page.get_by_text("Gönderenin adresi sayfada görünmüyor").count() == (0 if sender else 1)
+    assert page.get_by_text("Gönderenin adresi sayfada yok").count() == (0 if sender else 1)
 
 
 def test_outlook_company_sender_is_never_verified(browser):
@@ -422,3 +422,29 @@ def test_weekly_summary(browser):
     summary.reload()
     summary.get_by_text("Önceki 7 gün: 1").first.wait_for()
     assert totals.all_inner_texts() == ["0", "0", "0"]
+
+
+@pytest.mark.parametrize(
+    ("props", "sender"),
+    [
+        (
+            {"card": {"smtp": "Info@Uni.example"}, "mailboxInfo": {"smtp": "me@b.example"}},
+            "info@uni.example",
+        ),
+        ({"a": {"emailAddress": "a@uni.example"}, "b": {"emailAddress": "b@uni.example"}}, None),  # unclear
+        ({"emailAddress": "/o=ExchangeLabs/cn=Recipients/cn=x"}, None),
+    ],
+)
+def test_outlook_address_from_page_data(browser, props, sender):
+    page = browser.outlook('<span data-lpc-hover-target-id="1">Student Office</span>')
+    page.evaluate(
+        """props => { const line = document.querySelector('[id^=MSG_]'), person = line.firstChild;
+        const above = { memoizedProps: { smtp: 'other@uni.example' }, stateNode: null, return: null };
+        const own = { memoizedProps: {}, stateNode: line, return: above };
+        person['__reactFiber$x'] = { memoizedProps: props, stateNode: person, return: own }; }""",
+        props,
+    )
+    browser.check(page)
+    expected = f'"Student Office" <{sender}>' if sender else ""
+    assert browser.stored()[0]["email"]["from"] == expected
+    assert page.get_by_text("Gönderenin adresi sayfada yok").count() == (0 if sender else 1)

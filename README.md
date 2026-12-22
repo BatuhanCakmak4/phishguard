@@ -135,9 +135,8 @@ Doğrulanmış bir çalışandan gelen e-postada bile bağlantı uyarıları tam
 - Otomatik kontrol açıkken eklenti, doğrulama bilgisi için açılan her e-postanın "Orijinali göster" sayfasını Gmail'den ister.
 - Bağlantı uyarısı sağ tık menüsünden açılan bağlantılarda çıkmaz.
 - Outlook, SPF, DKIM, DMARC ve Reply-To bilgisini sayfada göstermez. Bu yüzden Outlook'ta hiçbir gönderen doğrulanmış sayılmaz ve şirket adresi skoru düşürmez. Taklit ve benzer alan adı uyarıları çalışır.
-- Outlook bazı gönderenlerin yalnızca adını gösterir. O zaman gönderen incelenmez ve kart bunu söyler.
+- Outlook bazı gönderenlerin yalnızca adını gösterir. Eklenti adresi sayfanın kendi verisinde arar. Bulamazsa gönderen, şirket alan adı ve ilk kez yazan kontrolleri yapılmaz, "Yanlış alarm" düğmesi de çıkmaz. Kart bunu söyler.
 - Bilgisayara kurulan Outlook uygulamasında çalışmaz.
-- Outlook desteği gerçek bir hesapta değil, Outlook'u taklit eden test sayfasında denendi.
 - Gmail veya Outlook sayfa yapısını değiştirirse düğme kaybolabilir. İlgili seçiciler [`gmail.js`](extension/gmail.js), [`gmail-original.js`](extension/gmail-original.js) ve [`outlook.js`](extension/outlook.js) dosyalarının başındadır.
 - Analiz kodu JavaScript'e taşınmıştır. Testler aynı e-postalarda Python sürümüyle aynı sonucu verdiğini denetler. Şirket kuralları yalnızca eklentide vardır.
 - Modeli, kuralları veya ortak arayüz dosyalarını değiştirdikten sonra `python scripts/build_extension.py` çalıştırın.

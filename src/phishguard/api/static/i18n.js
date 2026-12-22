@@ -41,7 +41,7 @@
     "Şirket dışından geldi": "From outside your company",
     "Metin skora katılmadı: çok kısa ya da dili desteklenmiyor. Yalnızca bağlantılar ve gönderen incelendi.": "The text was not scored: it is too short or its language is not supported. Only the links and the sender were checked.",
     "E-posta çok uzun olduğu için yalnızca görünen ilk bölümü incelendi.": "The email is very long, so only the visible first part was checked.",
-    "Gönderenin adresi sayfada görünmüyor, bu yüzden gönderen incelenmedi.": "The page does not show the sender's address, so the sender was not checked.",
+    "Gönderenin adresi sayfada yok. Gönderen, şirket alan adı ve ilk kez yazan kontrolleri yapılmadı.": "The page does not contain the sender's address. The sender, company domain and first-time checks were skipped.",
     "Bu kesin bir sonuç değildir. Skor yalnızca risk düzeyini gösterir ve yanlış alarm verebilir.": "This is not a definite result. The score only shows a level of risk and can be a false alarm.",
     "E-posta okunamadı. Sayfayı yenileyip yeniden deneyin.": "The email could not be read. Reload the page and try again.",
     "E-posta incelenirken bir hata oluştu.": "Something went wrong while checking the email.",

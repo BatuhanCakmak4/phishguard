@@ -107,7 +107,7 @@ function resultCard({ result, id }, { clipped, address }, again, trust) {
   const notes = [];
   if (!result.modules.content.available) notes.push(t("Metin skora katılmadı: çok kısa ya da dili desteklenmiyor. Yalnızca bağlantılar ve gönderen incelendi."));
   if (clipped) notes.push(t("E-posta çok uzun olduğu için yalnızca görünen ilk bölümü incelendi."));
-  if (!address) notes.push(t("Gönderenin adresi sayfada görünmüyor, bu yüzden gönderen incelenmedi."));
+  if (!address) notes.push(t("Gönderenin adresi sayfada yok. Gönderen, şirket alan adı ve ilk kez yazan kontrolleri yapılmadı."));
   notes.push(t("Bu kesin bir sonuç değildir. Skor yalnızca risk düzeyini gösterir ve yanlış alarm verebilir."));
   const company = result.company ? COMPANY[result.company.status] : null;
   const open = () => chrome.runtime.sendMessage({ type: "open", id }).catch(() => {});
