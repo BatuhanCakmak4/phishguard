@@ -1000,5 +1000,3 @@ Bilinen zararlı siteler listesi: [Phishing.Database](https://github.com/Phishin
 Hazır modelin eğitiminde ticari kullanımı yasaklayan veri yoktur. İki eski derlemenin (Enron ve SpamAssassin) ise açık bir lisansı yoktur, satıştan önce bir hukukçuya danışın. Kullanılan veri: Jose Nazario Phishing Corpus, FERB (GECAD), OLTA-TR ve TurkPhish v2 (Çetlenbik ve Süzen), CC BY 4.0; message-corpus, MIT, © 2026 Lee Cheng Wei; LLMGen, Apache 2.0. Tüm kaynaklar ve lisanslar: [docs/DATASET.md](docs/DATASET.md#ticari-kullanım)
 
 
-
-Batu aferin
