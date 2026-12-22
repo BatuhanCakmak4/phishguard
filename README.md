@@ -93,7 +93,7 @@ Komut satırından tek dosya analizi:
 
 ## Gmail eklentisi
 
-Chrome eklentisi, Gmail'de açık e-postanın üstüne **Kontrol et** düğmesi ekler. Skor ve gerekçeler e-postanın yanında görünür.
+Chrome eklentisi, Gmail'de açık e-postanın üstüne **Kontrol et** düğmesi ekler. Skor ve gerekçeler e-postanın yanında görünür. **Neden? Açıklamayı aç** bağlantısı o e-postaya özel sayfayı açar: neden phishing olabilir, neden olmayabilir, ne yapmalı, neler incelenemedi.
 
 <p align="center"><img src="docs/images/gmail-extension.png" width="640" alt="E-postanın üstünde 88 puanlık Phishing sonucu ve gerekçeleri"></p>
 
@@ -106,7 +106,11 @@ Chrome eklentisi, Gmail'de açık e-postanın üstüne **Kontrol et** düğmesi 
 - Kontrol edilen e-postalar PhishGuard geçmişine kaydedilir ve oradan silinebilir.
 - SPF, DKIM, DMARC ve Reply-To bilgisi Gmail sayfasında bulunmadığı için incelenmez. Bunlar için Gmail'den **Orijinali indir** ile alınan EML dosyasını yükleyin.
 - Chrome 144 veya üstü gerekir. Gmail sayfa yapısını değiştirirse düğme kaybolabilir; ilgili seçiciler [`extension/extract.js`](extension/extract.js) dosyasının başındadır.
-- Ekran görüntüsü, Gmail'i taklit eden test sayfasında alınmıştır.
+- Üstteki ekran görüntüsü, Gmail'i taklit eden test sayfasında alınmıştır.
+
+Sıradan bir hesap bildirimi için açıklama sayfası. Bu bir yanlış alarmdır ve sayfa bunun olabileceğini açıkça söyler:
+
+<p align="center"><img src="docs/images/report.png" width="640" alt="65 puanlık sonuç, kesin olmadığı uyarısı, phishing olabileceğini ve olmayabileceğini düşündüren işaretler"></p>
 
 ## Ekranlar
 
