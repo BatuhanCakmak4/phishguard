@@ -16,7 +16,7 @@ DATA_DIR = _path("PHISHGUARD_DATA_DIR", PROJECT_ROOT / "data")
 MODEL_DIR = _path("PHISHGUARD_MODEL_DIR", PROJECT_ROOT / "models")
 DB_PATH = _path("PHISHGUARD_DB", PROJECT_ROOT / "instance" / "phishguard.db")
 
-MODEL_FILE = "content_model.joblib"
+MODEL_FILES = {"en": "content_model.joblib", "tr": "content_model_tr.joblib"}
 SCORING_FILE = "scoring.json"
 METRICS_FILE = "metrics.json"
 
