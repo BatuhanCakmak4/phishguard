@@ -52,6 +52,7 @@ PhishGuard bu ayrıntılara sizin yerinize bakar. Açtığınız e-postanın **d
 - [Araç çubuğu penceresi](#araç-çubuğu-penceresi)
 - [Haftalık özet ve geçmiş](#haftalık-özet-ve-geçmiş)
 - [Dil desteği](#dil-desteği)
+- [Bilgi işlem paneli](#bilgi-işlem-paneli)
 
 ### Otomatik kontrol
 
@@ -208,7 +209,16 @@ Türkçe ve İngilizce e-postalar için ayrı modeller vardır, e-postanın dili
 
 **Nasıl kullanılır?** Eklenti tarayıcınızın diliyle açılır. Menülerin dilini **Ayarlar > Dil** bölümünden değiştirebilirsiniz.
 
-<sub>Ekran görüntüleri eklentinin gerçek çıktısıdır. E-postalar uydurmadır ve Gmail'i temsil eden bir test sayfasında açılmıştır.</sub>
+### Bilgi işlem paneli
+
+Şirketler için, şirketin kendi sunucusunda çalışan bir site. Çalışanların bildirdiği e-postaları ve şirket genelindeki sayıları tek yerde gösterir. Bildirilen e-postalar yalnızca düz metin olarak görünür, bağlantılar tıklanamaz.
+
+**Nasıl kullanılır?** Bilgi işlem ekibi paneli kurar, bekleyen bildirimleri açar ve **Zararlı** ya da **Zararsız** olarak işaretler. Kurulum: [docs/PANEL.md](docs/PANEL.md)
+
+<p align="center"><img src="docs/images/panel/overview.png" width="720" alt="Panelin genel bakış sayfası: kontrol edilen, riskli ve bildirilen e-posta sayıları, günlük çubuklar ve en sık görülen yöntemler"></p>
+<p align="center"><img src="docs/images/panel/reports.png" width="720" alt="Çalışanların bildirdiği e-postalar, PhishGuard skoru ve bilgi işlemin kararı"></p>
+
+<sub>Ekran görüntüleri eklentinin gerçek çıktısıdır. E-postalar ve paneldeki sayılar uydurmadır, e-postalar Gmail'i temsil eden bir test sayfasında açılmıştır.</sub>
 
 ## Gizlilik
 

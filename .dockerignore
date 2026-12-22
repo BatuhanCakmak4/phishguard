@@ -1,0 +1,7 @@
+.git
+data
+instance
+models
+docs
+extension
+**/__pycache__
