@@ -21,21 +21,22 @@ class ModelNotTrainedError(RuntimeError):
 
 
 class Detector:
-    def __init__(self, model: ContentModel, scoring: ScoringConfig) -> None:
-        self.model = model
+    def __init__(self, models: dict[str, ContentModel], scoring: ScoringConfig) -> None:
+        self.models = models
         self.scoring = scoring
 
     @classmethod
     def load(cls, model_dir: Path | None = None) -> Detector:
         directory = model_dir or config.MODEL_DIR
-        model_path = directory / config.MODEL_FILE
+        paths = {language: directory / name for language, name in config.MODEL_FILES.items()}
         scoring_path = directory / config.SCORING_FILE
-        if not model_path.exists() or not scoring_path.exists():
+        if not paths["en"].exists() or not scoring_path.exists():
             raise ModelNotTrainedError(f"Model bulunamadı: {directory}. Önce 'phishguard train' çalıştırın.")
-        return cls(ContentModel.load(model_path), ScoringConfig.load(scoring_path))
+        models = {language: ContentModel.load(path) for language, path in paths.items() if path.exists()}
+        return cls(models, ScoringConfig.load(scoring_path))
 
     def analyze(self, email: ParsedEmail) -> dict:
-        modules = [analyze_content(self.model, email), analyze_urls(email.links), analyze_headers(email)]
+        modules = [analyze_content(self.models, email), analyze_urls(email.links), analyze_headers(email)]
         raw = {m.name: m.score if m.available else None for m in modules}
         score, shares = self.scoring.combine(raw)
         category = self.scoring.categorize(score) if score is not None else UNKNOWN

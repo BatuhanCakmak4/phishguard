@@ -93,7 +93,7 @@ Komut satırından tek dosya analizi:
 
 ## Gmail eklentisi
 
-Chrome eklentisi, Gmail'de açık e-postanın üstüne **Kontrol et** düğmesi ekler. Model eklentinin içindedir: Python, Terminal veya sunucu gerekmez ve e-postalar bilgisayardan çıkmaz.
+Chrome eklentisi, Gmail'de açık e-postanın üstüne **Kontrol et** düğmesi ekler. İngilizce ve Türkçe modeller eklentinin içindedir: Python, Terminal veya sunucu gerekmez ve e-postalar bilgisayardan çıkmaz.
 
 <p align="center"><img src="docs/images/gmail-extension.png" width="640" alt="E-postanın üstünde 88 puanlık sonuç ve gerekçeleri"></p>
 
@@ -253,7 +253,7 @@ Her parçaya bir ağırlık verilir. **TF** parçanın bu e-postada ne kadar ge�
 x_t = (1 + \ln \text{tf}_t) \cdot \left(\ln\frac{1+n}{1+\text{df}_t} + 1\right)
 ```
 
-$n$ eğitimdeki e-posta sayısı, $\text{df}_t$ parçayı içeren e-posta sayısıdır. Sonra tüm ağırlıklar, vektörün uzunluğu 1 olacak şekilde ölçeklenir. Örneğimizde `your` için IDF 1,62, daha nadir olan `your account now` için 6,91'dir.
+$n$ eğitimdeki e-posta sayısı, $\text{df}_t$ parçayı içeren e-posta sayısıdır. Sonra tüm ağırlıklar, vektörün uzunluğu 1 olacak şekilde ölçeklenir. Örneğimizde `your` için IDF 1,55, daha nadir olan `your account now` için 6,85'tir.
 
 ### 4. adım: Eğitim ve Laplace smoothing
 
@@ -265,19 +265,21 @@ Eğitimde her sınıf için, her parçanın toplam ağırlığı bulunur ve sın
 
 - $N_{t,c}$: parçanın o sınıftaki toplam TF-IDF ağırlığı
 - $N_c$: sınıftaki tüm parçaların toplam ağırlığı
-- $|V|$: kelime dağarcığının büyüklüğü, bu modelde 100.000
+- $|V|$: kelime dağarcığının büyüklüğü, İngilizce modelde 100.000
 
-Paydaki **+1**, Laplace smoothing'dir. Neden gerektiğini örnek gösteriyor: `verify your` eğitimdeki meşru e-postalarda **hiç geçmemiş**. +1 olmasaydı $P(\text{verify your} \mid \text{meşru}) = 0$ olurdu ve bu tek sıfır, çarpımın tamamını sıfırlardı. Gerçek sayılarla:
+Paydaki **+1**, Laplace smoothing'dir. Neden gerektiğini örnek gösteriyor: `verify your account` eğitimdeki meşru e-postalarda **hiç geçmemiş**. +1 olmasaydı $P(\text{verify your account} \mid \text{meşru}) = 0$ olurdu ve bu tek sıfır, çarpımın tamamını sıfırlardı. Gerçek sayılarla:
 
 ```math
-\hat P(\text{verify your} \mid \text{phishing}) = \frac{27{,}02 + 1}{57\,402 + 100\,000} \approx 0{,}000178
+\hat P(\text{verify your account} \mid \text{phishing}) = \frac{12{,}17 + 1}{55\,700 + 100\,000} \approx 0{,}0000846
 ```
 
 ```math
-\hat P(\text{verify your} \mid \text{meşru}) = \frac{0 + 1}{133\,081 + 100\,000} \approx 0{,}0000043
+\hat P(\text{verify your account} \mid \text{meşru}) = \frac{0 + 1}{203\,549 + 100\,000} \approx 0{,}0000033
 ```
 
-Bu ifade phishing sınıfında yaklaşık 41 kat daha olası.
+Bu ifade phishing sınıfında yaklaşık 26 kat daha olası.
+
+`account` kelimesinin tek başına katkısı ise küçüktür. Gerçek hesap bildirimleri de bu kelimeyi kullanır ve model bunu eğitimdeki bildirimlerden öğrenmiştir.
 
 ### 5. adım: Logaritma ile toplamak
 
@@ -293,21 +295,21 @@ $L$ pozitifse metin phishing'e, negatifse meşruya yakındır. Sınıfların ba�
 
 | Parça | TF-IDF ($x_t$) | Log oranı | Katkı |
 |---|---:|---:|---:|
-| `verify your` | 0,336 | 3,726 | **1,252** |
-| `verify your account` | 0,421 | 2,807 | **1,183** |
-| `account now` | 0,466 | 2,382 | **1,110** |
-| `your account now` | 0,513 | 1,954 | **1,002** |
-| `your account` | 0,233 | 4,093 | **0,955** |
-| `verify` | 0,295 | 2,780 | **0,819** |
-| `account` | 0,203 | 3,012 | **0,613** |
-| `your` | 0,120 | 1,243 | **0,149** |
-| `now` | 0,180 | 0,361 | **0,065** |
-| **Toplam ($L$)** | | | **7,15** |
+| `verify your account` | 0,420 | 3,246 | **1,364** |
+| `your account now` | 0,513 | 2,397 | **1,230** |
+| `account now` | 0,470 | 1,482 | **0,697** |
+| `verify your` | 0,335 | 2,037 | **0,682** |
+| `verify` | 0,296 | 2,036 | **0,603** |
+| `your account` | 0,228 | 0,315 | **0,072** |
+| `account` | 0,199 | 0,218 | **0,043** |
+| `now` | 0,184 | 0,004 | **0,001** |
+| `your` | 0,116 | -0,107 | **-0,013** |
+| **Toplam ($L$)** | | | **4,68** |
 
 $L$, doğrulama setinde öğrenilen iki sayıyla 0–100 aralığına taşınır:
 
 ```math
-s = \frac{100}{1 + e^{-(0{,}781 \cdot L + 1{,}372)}} \approx 99{,}9
+s = \frac{100}{1 + e^{-(0{,}948 \cdot L + 0{,}771)}} \approx 99{,}5
 ```
 
 ### 7. adım: Kararı açıklamak
@@ -320,7 +322,16 @@ Modelin tüm eğitim verisinden öğrendiği en güçlü ifadeler (log oranı):
 
 ![En güçlü phishing ve meşru ifadeler](docs/images/nb-vocabulary.png)
 
-Bu grafik modelin zayıf yanını da gösterir. Sağ taraftaki `python`, `linux` ve `mailing list`, meşru verinin önemli bir bölümünün eski teknik e-posta listelerinden geldiğini ele veriyor. Etkisi [Bilinen sınırlar](#bilinen-sınırlar) bölümünde.
+Sağ taraftaki ifadeler meşru verinin nereden geldiğini de gösterir: eski teknik e-posta listeleri ve güncel ürün bildirimleri.
+
+### Türkçe için ne değişiyor?
+
+Türkçe ve İngilizce için iki ayrı model vardır, formüller aynıdır. Metnin dili otomatik anlaşılır, Türkçe karakter kullanılmadan yazılmış metinler de tanınır. Türkçe modelde iki ek adım var:
+
+- Harfler sadeleşir: `ŞİFRENİZ`, `şifreniz` ve `sifreniz` aynı kelime sayılır.
+- Kelimelerin ilk 6 harfi alınır: `hesabınız`, `hesabınızı` ve `hesabınızdan` tek kelime olur.
+
+İki dilde de "abonelikten çık" ve "tüm hakları saklıdır" gibi alt bilgi cümleleri metinden çıkarılır. Bu cümleler gerçek bültenlerde de geçer ve phishing kanıtı değildir.
 
 Formüllerin daha ayrıntılı hâli: [docs/NAIVE_BAYES.md](docs/NAIVE_BAYES.md)
 
@@ -339,6 +350,7 @@ Hiçbir bağlantı açılmaz, kısaltmalar genişletilmez, alan adı sorgusu yap
 | Kısaltma servisi | `bit.ly/...` | 30 |
 | Çok sayıda alt alan adı | `a.b.c.d.example.com` | 20 |
 | HTTPS yok | `http://...` | 8 |
+| Çok uzun adres | 150 karakterden uzun | 5 |
 
 HTTPS kullanılması skoru **düşürmez**, phishing siteleri de kolayca sertifika alabilir. Kuralların tamamı: [`url/analyzer.py`](src/phishguard/url/analyzer.py). Korunan markalar: [`url/brands.py`](src/phishguard/url/brands.py).
 
@@ -365,12 +377,12 @@ $s_m$ modülün skoru, $w_m$ modülün tek başına verebileceği en yüksek ris
 
 | | İçerik | Bağlantılar | Başlıklar |
 |---|---:|---:|---:|
-| Ağırlık | 0,6 | 0,8 | 0,1 |
+| Ağırlık | 0,7 | 0,6 | 0,1 |
 
 | Eşik | Değer | Nasıl seçildi? |
 |---|---:|---|
-| Suspicious | 29 | Doğrulama setinde yanlış pozitif oranı en fazla %5 |
-| Phishing | 53 | Doğrulama setinde yanlış pozitif oranı en fazla %1 |
+| Suspicious | 23,5 | Doğrulama setinde yanlış pozitif oranı en fazla %5, bildirimlerde %10 |
+| Phishing | 38,0 | Doğrulama setinde yanlış pozitif oranı en fazla %1, bildirimlerde %5 |
 
 Sık kullanılan ağırlıklı ortalama yerine bu formül seçildi. Ortalamada, başlıkları temiz görünen bir phishing e-postasının skoru düşüyordu. Burada temiz bir modül riski azaltmaz, çünkü "sorun bulunamadı" güvenli olduğunun kanıtı değildir.
 
@@ -384,6 +396,10 @@ Sık kullanılan ağırlıklı ortalama yerine bu formül seçildi. Ortalamada, 
 | [SpamAssassin](https://spamassassin.apache.org/old/publiccorpus/) | Meşru | Eğitim, doğrulama, test |
 | [Enron ve CEAS 2008](https://zenodo.org/records/8339691) | Meşru | Eğitim, doğrulama, test |
 | [TREC 2007](https://zenodo.org/records/8339691) | Meşru | Yalnızca harici test |
+| 11 açık kaynak projenin bildirim şablonları (Discourse, PrestaShop, WooCommerce, Odoo...) | Meşru, TR + EN | Eğitim, doğrulama |
+| Mastodon, Gitea, pretix ve Zulip bildirimleri | Meşru, TR + EN | Yalnızca harici test |
+| [OLTA-TR](https://zenodo.org/records/19472163) ve [TurkPhish v2](https://huggingface.co/datasets/OsmanCan/turkphish-v2) | Türkçe, sentetik | Eğitim, doğrulama, test |
+| [LLMGen](https://huggingface.co/datasets/Dizzzy0x00/LLMGen-Phishing-Email-Dataset) | İngilizce, sentetik | Meşru yarısı eğitimde, phishing yarısı harici testte |
 
 - Birbirine çok benzeyen e-postalar gruplanır ve grup bütün olarak tek bir bölüme gider. Aynı kampanyanın kopyaları hem eğitimde hem testte yer alamaz.
 - "phishing@pot" veya "Enron" gibi veri setini ele veren kelimeler silinir.
@@ -394,33 +410,52 @@ Ayrıntılar: [docs/DATASET.md](docs/DATASET.md)
 
 ## Sonuçlar
 
+Sıradan bildirimlerde yanlış alarm, eski ve yeni model (uyarı: Suspicious veya Phishing):
+
+| Test | Eski model | Yeni model |
+|---|---:|---:|
+| Eğitimde olmayan 4 ürünün İngilizce bildirimleri (111) | 107 uyarı, 87'si Phishing | 33 uyarı, 14'ü Phishing |
+| Aynı ürünlerin Türkçe bildirimleri (44) | Metin okunamıyordu | 8 uyarı, 4'ü Phishing |
+| Elle yazılmış günlük e-postalar, İngilizce meşru (24) | 20 uyarı, 13'ü Phishing | 8 uyarı, 5'i Phishing |
+| Elle yazılmış günlük e-postalar, Türkçe meşru (24) | Metin okunamıyordu | 2 uyarı, Phishing yok |
+| Elle yazılmış phishing, İngilizce (16) | 16'sı yakalandı | 16'sı yakalandı |
+| Elle yazılmış phishing, Türkçe (16) | Metin okunamıyordu | 13'ü yakalandı |
+
+Bunun bedeli var: 2024–2025 tarihli gerçek phishing e-postalarında Phishing kategorisine giren oran %92,42'den %85,26'ya indi. Suspicious ile birlikte bu e-postaların %90,32'si uyarı alıyor.
+
+Elle yazılmış e-postalar `benchmarks/everyday.jsonl` içindedir ve `python scripts/benchmark.py` ile yeniden ölçülür. Bu set eğitimde kullanılmadı, ama geliştirme sırasında sonuçlarına bakıldı.
+
 | Değerlendirme | E-posta | Accuracy | Precision | Recall | F1 | FPR | FNR |
 |---|---|---|---|---|---|---|---|
-| Test, Phishing kategorisi | 2392 | %96,66 | %97,62 | %91,11 | %94,25 | %0,96 | %8,89 |
-| Test, Suspicious ve üzeri | 2392 | %96,66 | %91,78 | %97,64 | %94,62 | %3,77 | %2,36 |
-| Harici, Phishing kategorisi | 13051 | %99,12 | %84,75 | %92,42 | %88,42 | %0,63 | %7,58 |
-| Harici, Suspicious ve üzeri | 13051 | %94,30 | %38,76 | %97,68 | %55,50 | %5,83 | %2,32 |
+| İngilizce test, Phishing kategorisi | 2576 | %96,27 | %97,69 | %88,67 | %92,96 | %0,81 | %11,33 |
+| İngilizce test, Suspicious ve üzeri | 2576 | %96,74 | %93,16 | %95,24 | %94,19 | %2,69 | %4,76 |
+| İngilizce harici kaynak, Phishing kategorisi | 15679 | %94,87 | %96,27 | %75,54 | %84,66 | %0,68 | %24,46 |
+| İngilizce harici kaynak, Suspicious ve üzeri | 15679 | %92,66 | %79,32 | %82,31 | %80,79 | %4,95 | %17,69 |
+| Türkçe test, Phishing kategorisi | 1569 | %95,16 | %98,77 | %91,53 | %95,01 | %1,16 | %8,47 |
+| Türkçe test, Suspicious ve üzeri | 1569 | %96,37 | %98,16 | %94,56 | %96,33 | %1,80 | %5,44 |
 
-"Harici" satırları eğitimde hiç kullanılmayan kaynaklardandır. Harici sette phishing oranı çok düşük olduğu için (13.051 e-postanın 475'i) precision da düşük çıkar.
+"Harici" satırları eğitimde hiç kullanılmayan kaynaklardandır. Türkçe test verisi sentetiktir, gerçek saldırılardaki oran daha düşük olabilir. TurkPhish'in eğitim ve test metinleri ortak cümleler içerdiği için o kaynaktaki sonuçlar fazla iyimserdir.
 
 ![Kaynağa göre Phishing olarak işaretlenen e-posta oranı](docs/images/flag-rate-by-source.png)
 
-Test setinin confusion matrix'i (Phishing kategorisi):
+İngilizce test setinin confusion matrix'i (Phishing kategorisi):
 
 | | Tahmin: meşru | Tahmin: phishing |
 |---|---:|---:|
-| **Gerçek: meşru** | 1.656 | 16 |
-| **Gerçek: phishing** | 64 | 656 |
+| **Gerçek: meşru** | 1.846 | 15 |
+| **Gerçek: phishing** | 81 | 634 |
 
-Hibrit skor, tek başına Naive Bayes'e göre yanlış pozitif oranını %2,69'dan %0,96'ya indirir. Karşılığında recall %94,58'den %91,11'e düşer. Tüm ölçümler: [docs/EVALUATION.md](docs/EVALUATION.md)
+Tüm ölçümler: [docs/EVALUATION.md](docs/EVALUATION.md)
 
 ## Bilinen sınırlar
 
 > [!WARNING]
 > Bu proje eğitim ve araştırma amaçlıdır. Gerçek bir posta kutusunda tek savunma olarak kullanılmamalıdır.
 
-- **Güncel meşru bildirimlerde yanlış alarm verebilir.** Meşru eğitim verisi çoğunlukla 2000'li yıllardan. Elle denenen sıradan bir kargo bildirimi ve bir oturum açma bildirimi Phishing çıktı. Çözüm, [kendi güncel e-postalarınızla](docs/DATASET.md#kendi-meşru-e-postalarınızı-ekleme) yeniden eğitmektir.
-- **Metin modeli yalnızca İngilizce bilir.** Türkçe e-postalarda bağlantı ve başlık analizi çalışır, metin skora katılmaz.
+- **Sıradan bildirimlerde hâlâ yanlış alarm verebilir.** Oran belirgin biçimde düştü, sıfırlanmadı. Doğrulama kodu, hesap özeti ve teslimat bildirimleri en çok karışanlar. [Kendi güncel e-postalarınızla](docs/DATASET.md#kendi-meşru-e-postalarınızı-ekleme) yeniden eğitmek yardımcı olur.
+- **Türkçe model sentetik phishing ile eğitildi.** Açık ve etiketli gerçek Türkçe phishing verisi bulunamadı.
+- **Yalnızca İngilizce ve Türkçe metin değerlendirilir.** Diğer dillerde bağlantı ve başlık analizi çalışır, metin skora katılmaz.
+- **Hazır model ticari kullanıma uygun değildir.** Eğitimdeki phishing_pot verisi CC BY-NC lisanslıdır. Ayrıntı: [docs/DATASET.md](docs/DATASET.md)
 - **Başlıkların ağırlığı düşüktür.** Eldeki meşru veride SPF, DKIM ve DMARC sonucu neredeyse yok, bu yüzden katkıları güvenilir biçimde ölçülemedi.
 - **Ekler incelenmez.**
 

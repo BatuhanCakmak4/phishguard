@@ -4,6 +4,7 @@ import { fullMatch, matches, patterns, rules } from "./rules.js";
 import { combinePoints, strip, words } from "./text.js";
 
 const SHORTENERS = new Set(rules.shorteners);
+const OWN_SITES = new Set(rules.ownSites);
 const RISKY_TLDS = new Set(rules.riskyTlds);
 const count = (text, regex) => (text.match(regex) ?? []).length;
 
@@ -117,8 +118,8 @@ export function analyzeLink(link) {
   };
 
   if (ip) add("ip_host", "high", "Alan adı yerine IP adresi kullanılıyor", 50, ip);
-  if (length > 150) add("very_long_url", "low", "Çok uzun URL", 10, `${length} karakter`);
-  else if (length > 90) add("long_url", "low", "Uzun URL", 5, `${length} karakter`);
+  if (length > 150) add("very_long_url", "low", "Çok uzun URL", 5, `${length} karakter`);
+  else if (length > 90) add("long_url", "low", "Uzun URL", 3, `${length} karakter`);
   if (scheme === "http" && features.has_scheme) add("no_https", "low", "Bağlantı HTTPS kullanmıyor", 8);
   else if (scheme === "https") add("https_note", "info", "HTTPS kullanıyor", 0, "HTTPS tek başına güven göstergesi değildir; skoru düşürmez.");
   if (SHORTENERS.has(domain) || SHORTENERS.has(host)) add("shortener", "medium", "URL kısaltma servisi gerçek hedefi gizliyor", 30, domain);
@@ -135,8 +136,10 @@ export function analyzeLink(link) {
     const [title, points] = BRAND_RULES[abuse[0]];
     add(`brand_${abuse[0]}`, "high", title, points, `${host} → taklit edilen marka: ${abuse[1]}`);
   }
-  if (matches(patterns.sensitive, host)) add("sensitive_host", "medium", "Alan adında oturum/hesap/ödeme çağrışımlı kelime", 20, host);
-  else if (matches(patterns.sensitive, path)) add("sensitive_path", "low", "URL yolunda oturum/hesap/ödeme çağrışımlı kelime", 8);
+  // accounts.google.com is where the real sign-in page lives.
+  if (OWN_SITES.has(domain)) { /* nothing to add */ }
+  else if (matches(patterns.sensitive, host)) add("sensitive_host", "medium", "Alan adında oturum/hesap/ödeme çağrışımlı kelime", 20, host);
+  else if (matches(patterns.sensitive, path)) add("sensitive_path", "low", "URL yolunda oturum/hesap/ödeme çağrışımlı kelime", 5);
   if (matches(patterns.redirect, url)) add("open_redirect", "medium", "URL başka bir adrese yönlendirme içeriyor", 20);
   if (count(url, /%[0-9a-f]{2}/gi) >= 10 || /[\u200b-\u200f\u202a-\u202e]/.test(url)) add("obfuscated", "medium", "Yoğun kodlama veya görünmez karakterler", 20);
   if (matches(patterns.dangerousExtension, parts.path)) add("dangerous_file", "high", "Bağlantı çalıştırılabilir bir dosyaya gidiyor", 40);

@@ -1,20 +1,22 @@
 // Runs the analysis. Nothing is sent anywhere: the extension has no permission to contact a server,
-// and the only file it fetches is its own model.
+// and the only files it fetches are its own models.
 import { analyze } from "./engine/detector.js";
 import { ContentModel } from "./engine/model.js";
 import { addAnalysis, getSettings } from "./store.js";
 
+const LANGUAGES = ["en", "tr"];
 let loading = null;
-function loadModel() {
-  loading ??= fetch(chrome.runtime.getURL("data/model.json")).then((r) => r.json()).then((data) => new ContentModel(data));
+function loadModels() {
+  const load = async (language) => [language, new ContentModel(await (await fetch(chrome.runtime.getURL(`data/model-${language}.json`))).json())];
+  loading ??= Promise.all(LANGUAGES.map(load)).then(Object.fromEntries);
   loading.catch(() => { loading = null; });
   return loading;
 }
 const openPage = (hash) => chrome.tabs.create({ url: chrome.runtime.getURL(`app.html${hash}`) });
 
 async function check(message) {
-  const [model, settings] = await Promise.all([loadModel(), getSettings()]);
-  const result = analyze(model, message, settings?.companyDomains ?? []);
+  const [models, settings] = await Promise.all([loadModels(), getSettings()]);
+  const result = analyze(models, message, settings?.companyDomains ?? []);
   return { result, id: await addAnalysis(result) };
 }
 

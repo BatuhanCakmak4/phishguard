@@ -51,7 +51,9 @@ def test_phishing_scores_higher_than_legitimate(model):
 
 
 def test_unknown_language_is_not_scored(model):
-    result = analyze_content(model, ParsedEmail(body="Yarınki toplantı saat onda başlayacak arkadaşlar"))
+    result = analyze_content(
+        {"en": model}, ParsedEmail(body="Yarınki toplantı saat onda başlayacak arkadaşlar")
+    )
     assert not result.available
     assert result.findings[0].code == "low_coverage"
 

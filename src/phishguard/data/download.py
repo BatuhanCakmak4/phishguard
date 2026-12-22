@@ -10,9 +10,13 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from . import notices
+
 SPAMASSASSIN = "https://spamassassin.apache.org/old/publiccorpus/"
 NAZARIO = "https://monkey.org/~jose/phishing/"
 ZENODO = "https://zenodo.org/api/records/8339691/files/{}/content"
+OLTA_TR = "https://zenodo.org/api/records/19472163/files/{}/content"
+HUGGING_FACE = "https://huggingface.co/datasets"
 PHISHING_POT = "https://github.com/rf-peixoto/phishing_pot"
 PHISHING_POT_COMMIT = "9bd4695f987b79e67d72c3b274aa91458b041b52"
 
@@ -32,11 +36,19 @@ FILES: dict[str, str] = {
         )
     },
     **{f"zenodo/{n}": ZENODO.format(n) for n in ("Enron.csv", "CEAS_08.csv", "TREC_07.csv")},
+    **{f"olta_tr/{n}": OLTA_TR.format(n) for n in ("legitimate.csv", "phishing.csv")},
+    "turkphish/turkphish_v2.csv": f"{HUGGING_FACE}/OsmanCan/turkphish-v2/resolve/"
+    "9e82e5835ace3e097b6af1ec99251b26f0b11330/turkphish_v2.csv",
+    "generated_en/gpt.csv": f"{HUGGING_FACE}/Dizzzy0x00/LLMGen-Phishing-Email-Dataset/resolve/"
+    "d717e5457b71cb44dd038dafe6a81cea5e0badab/GPT_Phishing_Email_dataset.csv",
+    **{f"notices/{n}": url for n, url in notices.FILES.items()},
 }
 MD5 = {
     "zenodo/Enron.csv": "10489e0fdcc8af6fe62135c689367d40",
     "zenodo/CEAS_08.csv": "1f0d59191eec892a709995d48cd8decb",
     "zenodo/TREC_07.csv": "e5a5ae0de1580965191cb32806dc0dae",
+    "olta_tr/legitimate.csv": "7f8ae5b70a8cdaaa06838d39bdd9c663",
+    "olta_tr/phishing.csv": "422006159092ef69d129d1f3c9ec0032",
 }
 
 
@@ -58,6 +70,24 @@ def _fetch(url: str, target: Path, attempts: int = 4) -> None:
             time.sleep(5 * attempt)
 
 
+def _checkout(url: str, commit: str, target: Path, folders: tuple[str, ...] = ()) -> None:
+    """Fetch one fixed commit, so the experiment stays repeatable while the repository grows."""
+    if target.exists():
+        return
+
+    def git(*args: str) -> None:
+        subprocess.run(["git", "-C", str(target), *args], check=True)
+
+    subprocess.run(["git", "init", "-q", str(target)], check=True)
+    if folders:
+        git("remote", "add", "origin", url)
+        git("sparse-checkout", "set", "--no-cone", *folders)
+        git("fetch", "-q", "--depth", "1", "--filter=blob:none", "origin", commit)
+    else:
+        git("fetch", "-q", "--depth", "1", url, commit)
+    git("checkout", "-q", "FETCH_HEAD")
+
+
 def download_all(data_dir: Path) -> None:
     raw = data_dir / "raw"
     for name, url in FILES.items():
@@ -73,13 +103,8 @@ def download_all(data_dir: Path) -> None:
             raise RuntimeError(f"MD5 doğrulaması başarısız: {name}")
         partial.rename(target)
 
-    pot = raw / "phishing_pot"
-    if not pot.exists():
-        print("indiriliyor: phishing_pot (yaklaşık 1,5 GB)", flush=True)
-        # A fixed commit keeps the experiment repeatable while the repository grows.
-        subprocess.run(["git", "init", "-q", str(pot)], check=True)
-        subprocess.run(
-            ["git", "-C", str(pot), "fetch", "-q", "--depth", "1", PHISHING_POT, PHISHING_POT_COMMIT],
-            check=True,
-        )
-        subprocess.run(["git", "-C", str(pot), "checkout", "-q", "FETCH_HEAD"], check=True)
+    print("indiriliyor: phishing_pot (yaklaşık 1,5 GB)", flush=True)
+    _checkout(PHISHING_POT, PHISHING_POT_COMMIT, raw / "phishing_pot")
+    for name, (url, commit, folders) in notices.REPOSITORIES.items():
+        print(f"indiriliyor: {name} bildirim şablonları", flush=True)
+        _checkout(url, commit, raw / "notices" / name, folders)

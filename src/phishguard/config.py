@@ -19,7 +19,7 @@ DB_PATH = _path("PHISHGUARD_DB", PROJECT_ROOT / "instance" / "phishguard.db")
 # Host names the web server answers to. Set to "*" only behind a proxy that checks them itself.
 ALLOWED_HOSTS = os.environ.get("PHISHGUARD_ALLOWED_HOSTS", "127.0.0.1,localhost").split(",")
 
-MODEL_FILE = "content_model.joblib"
+MODEL_FILES = {"en": "content_model.joblib", "tr": "content_model_tr.joblib"}
 SCORING_FILE = "scoring.json"
 METRICS_FILE = "metrics.json"
 

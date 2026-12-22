@@ -93,11 +93,16 @@ def sources(metrics: dict) -> None:
         "phishing_pot": "phishing_pot", "nazario": "Nazario 2005–2023",
         "nazario_2024_2025": "Nazario 2024–2025 (harici)", "ceas08_ham": "CEAS 2008",
         "spamassassin_ham": "SpamAssassin", "enron_ham": "Enron", "trec07_ham": "TREC 2007 (harici)",
+        "other_notices_en": "Güncel bildirimler, İngilizce (harici)",
+        "other_notices_tr": "Güncel bildirimler, Türkçe (harici)",
+        "olta_tr_phishing": "OLTA-TR phishing (sentetik)", "olta_tr_ham": "OLTA-TR meşru (sentetik)",
     }  # fmt: skip
-    test, external = metrics["evaluations"][0], metrics["evaluations"][4]
-    rates = {**test["by_source"], **external["by_source"]}
-    phishing = ("phishing_pot", "nazario", "nazario_2024_2025")
-    fig, ax = plt.subplots(figsize=(9, 4))
+    rates = {}
+    for evaluation in metrics["evaluations"]:
+        if evaluation["name"].endswith(": hibrit, Phishing kategorisi"):
+            rates |= evaluation["by_source"]
+    phishing = ("phishing_pot", "nazario", "nazario_2024_2025", "olta_tr_phishing")
+    fig, ax = plt.subplots(figsize=(9, 5.4))
     barh(
         ax, [names[k] for k in names], [100 * rates[k]["flagged"] for k in names],
         [PHISH if k in phishing else LEGIT for k in names], 1, " %",

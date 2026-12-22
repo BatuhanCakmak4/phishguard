@@ -7,8 +7,21 @@ import pandas as pd
 
 from .grouping import group_near_duplicates
 
-EXTERNAL_SOURCES = ("nazario_2024_2025", "trec07_ham")
+# Never used for fitting or tuning. Generated phishing shows how well texts written by a language
+# model are caught.
+EXTERNAL_SOURCES = (
+    "nazario_2024_2025",
+    "trec07_ham",
+    "generated_en_phishing",
+    "other_notices_en",
+    "other_notices_tr",
+)
 MAX_COPIES_IN_TRAINING = 3
+
+
+def source_kind(source: str) -> str:
+    """Notices are few but matter most for false alarms, so they get their own error limit."""
+    return "notice" if "notices" in source else "corpus"
 
 
 def assign_splits(frame: pd.DataFrame, max_per_source: int, seed: int) -> pd.DataFrame:
@@ -28,9 +41,12 @@ def assign_splits(frame: pd.DataFrame, max_per_source: int, seed: int) -> pd.Dat
     rng = np.random.default_rng(seed)
     split: dict[int, str] = {}
     first_source = frame[~is_external].groupby("group")["source"].min()
-    for _, groups in first_source.groupby(first_source):
+    for source, groups in first_source.groupby(first_source):
         ids = rng.permutation(groups.index.to_numpy())[:max_per_source]
-        train_end, validation_end = int(len(ids) * 0.70), int(len(ids) * 0.85)
+        # Notices are tested with other products, so theirs need no test part here.
+        kind = source_kind(source)
+        train_end = int(len(ids) * 0.70)
+        validation_end = len(ids) if kind == "notice" else int(len(ids) * 0.85)
         split |= dict.fromkeys(ids[:train_end], "train")
         split |= dict.fromkeys(ids[train_end:validation_end], "validation")
         split |= dict.fromkeys(ids[validation_end:], "test")
