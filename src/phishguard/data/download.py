@@ -37,6 +37,8 @@ FILES: dict[str, str] = {
     },
     **{f"zenodo/{n}": ZENODO.format(n) for n in ("Enron.csv", "CEAS_08.csv", "TREC_07.csv")},
     **{f"olta_tr/{n}": OLTA_TR.format(n) for n in ("legitimate.csv", "phishing.csv")},
+    "turkphish/turkphish_v2.csv": f"{HUGGING_FACE}/OsmanCan/turkphish-v2/resolve/"
+    "9e82e5835ace3e097b6af1ec99251b26f0b11330/turkphish_v2.csv",
     "generated_en/gpt.csv": f"{HUGGING_FACE}/Dizzzy0x00/LLMGen-Phishing-Email-Dataset/resolve/"
     "d717e5457b71cb44dd038dafe6a81cea5e0badab/GPT_Phishing_Email_dataset.csv",
     **{f"notices/{n}": url for n, url in notices.FILES.items()},

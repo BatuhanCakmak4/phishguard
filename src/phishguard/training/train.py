@@ -23,7 +23,7 @@ from .tune import PHISHING_MAX_FPR, group_names, guarded_threshold, hybrid_score
 MAX_GROUPS_PER_SOURCE = 4_000
 GRIDS = {
     "en": {"min_df": [5], "max_features": [50_000, 100_000], "notice_weight": [20, 30, 40]},
-    "tr": {"min_df": [2, 5], "max_features": [100_000], "notice_weight": [5, 10, 20]},
+    "tr": {"min_df": [2, 5], "max_features": [100_000], "notice_weight": [5, 10]},
 }
 LANGUAGE_NAMES = {"en": "İngilizce", "tr": "Türkçe"}
 LIMITATIONS = [

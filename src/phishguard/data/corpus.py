@@ -149,6 +149,11 @@ def _template_jobs(raw: Path) -> Iterator[tuple[str, str, int, str]]:
         frame = pd.read_csv(raw / "olta_tr" / f"{name}.csv", keep_default_na=False, dtype=str)
         for text in frame["email_with_url"]:
             yield text, f"olta_tr_{'ham' if label == LEGITIMATE else 'phishing'}", label, "tr"
+    frame = pd.read_csv(raw / "turkphish" / "turkphish_v2.csv", keep_default_na=False, dtype=str)
+    for row in frame.itertuples():
+        text = f"{row.konu}\n{row.icerik}".replace("[URL]", "https://example.com")
+        label = LEGITIMATE if row.kategori == "Guvenilir" else PHISHING
+        yield text, f"turkphish_{'ham' if label == LEGITIMATE else 'phishing'}", label, "tr"
     frame = pd.read_csv(raw / "generated_en" / "gpt.csv", keep_default_na=False, dtype=str)
     for row in frame.itertuples():
         label = int(row.label)
