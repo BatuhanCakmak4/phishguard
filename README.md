@@ -6,7 +6,7 @@
   <strong>Gmail ve Outlook'ta açtığınız e-postanın phishing riski taşıyıp taşımadığını gösteren, nedenini de açıklayan Chrome eklentisi</strong>
 </p>
 <p align="center">
-  <img alt="Sürüm 1.5.0" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.5.0-4fd1c5">
+  <img alt="Sürüm 1.6.0" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-1.6.0-4fd1c5">
   <img alt="Chrome 120 ve üzeri" src="https://img.shields.io/badge/Chrome-120%2B-4285F4?logo=googlechrome&logoColor=white">
   <img alt="Gmail ve tarayıcıdaki Outlook" src="https://img.shields.io/badge/Gmail%20%2B%20Outlook-web-EA4335">
   <img alt="Türkçe ve İngilizce" src="https://img.shields.io/badge/dil-T%C3%BCrk%C3%A7e%20%7C%20English-3776AB">
@@ -44,6 +44,8 @@ PhishGuard bu ayrıntılara sizin yerinize bakar. Açtığınız e-postanın **d
 - [Bağlantı uyarısı](#bağlantı-uyarısı)
 - [Tehlikeli ek uyarısı](#tehlikeli-ek-uyarısı)
 - [Bilinen zararlı siteler](#bilinen-zararlı-siteler)
+- [Para isteği kontrolü](#para-isteği-kontrolü)
+- [Gmail'in spam kararı](#gmailin-spam-kararı)
 - [Yeni gönderen uyarısı](#yeni-gönderen-uyarısı)
 - [Yanlış alarm düğmesi](#yanlış-alarm-düğmesi)
 - [Şirket alan adları](#şirket-alan-adları)
@@ -109,9 +111,30 @@ E-postadaki bağlantılar, phishing için kullanıldığı bildirilmiş yaklaş�
 
 <p align="center"><img src="docs/images/extension/listed-site.png" width="640" alt="Bağlantının bilinen bir zararlı siteye gittiğini söyleyen 59 puanlık sonuç"></p>
 
+### Para isteği kontrolü
+
+Kibar yazılmış sahte bir kira ya da fatura e-postasında tehdit de sahte marka adresi de olmayabilir. PhishGuard, bir banka hesabına para gönderilmesini isteyen e-postalarda şu işaretlere bakar:
+
+- Adresle ilk kez karşılaşılıyor
+- Gönderenin adı ile imzadaki ad farklı
+- Herkesin ücretsiz sayfa açabildiği bir siteye bağlantı var (`workers.dev`, `github.io` gibi)
+- Hesap bilgilerinin değiştiği söyleniyor
+
+IBAN ve ödeme isteği tek başına skoru değiştirmez, çünkü gerçek faturalarda da bulunur. İşaretlerden biri skoru az yükseltir. İkisi bir aradaysa ya da hesabın değiştiği söyleniyorsa sonuç en az **Şüpheli** olur. Kimliği doğrulanan şirket içi ve güvenli dediğiniz gönderenlerde etkisi azalır, hesap değişikliği uyarısı ise kalır.
+
+**Nasıl kullanılır?** Uyarıyı görürseniz ödemeden önce kişiyi, e-postada yazan değil **sizin bildiğiniz** numaradan arayın.
+
+<p align="center"><img src="docs/images/extension/payment.png" width="640" alt="Kira isteyen e-postada gönderen ve imzanın farklı olduğunu söyleyen 30 puanlık Şüpheli sonucu"></p>
+
+### Gmail'in spam kararı
+
+E-postayı Gmail'in spam klasöründe açarsanız kart bunu yazar ve sonuç en az **Şüpheli** olur. Gmail de yanılabildiği için bu tek başına "Phishing olabilir" sonucunu vermez.
+
+**Nasıl kullanılır?** Bir şey yapmanız gerekmez. E-postanın yanlışlıkla spam'e düştüğünden eminseniz Gmail'de **Spam olmadığını bildir**'e basın.
+
 ### Yeni gönderen uyarısı
 
-PhishGuard, daha önce kontrol ettiğiniz gönderenleri hatırlar. Bir adresle ilk kez karşılaşıyorsanız bunu söyler. Tanıdığınız bir **ad** bu kez farklı bir **adresten** yazıyorsa eski adresi de gösterir. Bu bilgi skoru değiştirmez, yalnızca dikkatinizi çeker.
+PhishGuard, daha önce kontrol ettiğiniz gönderenleri hatırlar. Bir adresle ilk kez karşılaşıyorsanız bunu söyler. Tanıdığınız bir **ad** bu kez farklı bir **adresten** yazıyorsa eski adresi de gösterir. Bu bilgi tek başına skoru değiştirmez, yalnızca dikkatinizi çeker. İlk kez yazan biri para istiyorsa [para isteği kontrolünde](#para-isteği-kontrolü) sayılır.
 
 **Nasıl kullanılır?** Aşağıdaki gibi bir not görürseniz yanıt vermeden önce kişiyi telefonla ya da eski adresinden doğrulayın.
 
@@ -217,6 +240,8 @@ PhishGuard henüz Chrome Web Mağazası'nda değil, bu yüzden elle yüklenir. P
 | Bağlantı uyarısı, haftalık özet, geçmiş | ✓ | ✓ |
 | Bilinen zararlı siteler | ✓ | ✓ |
 | Tehlikeli ek uyarısı | ✓ | ✓ ² |
+| Para isteği kontrolü | ✓ | ✓ ¹ |
+| Spam klasöründeki e-postayı işaretleme | ✓ | – |
 | Taklit ve benzer alan adı uyarıları | ✓ | ✓ ¹ |
 | Yeni gönderen uyarısı, yanlış alarm düğmesi | ✓ | ✓ ¹ |
 | SPF, DKIM, DMARC ve Reply-To kontrolü | ✓ | – |
@@ -539,11 +564,13 @@ Tüm ölçümler: [docs/EVALUATION.md](docs/EVALUATION.md)
 - **Yalnızca İngilizce ve Türkçe metin değerlendirilir.** Diğer dillerde bağlantı ve başlık analizi çalışır, metin skora katılmaz.
 - **Hazır model ticari kullanıma uygun değildir.** Eğitimdeki phishing_pot verisi CC BY-NC lisanslıdır. Ayrıntı: [docs/DATASET.md](docs/DATASET.md)
 - **Başlıkların ağırlığı düşüktür.** Eldeki meşru veride SPF, DKIM ve DMARC sonucu neredeyse yok, bu yüzden katkıları güvenilir biçimde ölçülemedi.
+- **Para isteği kontrolünün başarısı ölçülmedi.** Puanları elle seçildi, çünkü etiketli ödeme dolandırıcılığı verisi yok. Yalnızca IBAN veya hesap numarası içeren e-postalarda çalışır.
+- **Uzun e-postaların tamamı okunmaz.** Gmail yaklaşık 102 KB'den uzun e-postaları keser. Yalnızca görünen bölüm incelenir ve kart bunu söyler.
 - **Eklerin içi incelenmez.** Eklenti yalnızca dosya adına bakar, Python sürümü eklere hiç bakmaz.
 
 ## Eklentinin iç yapısı
 
-- `engine/` klasörü, Python'daki analiz modüllerinin JavaScript karşılığıdır. Testler aynı e-postalarda Python sürümüyle aynı sonucu verdiğini denetler. Şirket kuralları yalnızca eklentide vardır.
+- `engine/` klasörü, Python'daki analiz modüllerinin JavaScript karşılığıdır. Testler aynı e-postalarda Python sürümüyle aynı sonucu verdiğini denetler. Şirket, ek, zararlı site, para isteği ve spam kuralları yalnızca eklentide vardır.
 - Doğrulanmış şirket adresinde metnin ağırlığı dörtte bire iner. Şirket kurallarının puanları elle seçildi. Etiketli şirket içi e-posta verisi olmadığı için başarıları ölçülmedi.
 - SPF, DKIM, DMARC ve Reply-To, Gmail'in "Orijinali göster" sayfasından okunur. Bu sayfa belgelenmiş bir arayüz değildir. Değişirse e-posta bu bilgiler olmadan incelenir ve açıklama sayfası bunu söyler.
 - Gmail veya Outlook sayfa yapısını değiştirirse ilgili seçiciler [`gmail.js`](extension/gmail.js), [`gmail-original.js`](extension/gmail-original.js) ve [`outlook.js`](extension/outlook.js) dosyalarının başındadır.
