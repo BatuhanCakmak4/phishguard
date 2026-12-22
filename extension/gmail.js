@@ -58,5 +58,6 @@ const SITE = {
     });
   },
 
+  reader: () => findInScripts([ORIGINAL.reader]) ?? "",
   readHeaders: ({ message }, address) => readOriginalHeaders(message, address),
 };

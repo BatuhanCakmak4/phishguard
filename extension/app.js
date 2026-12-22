@@ -1,8 +1,9 @@
 // The extension's own page: report of one message, history and settings.
 import { readCompanyDomain } from "./engine/company.js";
 import { bar, el, number, renderReport, when } from "./shared/view.js";
+import { readPanelUrl } from "./panel-url.js";
 import "./texts.js";
-import { clearAll, deleteAnalyses, getAnalysis, getSettings, listAnalyses, saveSettings, summarizeWeek } from "./store.js";
+import { clearAll, deleteAnalyses, getAnalysis, getPolicy, getSettings, listAnalyses, saveSettings, summarizeWeek } from "./store.js";
 
 const { t, translate, language, setLanguage, translatePage } = globalThis.PhishGuardText;
 const $ = (id) => document.getElementById(id);
@@ -58,38 +59,95 @@ async function showSites() {
   $("sites").textContent = !$("siteList").checked ? "" : updatedAt ? t("{0} site, son güncelleme: {1}", number(count), when(updatedAt)) : t("Liste henüz indirilmedi.");
 }
 
+// Texts below a form: what is wrong with the input, or what was done.
+function fail(form, message) { const line = form.querySelector(".error"); line.textContent = message; line.hidden = !message; }
+function say(form, message) { form.parentElement.querySelector(".saved").textContent = message; }
+
+// The two lists of domains. `lock` is set while the administrator controls the list.
+const LISTS = [
+  { setting: "companyDomains", form: $("add"), input: $("domain"), list: $("domains") },
+  { setting: "suppliers", form: $("addSupplier"), input: $("supplier"), list: $("suppliers") },
+];
+function showList({ setting, form, list }, settings, policy) {
+  const domains = settings[setting] ?? [], locked = setting in policy;
+  form.hidden = locked;
+  const remove = async (d) => { await saveSettings({ [setting]: domains.filter((x) => x !== d) }); say(form, t("@{0} kaldırıldı.", d)); await showSettings(); };
+  list.replaceChildren(...domains.map((d) => el("li", {}, `@${d}`, locked ? null : el("button", { class: "del", "aria-label": t("Kaldır: {0}", d), onclick: () => remove(d) }, t("Kaldır")))));
+}
+for (const { setting, form, input } of LISTS) {
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const { domain, error } = readCompanyDomain(input.value);
+    fail(form, translate(error) ?? "");
+    if (error) return;
+    const domains = (await getSettings())[setting] ?? [];
+    input.value = "";
+    await saveSettings({ [setting]: [...new Set([...domains, domain])] });
+    say(form, t("@{0} kaydedildi. Yeni kontrollerde kullanılacak.", domain));
+    await showSettings();
+  });
+}
+
+async function showPanel(settings, policy) {
+  const locked = "panelUrl" in policy;
+  $("panelUrl").value = settings.panelUrl ?? "";
+  $("panelKey").value = settings.panelKey ?? "";
+  $("panelUrl").disabled = $("panelKey").disabled = locked;
+  $("savePanel").hidden = locked;
+  $("testPanel").hidden = !settings.panelUrl || !settings.panelKey;
+  const waiting = (await chrome.storage.local.get("outbox")).outbox?.length ?? 0;
+  $("waiting").hidden = !waiting;
+  $("waiting").textContent = t("Panele ulaşılamadığı için bekleyen bildirim: {0}", number(waiting));
+}
+$("panel").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = $("panel"), address = $("panelUrl").value.trim(), panelKey = $("panelKey").value.trim();
+  const { url: panelUrl = "", error } = address ? readPanelUrl(address) : {};
+  const problem = error ?? (Boolean(address) !== Boolean(panelKey) ? "Hem adresi hem anahtarı girin. İkisi de panelin ayarlar sayfasında yazar." : "");
+  fail(form, t(problem));
+  if (problem) return say(form, "");
+  await saveSettings({ panelUrl, panelKey });
+  await showSettings();
+  if (panelUrl) await testPanel();
+  else say(form, t("Panel kaldırıldı."));
+});
+const PING = {
+  ok: "Panele bağlanıldı.",
+  refused: "Panel anahtarı kabul etmedi. Anahtarı panelin ayarlar sayfasından yeniden kopyalayın.",
+  later: "Panele ulaşılamadı. Adresi ve panelin çalıştığını kontrol edin.",
+};
+async function testPanel() {
+  say($("panel"), t("Deneniyor…"));
+  const { status } = await chrome.runtime.sendMessage({ type: "ping" });
+  say($("panel"), t(PING[status] ?? PING.later));
+}
+$("testPanel").addEventListener("click", testPanel);
+
 async function showSettings() {
-  const settings = await getSettings();
-  $("welcome").hidden = settings.companyDomains !== undefined;
-  for (const name of SWITCHES) $(name).checked = settings[name] ?? true;
+  const settings = await getSettings(), policy = await getPolicy();
+  const managed = Object.keys(policy).length > 0;
+  $("welcome").hidden = managed || settings.companyDomains !== undefined;
+  $("managed").hidden = !managed;
+  $("ignored").hidden = !policy.ignored;
+  $("ignored").textContent = policy.ignored ? t("Yönetici ayarındaki şu değerler okunamadı: {0}", policy.ignored.join(", ")) : "";
+  for (const name of SWITCHES) { $(name).checked = settings[name] ?? true; $(name).disabled = name in policy; }
   await showSites();
   const senders = settings.trustedSenders ?? [];
   const forget = async (sender) => { await saveSettings({ trustedSenders: senders.filter((x) => x !== sender) }); await showSettings(); };
   $("trusted").replaceChildren(...senders.map((s) => el("li", {}, s, el("button", { class: "del", "aria-label": t("Kaldır: {0}", s), onclick: () => forget(s) }, t("Kaldır")))));
   if (!senders.length) $("trusted").append(el("li", { class: "muted" }, t("Henüz yok.")));
-  const domains = settings.companyDomains ?? [];
-  $("domains").replaceChildren(...domains.map((d) => el("li", {}, `@${d}`, el("button", { class: "del", "aria-label": t("Kaldır: {0}", d), onclick: () => save(domains.filter((x) => x !== d), t("@{0} kaldırıldı.", d)) }, t("Kaldır")))));
+  for (const list of LISTS) showList(list, settings, policy);
+  await showPanel(settings, policy);
 }
-async function save(companyDomains, message) {
-  await saveSettings({ companyDomains });
-  $("saved").textContent = message;
-  await showSettings();
-}
-function fail(message) { $("error").textContent = message; $("error").hidden = !message; }
 
-$("add").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const { domain, error } = readCompanyDomain($("domain").value);
-  fail(translate(error) ?? "");
-  if (error) return;
-  const domains = (await getSettings()).companyDomains ?? [];
-  $("domain").value = "";
-  await save([...new Set([...domains, domain])], t("@{0} kaydedildi. Yeni kontrollerde kullanılacak.", domain));
-});
 for (const name of SWITCHES) $(name).addEventListener("change", () => saveSettings({ [name]: $(name).checked }));
 $("siteList").addEventListener("change", () => chrome.runtime.sendMessage({ type: "sites" }));
-chrome.storage.onChanged.addListener(({ sites }) => { if (sites) showSites(); });
-$("personal").addEventListener("click", () => save([], t("Kaydedildi. Şirket alan adını istediğiniz zaman buradan ekleyebilirsiniz.")));
+chrome.storage.onChanged.addListener(({ sites, policy }) => { if (sites) showSites(); if (policy) showSettings(); });
+$("personal").addEventListener("click", async () => {
+  await saveSettings({ companyDomains: [] });
+  say($("add"), t("Kaydedildi. Şirket alan adını istediğiniz zaman buradan ekleyebilirsiniz."));
+  await showSettings();
+});
 $("clear").addEventListener("click", async () => { await clearAll(); showHistory(); });
 
 async function route() {
@@ -117,8 +175,7 @@ function applyLanguage(choice) {
 $("language").addEventListener("change", async () => {
   await saveSettings({ language: $("language").value });
   applyLanguage($("language").value);
-  fail("");
-  $("saved").textContent = "";
+  for (const form of [$("add"), $("addSupplier"), $("panel")]) { fail(form, ""); say(form, ""); }
   await route();
 });
 

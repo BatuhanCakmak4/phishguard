@@ -5,13 +5,17 @@ import { rules } from "./engine/rules.js";
 const KEEP = 100;
 const STORED_BODY = 20000; // The report page shows no more than this.
 
-// {companyDomains, language, autoCheck, linkWarning, siteList, trustedSenders}. companyDomains is missing until the user has answered the
+// {companyDomains, suppliers, panelUrl, panelKey, language, autoCheck, linkWarning, siteList, trustedSenders, reporter}. companyDomains is missing until the user has answered the
 // first question about company use, language until one was chosen, the switches until they were changed.
+// What the company's administrator set (policy.js) wins over the user's own choice.
 export async function getSettings() {
-  return (await chrome.storage.local.get("settings")).settings ?? {};
+  const { settings, policy } = await chrome.storage.local.get(["settings", "policy"]);
+  return { ...settings, ...policy };
 }
+export const getPolicy = async () => (await chrome.storage.local.get("policy")).policy ?? {};
 export async function saveSettings(changes) {
-  await chrome.storage.local.set({ settings: { ...await getSettings(), ...changes } });
+  const { settings } = await chrome.storage.local.get("settings");
+  await chrome.storage.local.set({ settings: { ...settings, ...changes } });
 }
 
 const key = (id) => `analysis:${id}`;
@@ -51,16 +55,40 @@ export async function noteSender({ address, name }, message) {
 const LOG_DAYS = 14, MAX_LOG = 5000;
 const getLog = async () => (await chrome.storage.local.get("log")).log ?? [];
 // The wording is left out: it is behind almost every high score and says nothing about the method.
-const methods = (reasons) => reasons.filter((r) => r.code.startsWith("cue_") || (r.module !== "content" && (r.severity === "high" || r.severity === "medium"))).map((r) => r.title);
+const methods = (reasons) => reasons.filter((r) => r.code.startsWith("cue_") || (r.module !== "content" && (r.severity === "high" || r.severity === "medium")));
+const unique = (items) => [...new Set(items)];
 
 export async function logCheck(result, message) {
   const log = await getLog(), old = message ? log.find((e) => e.message === message) : undefined;
-  const entry = { at: old?.at ?? Date.now(), message, risky: result.category === "Phishing" || result.category === "Suspicious", methods: [...new Set(methods(result.reasons))], falseAlarm: old?.falseAlarm ?? false };
+  const { category } = result, found = methods(result.reasons);
+  const entry = { at: old?.at ?? Date.now(), message, category, risky: category === "Phishing" || category === "Suspicious",
+    methods: unique(found.map((r) => r.title)), codes: unique(found.map((r) => r.code)), falseAlarm: old?.falseAlarm ?? false, reported: old?.reported ?? false };
   const since = Date.now() - LOG_DAYS * 86400000;
   await chrome.storage.local.set({ log: [...log.filter((e) => e !== old && e.at >= since), entry].slice(-MAX_LOG) });
 }
-export async function logFalseAlarm(message) {
-  await chrome.storage.local.set({ log: (await getLog()).map((e) => (message && e.message === message ? { ...e, falseAlarm: true } : e)) });
+async function mark(message, changes) {
+  await chrome.storage.local.set({ log: (await getLog()).map((e) => (message && e.message === message ? { ...e, ...changes } : e)) });
+}
+export const logFalseAlarm = (message) => mark(message, { falseAlarm: true });
+export const logReported = (message) => mark(message, { reported: true });
+export const wasReported = async (message) => Boolean(message) && (await getLog()).some((e) => e.message === message && e.reported);
+
+// Totals per local day for the company's panel: numbers and reason codes only.
+export async function countDays(since) {
+  const days = {};
+  for (const { at, category, codes, falseAlarm } of await getLog()) {
+    if (at < since || !category) continue; // Entries of older versions have no category.
+    const date = new Date(at), two = (n) => String(n).padStart(2, "0");
+    const day = days[`${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`] ??= { checked: 0, phishing: 0, suspicious: 0, unknown: 0, false_alarms: 0, methods: {} };
+    day.checked += 1;
+    if (category === "Unknown") day.unknown += 1;
+    if (falseAlarm) day.false_alarms += 1;
+    else if (category === "Phishing" || category === "Suspicious") {
+      day[category.toLowerCase()] += 1;
+      for (const code of codes) day.methods[code] = (day.methods[code] ?? 0) + 1;
+    }
+  }
+  return days;
 }
 
 // Totals of the last seven days and of the seven days before. A false alarm is not counted as risky.
@@ -74,10 +102,11 @@ export async function summarizeWeek(now = Date.now()) {
   return { current: total(log.filter((e) => e.at > now - week)), previous: total(log.filter((e) => e.at <= now - week && e.at > now - 2 * week)) };
 }
 
-// Deletes everything that was learned from messages. The settings stay.
+// Deletes everything that was learned from messages. The settings stay, and so do reports on their way to the panel.
+const KEPT = ["settings", "sites", "policy", "outbox"];
 export async function clearAll() {
   const names = Object.keys(await chrome.storage.local.get(null));
-  await chrome.storage.local.remove(names.filter((name) => name !== "settings" && name !== "sites"));
+  await chrome.storage.local.remove(names.filter((name) => !KEPT.includes(name)));
 }
 export const listAnalyses = getIndex;
 export const getAnalysis = async (id) => (await chrome.storage.local.get(key(id)))[key(id)] ?? null;

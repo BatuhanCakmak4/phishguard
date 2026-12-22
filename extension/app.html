@@ -45,8 +45,12 @@
         <button class="ghost" id="personal">Hayır, bireysel kullanacağım</button>
       </div>
       <div class="head"><h1>Ayarlar</h1></div>
+      <div class="managed" id="managed" hidden>
+        <strong>Bazı ayarları şirketiniz yönetiyor.</strong> Kilitli olanlar buradan değiştirilemez.
+        <p class="error" id="ignored" hidden></p>
+      </div>
       <div class="group">
-        <label class="row"><span>E-posta açılınca kendiliğinden kontrol et<small>Kapalıyken e-postanın üstünde Kontrol et düğmesi görünür. İki durumda da e-posta bilgisayarınızdan çıkmaz.</small></span><input type="checkbox" id="autoCheck"></label>
+        <label class="row"><span>E-posta açılınca kendiliğinden kontrol et<small>Kapalıyken e-postanın üstünde Kontrol et düğmesi görünür. Kontrol iki durumda da bilgisayarınızda yapılır.</small></span><input type="checkbox" id="autoCheck"></label>
         <label class="row"><span>Riskli e-postadaki bağlantıyı açmadan önce sor<small>Bağlantının gerçekte hangi siteye gittiğini gösterir. Sağ tık menüsünden açılan bağlantılarda sorulmaz.</small></span><input type="checkbox" id="linkWarning"></label>
         <label class="row"><span>Bağlantıları bilinen zararlı sitelerle karşılaştır<small>Açık kaynaklı <b>Phishing.Database</b> listesi günde bir kez GitHub'dan indirilir. Karşılaştırma bilgisayarınızda yapılır, e-postanız ve bağlantılarınız gönderilmez.</small><small id="sites"></small></span><input type="checkbox" id="siteList"></label>
         <div class="row"><span><label for="language">Dil</label><small>E-postaların dili ayrıca algılanır, bu seçim yalnızca eklentinin yazılarını değiştirir.</small></span>
@@ -58,10 +62,10 @@
         <form id="add">
           <label for="domain">Alan adı</label>
           <div class="add-row"><input id="domain" placeholder="@firma.com.tr" autocomplete="off" spellcheck="false"><button class="primary">Ekle</button></div>
-          <p class="error" id="error" role="alert" hidden></p>
+          <p class="error" role="alert" hidden></p>
         </form>
         <ul class="names" id="domains"></ul>
-        <p class="note" id="saved" role="status"></p>
+        <p class="note saved" role="status"></p>
         <details>
           <summary>Skoru nasıl etkiler?</summary>
           <ul class="plain">
@@ -73,11 +77,36 @@
         </details>
       </div>
       <div class="group">
+        <h2>Tedarikçiler</h2>
+        <p class="lead">Şirketinizin çalıştığı firmalar. Onların adını veya alan adını taklit eden e-postalar ve “IBAN'ımız değişti” diyenler işaretlenir.</p>
+        <form id="addSupplier">
+          <label for="supplier">Tedarikçinin alan adı</label>
+          <div class="add-row"><input id="supplier" placeholder="@tedarikci.com.tr" autocomplete="off" spellcheck="false"><button class="primary">Ekle</button></div>
+          <p class="error" role="alert" hidden></p>
+        </form>
+        <ul class="names" id="suppliers"></ul>
+        <p class="note saved" role="status"></p>
+        <p class="muted">Gerçek tedarikçinin adresi skoru düşürmez, çünkü onun hesabı da ele geçirilmiş olabilir.</p>
+      </div>
+      <div class="group">
+        <h2>Bilgi işlem paneli</h2>
+        <p class="lead">Şirketinizin kendi sunucusundaki PhishGuard paneli. Ayarlanınca her e-postada “Bilgi işleme bildir” düğmesi çıkar.</p>
+        <form id="panel" novalidate>
+          <label for="panelUrl">Panelin adresi</label><input id="panelUrl" type="url" placeholder="https://phishguard.firma.com.tr" autocomplete="off" spellcheck="false">
+          <label for="panelKey">Gönderme anahtarı</label><input id="panelKey" type="password" autocomplete="off" spellcheck="false">
+          <p class="error" role="alert" hidden></p>
+          <div class="actions"><button class="primary" id="savePanel">Kaydet</button><button class="ghost" type="button" id="testPanel">Bağlantıyı dene</button></div>
+        </form>
+        <p class="note saved" role="status"></p>
+        <p class="note" id="waiting" hidden></p>
+        <p class="muted">Panele yalnızca sizin bildirdiğiniz e-postalar ve günlük sayılar (kaç e-posta kontrol edildi, kaçı riskli çıktı, hangi yöntemler görüldü) gider. Sayılarda adınız, adresiniz ve e-posta içeriği bulunmaz.</p>
+      </div>
+      <div class="group">
         <h2>Güvenli dediğiniz gönderenler</h2>
         <p class="lead">Karttaki “Yanlış alarm” düğmesiyle eklenir. Gmail gönderenin kimliğini doğrularsa sonraki e-postalarında skor düşer. Outlook'ta doğrulama okunamadığı için düşmez.</p>
         <ul class="names" id="trusted"></ul>
       </div>
-      <p class="note">Ayarlar, son 100 kontrol, haftalık özet ve kontrol edilen gönderenlerin adresleri yalnızca bu tarayıcıda saklanır.</p>
+      <p class="note">Ayarlar, son 100 kontrol, haftalık özet ve kontrol edilen gönderenlerin adresleri bu tarayıcıda saklanır.</p>
     </section>
   </main>
   <script src="app.js" type="module"></script>
