@@ -2,13 +2,14 @@
   "manifest_version": 3,
   "default_locale": "en",
   "name": "PhishGuard for Gmail and Outlook",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "__MSG_description__",
   "minimum_chrome_version": "120",
   "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
-  "permissions": ["storage"],
+  "permissions": ["storage", "alarms"],
+  "storage": { "managed_schema": "managed-schema.json" },
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self' https://raw.githubusercontent.com/Phishing-Database/"
+    "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self' https: http://localhost:* http://127.0.0.1:*"
   },
   "background": { "service_worker": "background.js", "type": "module" },
   "action": { "default_title": "__MSG_action__", "default_popup": "popup.html" },

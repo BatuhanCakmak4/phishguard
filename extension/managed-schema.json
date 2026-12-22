@@ -1,0 +1,12 @@
+{
+  "type": "object",
+  "properties": {
+    "companyDomains": { "title": "Company domains", "description": "Domains the company sends email from, such as firma.com.tr.", "type": "array", "items": { "type": "string" } },
+    "suppliers": { "title": "Supplier domains", "description": "Domains of the firms the company works with.", "type": "array", "items": { "type": "string" } },
+    "panelUrl": { "title": "Panel address", "description": "Address of the company's own PhishGuard panel, starting with https://.", "type": "string" },
+    "panelKey": { "title": "Panel key", "description": "The sending key shown in the panel's settings.", "type": "string" },
+    "autoCheck": { "title": "Check emails when they are opened", "type": "boolean" },
+    "linkWarning": { "title": "Ask before opening a link in a risky email", "type": "boolean" },
+    "siteList": { "title": "Compare links with the list of known phishing sites", "type": "boolean" }
+  }
+}

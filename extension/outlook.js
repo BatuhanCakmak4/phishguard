@@ -83,5 +83,6 @@ const SITE = {
   },
 
   // Outlook's page does not hold SPF, DKIM, DMARC or Reply-To, so a sender is never verified here.
+  reader: () => "", // Outlook's page has no fixed place for the mailbox's own address.
   readHeaders: async () => null,
 };

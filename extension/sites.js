@@ -6,7 +6,6 @@
 import { buildList } from "./engine/sites.js";
 import { getSettings } from "./store.js";
 
-// manifest.json allows requests to this host and to no other.
 const SOURCE = "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE/";
 const PART = /^phishing-domains-ACTIVE\d+\.txt$/;
 const MAX_PARTS = 20, MIN_SITES = 1000; // Fewer means that something is wrong with the source.
