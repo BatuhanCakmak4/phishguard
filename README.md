@@ -57,6 +57,20 @@ Sonuç dört durumdan biridir:
 
 ## Kurulum
 
+### Mac uygulaması
+
+Terminal ve Python gerekmez. macOS 14 veya üstü ile çalışır.
+
+1. [Son sürüm](https://github.com/BatuhanCakmak4/phishguard/releases/latest) sayfasından Mac'inize uygun dosyayı indirin. Sol üstteki Apple menüsü > **Bu Mac Hakkında** bölümünde çip adı "Apple" ile başlıyorsa `PhishGuard-Mac-Apple-Silicon.zip`, Intel yazıyorsa `PhishGuard-Mac-Intel.zip`.
+2. Zip dosyasını açın ve **PhishGuard** uygulamasını **Uygulamalar** klasörüne sürükleyin.
+3. Uygulamaya çift tıklayın. Arayüz tarayıcınızda açılır.
+
+Uygulama Apple'a kayıtlı bir geliştirici hesabıyla imzalanmadığı için macOS ilk açılışta uyarı verir. Uyarıyı kapatın, **Sistem Ayarları > Gizlilik ve Güvenlik** bölümünde aşağı inip PhishGuard'ın yanındaki **Yine de Aç** düğmesine basın. Bu izin aynı uygulama için bir kez gerekir.
+
+PhishGuard açıkken Dock'ta ve menü çubuğunda simgesi durur. Tarayıcı sekmesini kapatırsanız Dock simgesine tıklayarak yeniden açabilir, menü çubuğundaki kalkandan çıkabilirsiniz. Analiz geçmişi yalnızca bilgisayarınızda, `~/Library/Application Support/PhishGuard` klasöründe tutulur.
+
+### Kaynak koddan
+
 Python 3.13 ile denendi. Eğitilmiş model depoda hazır gelir, kullanmak için veri indirmeye gerek yoktur.
 
 **macOS / Linux**
@@ -419,7 +433,9 @@ src/phishguard/
   training/        Eğitim, ayar seçimi, metrikler
   storage/         SQLite geçmişi
   api/             FastAPI ve dashboard
+  desktop/         Çift tıklamayla açılan Mac uygulaması
 models/            Eğitilmiş model ve metrikler
+packaging/macos/   Mac uygulamasının paketlenmesi
 scripts/           README grafikleri
 tests/             Otomatik testler
 docs/              Ayrıntılı belgeler
@@ -431,7 +447,7 @@ Tasarım kararları ve geliştirme planı: [docs/ARCHITECTURE.md](docs/ARCHITECT
 
 ```bash
 .venv/bin/python -m pip install pytest httpx ruff
-.venv/bin/python -m pytest          # 80 test
+.venv/bin/python -m pytest          # 83 test
 .venv/bin/ruff check .
 ```
 
