@@ -1,4 +1,5 @@
-{$PANEL_DOMAIN} {
+# DRILL_DOMAIN is optional: an own address for the links of phishing drills (docs/DRILLS.md).
+{$PANEL_DOMAIN} {$DRILL_DOMAIN} {
 	# Public name: Caddy gets a Let's Encrypt certificate by itself.
 	# Name known only inside the company: mount your own certificate and use
 	#   tls /etc/caddy/panel.crt /etc/caddy/panel.key

@@ -1,6 +1,6 @@
 # IT panel only: neither the model nor the training code is needed. Build from the repository root.
 FROM python:3.13-slim
-RUN pip install --no-cache-dir fastapi==0.168.4 uvicorn==0.54.0
+RUN pip install --no-cache-dir fastapi==0.168.4 uvicorn==0.54.0 dnspython==2.9.2
 COPY src/phishguard/__init__.py /app/phishguard/__init__.py
 COPY src/phishguard/panel /app/phishguard/panel
 RUN printf '#!/bin/sh\nexec python -m phishguard.panel.cli "$@"\n' > /usr/local/bin/phishguard-panel \

@@ -71,12 +71,16 @@ src/phishguard/panel/
   app.py                    API: /api/v1 eklenti için, /api/panel oturum açan kullanıcı için
   store.py                  SQLite: bildirimler, sayılar, kullanıcılar, anahtarlar
   security.py               Parola özeti, anahtar üretimi, deneme sınırı
-  cli.py, demo.py           phishguard-panel serve, add-user, remove-user, demo
+  drills.py                 Tatbikat: kurallar, gönderim, bildirilen tatbikatı tanıma
+  drill_store.py            Tatbikat kayıtları, 30 gün sonra adreslerin silinmesi
+  drill_mail.py             Posta sunucusu ve DNS ile alan adı doğrulama
+  drill_templates.py        Hazır e-postalar ve bağlantının açtığı eğitim sayfası
+  cli.py, demo.py           phishguard-panel serve, add-user, remove-user, drills, demo
   static/                   Sayfalar. safe.js bildirilen metni zararsız hâle getirir
 deploy/panel/               Docker ve HTTPS (Caddy) kurulumu
 ```
 
-Panel, model ve analiz kodunu kullanmaz, tek başına kurulabilir. Ayrıntılar: [PANEL.md](PANEL.md), [PANEL_API.md](PANEL_API.md).
+Panel, model ve analiz kodunu kullanmaz, tek başına kurulabilir. Ayrıntılar: [PANEL.md](PANEL.md), [PANEL_API.md](PANEL_API.md), [DRILLS.md](DRILLS.md).
 
 ## Hibrit skor
 

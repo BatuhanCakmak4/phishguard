@@ -68,6 +68,11 @@ Checks address and key. Answers `200 {"status": "ok", "api": 1}`.
 
 Answers `201 {"id": "…", "received_at": "2026-12-22T16:40:00+00:00"}`.
 
+When the email was a phishing drill of the company, the answer also has `"drill": true`. The extension can then tell the
+employee that they noticed a drill. The panel recognises a drill by the link in it, so `email.links` must hold the full
+address as it stands in the email (an Outlook Safe Links wrapper is understood). The extension must not mark drill emails by itself:
+that would give the drill away. See [DRILLS.md](DRILLS.md).
+
 ## `POST /api/v1/counts`
 
 ```json
