@@ -28,8 +28,8 @@ for _ in $(seq 10); do pgrep -x PhishGuard > /dev/null || break; sleep 1; done
 if curl -fs "$url/api/health"; then echo "still running"; exit 1; fi
 
 # When another program holds the port, the app shows a message and does not serve.
-python3 -m http.server 8000 --bind 127.0.0.1 > /dev/null 2>&1 & other=$!
-sleep 1; open "$app"; sleep 8
+nc -lk 127.0.0.1 8000 > /dev/null 2>&1 & other=$!
+sleep 1; open "$app"; sleep 15
 grep -q "used by another program" ~/Library/Logs/PhishGuard/phishguard.log
 screencapture -x "${2:-screen.png}.port.png" || true
 kill $other; pkill -x PhishGuard || true
