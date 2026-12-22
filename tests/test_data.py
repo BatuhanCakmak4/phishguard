@@ -1,6 +1,7 @@
 from phishguard import config
 from phishguard.content.preprocessing import english_ratio, tokenize
-from phishguard.data.corpus import _record
+from phishguard.data import download
+from phishguard.data.corpus import _message_corpus_job, _record
 from phishguard.data.grouping import group_near_duplicates, minhash
 from phishguard.data.split import assign_splits
 from phishguard.detector import Detector
@@ -29,9 +30,29 @@ def test_no_group_crosses_splits(corpus):
 
 def test_collection_artefacts_are_removed():
     record = _record(
-        ParsedEmail(body="Dear phishing@pot, this is the notice for you about your jose account"), "x", 1
+        ParsedEmail(body="Dear nazario, this is the notice for you about your jose account"), "x", 1
     )
-    assert "pot" not in record["text"].split() and "jose" not in record["text"]
+    assert "nazario" not in record["text"] and "jose" not in record["text"]
+
+
+def test_message_corpus_keeps_scams_and_drops_adverts(tmp_path):
+    head = b"Subject: redacted, notice for you\nContent-Type: text/plain\n\n"
+    scam, advert = tmp_path / "scam.eml", tmp_path / "advert.eml"
+    scam.write_bytes(
+        head + b"Your cloud storage account has been locked, update your payment here: "
+        b"hxxps://pay[.]example-cloud[.]top/renew\n"
+        b"If you no longer wish to receive these emails, you may unsubscribe by clicking here."
+    )
+    advert.write_bytes(head + b"Doctors love this natural trick for your weight, claim your bottle today")
+    record = _message_corpus_job(scam)
+    assert record["skip"] is None and record["url_score"] is not None
+    assert "redacted" not in record["text"] and "no longer wish" not in record["text"]
+    assert _message_corpus_job(advert)["skip"] == "advert"
+
+
+def test_no_source_forbids_commercial_use():
+    urls = " ".join([*download.FILES.values(), download.MESSAGE_CORPUS])
+    assert "phishing_pot" not in urls and "CEAS" not in urls
 
 
 def test_english_ratio():
