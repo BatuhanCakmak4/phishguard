@@ -13,13 +13,18 @@ function keyForm(redrawKeys) {
       const { key } = await api("/keys", { method: "POST", body: { label: label.value } });
       const plain = { panelUrl: location.origin, panelKey: key };
       const google = Object.fromEntries(Object.entries(plain).map(([name, Value]) => [name, { Value }]));
-      const block = (title, value) => {
-        const text = JSON.stringify(value, null, 2);
+      const copyButton = (text) => {
         const copy = button("Kopyala", async () => { await navigator.clipboard.writeText(text); copy.textContent = "Kopyalandı"; });
-        return el("div", { className: "secret" }, el("div", {}, el("strong", {}, title), copy), el("pre", {}, text));
+        return copy;
       };
+      const block = (title, text) => el("div", { className: "secret" }, el("div", {}, el("strong", {}, title), copyButton(text)), el("pre", {}, text));
+      const json = (value) => JSON.stringify(value, null, 2);
+      // The first two carry the names of the fields in the extension's settings.
       result.replaceChildren(el("p", { className: "callout" }, el("strong", {}, "Şimdi kopyalayın. "), "Anahtar bir daha gösterilmez, kaybolursa yenisini oluşturun."),
-        block("Google Yönetici Konsolu için", google), block("Windows veya Mac ilkesi için", plain));
+        el("p", { className: "muted" }, "Bu ikisini eklentinin Ayarlar sayfasında aynı adlı kutulara yapıştırın."),
+        block("Panelin adresi", plain.panelUrl), block("Gönderme anahtarı", key),
+        el("details", {}, el("summary", {}, "Bütün şirkete merkezden dağıtmak için"),
+          block("Google Yönetici Konsolu", json(google)), block("Windows veya Mac ilkesi", json(plain))));
       label.value = "";
       redrawKeys();
     } catch (problem) { result.replaceChildren(el("p", { className: "error", role: "alert" }, problem.message)); }
