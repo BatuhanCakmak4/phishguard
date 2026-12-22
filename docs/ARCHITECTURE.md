@@ -52,11 +52,15 @@ skor = 100 · (1 − (1 − w_içerik·s_içerik/100) · (1 − w_url·s_url/100
 
 Ağırlıklar ve iki eşik doğrulama setinde seçilir:
 
-- **Phishing eşiği:** yanlış pozitif oranını en fazla %1 tutan en düşük eşik.
-- **Suspicious eşiği:** yanlış pozitif oranını en fazla %5 tutan en düşük eşik.
+- **Phishing eşiği:** yanlış pozitif oranını sıradan e-postalarda en fazla %1, bildirimlerde en fazla %5 tutan en düşük eşik.
+- **Suspicious eşiği:** yanlış pozitif oranını sıradan e-postalarda en fazla %5, bildirimlerde en fazla %10 tutan en düşük eşik.
 - **Ağırlıklar:** Phishing eşiğinde recall'u en iyi değere bir puandan yakın olan bileşimler arasından, URL ve başlık kurallarına en az dayanan.
 
 Metin okunamadıysa (örneğin desteklenmeyen dil) ve diğer modüller de risk bulmadıysa sonuç `Legitimate` değil `Unknown` olur.
+
+## Diller
+
+`content/analyzer.py` metnin dilini `detect_language` ile bulur. Türkçe metin Türkçe modele, diğerleri İngilizce modele gider. İngilizce model metni okuyamazsa içerik modülü skora katılmaz. Modellerin ölçeği ayrı, ağırlık ve eşikler ortaktır.
 
 ## Güvenlik kararları
 
