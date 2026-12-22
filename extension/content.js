@@ -64,6 +64,7 @@ function reasonList(reasons) {
 function resultCard({ result, url }, partial, again) {
   const notes = [];
   if (!result.modules.content.available) notes.push("Metin skora katılmadı: çok kısa ya da dili desteklenmiyor. Yalnızca bağlantılar ve gönderen incelendi.");
+  if (!url) notes.push("Bilgisayarınızda PhishGuard'ın eski sürümü çalışıyor, bu yüzden açıklama sayfası açılamıyor. PhishGuard'ı kapatın, güncelleyin ve yeniden başlatın.");
   if (partial) notes.push("E-posta çok uzun olduğu için yalnızca görünen ilk bölümü incelendi.");
   notes.push("Bu kesin bir sonuç değildir. Skor yalnızca risk düzeyini gösterir ve yanlış alarm verebilir.");
   return el("div", { class: `card ${result.category}` },
@@ -72,7 +73,7 @@ function resultCard({ result, url }, partial, again) {
       el("div", {}, el("div", { class: "category" }, CATEGORY[result.category] ?? result.category), el("p", {}, ADVICE[result.category] ?? ""))),
     reasonList(result.reasons),
     el("div", { class: "notes" }, ...notes.map((n) => el("p", { class: "muted" }, n))),
-    el("div", { class: "foot" }, el("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, "Neden? Açıklamayı aç"),
+    el("div", { class: "foot" }, url ? el("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, "Neden? Açıklamayı aç") : null,
       el("button", { class: "again", onclick: again }, "Yeniden kontrol et")));
 }
 

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "PhishGuard for Gmail",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Gmail'de açık e-postayı kendi bilgisayarınızdaki PhishGuard ile kontrol eder.",
   "minimum_chrome_version": "144",
   "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },

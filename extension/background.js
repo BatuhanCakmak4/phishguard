@@ -27,7 +27,9 @@ async function check(email) {
   if (!response.ok) {
     throw new Error(typeof data.detail === "string" ? data.detail : `Analiz başarısız oldu (${response.status}).`);
   }
-  return { result: data, url: `${SERVER}/#report-${data.id}` };
+  // Servers from before the report page ignore "source" and store "manual".
+  if (data.source !== "gmail") return { result: data, url: null };
+  return { result: data, url: `${SERVER}/?gmail#report-${data.id}` };
 }
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
