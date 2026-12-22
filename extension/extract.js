@@ -23,6 +23,9 @@ function readBody(body, site) {
   const clipped = site.clipped ? copy.querySelector(site.clipped) !== null : false;
   for (const added of [site.controls, site.clipped]) if (added) copy.querySelectorAll(added).forEach((node) => node.remove());
   // Hidden text is left out: it is a common way to feed harmless words to a filter.
+  // <wbr> only allows a line break. Gmail puts it into long addresses, which must not fall apart there.
+  copy.querySelectorAll("wbr").forEach((node) => node.remove());
+  copy.normalize();
   const text = strings(copy, [], true).join(" ").replace(/[ \t\xa0]+/g, " ").replace(/\s*\n\s*/g, "\n").trim();
   const anchors = [...copy.querySelectorAll("a, area, form")].map((node) => ({
     url: node.matches("form") ? node.getAttribute("action") : site.realTarget(node),
@@ -34,11 +37,11 @@ function readBody(body, site) {
 
 // The message in the form the analysis expects. Without an address there is no From header:
 // a name alone says nothing about the sender.
-function buildMessage(body, site, { key, subject, name, address, attachments }) {
+function buildMessage(body, site, { key, subject, name, address, attachments, spam = false }) {
   const { text, anchors, clipped } = readBody(body, site);
   const label = name.replace(/["\\\r\n]/g, " ").trim();
   const headers = {};
   if (subject) headers.subject = [subject];
   if (address) headers.from = [label && label !== address ? `"${label}" <${address}>` : address];
-  return { address, clipped, email: { source: site.name, key, subject, body: text, anchors, headers, attachments } };
+  return { address, clipped, email: { source: site.name, key, subject, body: text, anchors, headers, attachments, spam, clipped } };
 }
