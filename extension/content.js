@@ -1,0 +1,124 @@
+// Adds the check button above each open message. Text from the message or the server is only ever
+// inserted as text nodes, never as HTML.
+const CATEGORY = { Phishing: "Phishing", Suspicious: "Şüpheli", Legitimate: "Risk işareti az", Unknown: "Değerlendirilemedi" };
+const ADVICE = {
+  Phishing: "Bağlantılara tıklamayın, bilgi paylaşmayın.",
+  Suspicious: "Göndereni başka bir kanaldan doğrulayın.",
+  Legitimate: "Belirgin bir phishing işareti bulunmadı.",
+  Unknown: "Skor üretmek için yeterli bilgi yok.",
+};
+const SEVERITY = { high: "Yüksek", medium: "Orta", low: "Düşük", info: "Bilgi" };
+const SHOWN = 4;
+
+const sheet = new CSSStyleSheet();
+sheet.replaceSync(`
+  :host { all: initial; display: block; margin: 4px 0 12px; font: 14px/1.45 "Google Sans", Roboto, system-ui, sans-serif; color: #1f2a30; color-scheme: light; }
+  * { box-sizing: border-box; }
+  button { font: inherit; cursor: pointer; }
+  .check { background: #0f6e66; color: #fff; border: 0; border-radius: 6px; padding: 7px 14px; font-weight: 600; }
+  .check:hover { background: #0b5851; } .check:disabled { opacity: .65; cursor: progress; }
+  .again, .more { background: none; border: 0; padding: 0; color: #0f6e66; text-decoration: underline; justify-self: start; }
+  :focus-visible { outline: 2px solid #0f6e66; outline-offset: 2px; }
+  .card { background: #fff; border: 1px solid #cfd8dc; border-radius: 8px; padding: 14px 16px; max-width: 680px; }
+  .top { display: flex; align-items: center; gap: 16px; }
+  .score { font-size: 32px; font-weight: 700; line-height: 1; color: var(--tone); font-variant-numeric: tabular-nums; }
+  .score small { font-size: 13px; font-weight: 400; color: #5b6b74; }
+  .category { font-size: 17px; font-weight: 700; color: var(--tone); }
+  .Phishing { --tone: #b3261e; } .Suspicious { --tone: #8a5a00; } .Legitimate { --tone: #1b6e3c; } .Unknown { --tone: #51616a; }
+  p { margin: 0; } .muted { color: #5b6b74; font-size: 13px; }
+  ul { list-style: none; margin: 12px 0 0; padding: 0; }
+  li { display: grid; grid-template-columns: 62px 1fr; gap: 10px; padding: 7px 0; border-top: 1px solid #e6ebed; overflow-wrap: anywhere; }
+  .sev { color: #5b6b74; font-size: 13px; } .sev.high { color: #b3261e; font-weight: 600; } .sev.medium { color: #8a5a00; font-weight: 600; }
+  li .muted { display: block; }
+  .notes { display: grid; gap: 4px; margin-top: 10px; }
+  .foot { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 12px; } a { color: #0f6e66; }
+  .error { color: #b3261e; margin-top: 8px; }
+`);
+
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+    else node.setAttribute(key, value);
+  }
+  node.append(...children.filter((c) => c !== null));
+  return node;
+}
+
+function reasonRow(reason) {
+  return el("li", {}, el("span", { class: `sev ${reason.severity}` }, SEVERITY[reason.severity] ?? ""),
+    el("span", {}, reason.title, reason.detail ? el("span", { class: "muted" }, reason.detail) : null));
+}
+
+function reasonList(reasons) {
+  if (!reasons.length) return null;
+  const list = el("ul", {}, ...reasons.slice(0, SHOWN).map(reasonRow));
+  if (reasons.length > SHOWN) {
+    const rest = reasons.slice(SHOWN);
+    const row = el("li", {}, el("span"), el("button", { class: "more", onclick: () => row.replaceWith(...rest.map(reasonRow)) }, `${rest.length} gerekçe daha göster`));
+    list.append(row);
+  }
+  return list;
+}
+
+function resultCard({ result, url }, partial, again) {
+  const notes = [];
+  if (!result.modules.content.available) notes.push("Metin skora katılmadı: çok kısa ya da dili desteklenmiyor. Yalnızca bağlantılar ve gönderen incelendi.");
+  if (partial) notes.push("E-posta çok uzun olduğu için yalnızca görünen ilk bölümü incelendi.");
+  notes.push("Skor bir olasılık değildir. Yanlış alarm verebilir.");
+  return el("div", { class: `card ${result.category}` },
+    el("div", { class: "top", role: "status" },
+      el("div", { class: "score" }, result.score === null || result.category === "Unknown" ? "–" : String(Math.round(result.score)), el("small", {}, " / 100")),
+      el("div", {}, el("div", { class: "category" }, CATEGORY[result.category] ?? result.category), el("p", {}, ADVICE[result.category] ?? ""))),
+    reasonList(result.reasons),
+    el("div", { class: "notes" }, ...notes.map((n) => el("p", { class: "muted" }, n))),
+    el("div", { class: "foot" }, el("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, "Ayrıntıları PhishGuard'da aç"),
+      el("button", { class: "again", onclick: again }, "Yeniden kontrol et")));
+}
+
+function addPanel(message, body) {
+  const host = document.createElement("div");
+  const root = host.attachShadow({ mode: "closed" });
+  root.adoptedStyleSheets = [sheet];
+
+  async function run() {
+    const button = el("button", { class: "check", disabled: "" }, "Kontrol ediliyor…");
+    root.replaceChildren(button);
+    let answer, partial;
+    try {
+      const read = readMessage(message);
+      partial = read.partial;
+      answer = await chrome.runtime.sendMessage({ type: "check", email: read.email });
+    } catch {
+      // Typical after the extension was updated while Gmail stayed open.
+      answer = { error: "E-posta okunamadı. Gmail sayfasını yenileyip yeniden deneyin." };
+    }
+    if (answer?.result) root.replaceChildren(resultCard(answer, partial, run));
+    else idle(answer?.error ?? "Beklenmeyen bir hata oluştu.");
+  }
+  function idle(error) {
+    root.replaceChildren(el("button", { class: "check", onclick: run }, "Kontrol et"));
+    if (error) root.append(el("p", { class: "error", role: "alert" }, error));
+  }
+
+  // Gmail opens or collapses a message when its surroundings are clicked.
+  host.addEventListener("click", (event) => event.stopPropagation());
+  idle();
+  body.before(host);
+  return host;
+}
+
+const panels = new WeakMap(); // message element -> panel
+function scan() {
+  for (const message of document.querySelectorAll(GMAIL.message)) {
+    if (panels.get(message)?.isConnected) continue;
+    const body = message.querySelector(GMAIL.body);
+    if (body && !body.isContentEditable) panels.set(message, addPanel(message, body));
+  }
+}
+
+let pending = null;
+new MutationObserver(() => {
+  pending ??= setTimeout(() => { pending = null; scan(); }, 200);
+}).observe(document.body, { childList: true, subtree: true });
+scan();
