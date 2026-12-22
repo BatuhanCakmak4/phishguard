@@ -32,6 +32,11 @@ const TEXT = {
   spf_fail: "Gönderen sunucu, bu alan adı adına e-posta göndermeye yetkili görünmüyor.",
   dkim_fail: "E-postanın dijital imzası doğrulanamadı. İçerik yolda değişmiş veya imza sahte olabilir.",
   dmarc_fail: "E-posta, görünen alan adının kendi doğrulama kuralını geçemedi.",
+  company_forged: "Gönderen sizin şirketinizin adresini yazmış, ancak Gmail e-postanın gerçekten oradan geldiğini doğrulayamadı. Yönetici veya İK adına gönderilen sahte e-postalarda sık görülür.",
+  company_lookalike: "Alan adı şirketinizinkini andırıyor ama aynı değil. Saldırganlar çalışanları kandırmak için benzer alan adları alır.",
+  company_same_name: "Ad aynı, uzantı farklı. Şirketinize ait başka bir alan adıysa ayarlara ekleyin.",
+  company_named: "Gönderen adında şirketinizin alan adı yazıyor, ama e-posta başka bir adresten gelmiş.",
+  company_link: "Bağlantı, şirketinizin sitesine benzeyen başka bir siteye gidiyor. Sahte giriş sayfası olabilir.",
   cue_urgency: "Acele ettirmek, düşünmeden tıklamanızı sağlamak için sık kullanılır.",
   cue_threat: "Hesabı kaybetme korkusu, kişiyi hemen işlem yapmaya iter.",
   cue_verification: "Phishing e-postaları sık sık hesabınızı veya kimliğinizi doğrulamanızı ister. Gerçek hizmetler de böyle bildirimler gönderir.",
@@ -46,16 +51,17 @@ const HEADLINE = {
   Legitimate: "Belirgin bir phishing işareti bulunmadı",
   Unknown: "Bu e-posta değerlendirilemedi",
 };
-const DRIVER = { content: "metnin dili", url: "bağlantılar", header: "gönderen bilgileri" };
+const DRIVER = { content: "metnin dili", url: "bağlantılar", header: "gönderen bilgileri", company: "şirket alan adı kontrolü" };
 const STRONG = new Set(["high", "medium"]);
 
 const under = (host, domain) => Boolean(domain) && (host === domain || host.endsWith(`.${domain}`));
 
-function summarize({ category, modules }) {
+function summarize({ category, modules, company }) {
+  if (category === "Legitimate" && company?.status === "verified") return "Gönderen şirketinizden olduğu için metindeki kelimeler skoru az etkiledi. Beklemediğiniz bir istek varsa yine de kişiyi arayıp sorun.";
   if (category === "Unknown") return "Metin okunamadı ve başka güçlü bir işaret de bulunmadı. Bu, e-postanın güvenli olduğu anlamına gelmez.";
   if (category === "Legitimate") return "İncelenen bilgilerde güçlü bir risk işareti yok. Bu, e-postanın kesin olarak güvenli olduğu anlamına gelmez.";
   const [top] = Object.entries(modules).filter(([, m]) => m.available).sort(([, a], [, b]) => b.share - a.share)[0];
-  const strongElsewhere = ["url", "header"].some((k) => modules[k].findings.some((f) => STRONG.has(f.severity)));
+  const strongElsewhere = ["url", "header", "company"].some((k) => modules[k]?.findings.some((f) => STRONG.has(f.severity)));
   if (top === "content" && !strongElsewhere) {
     return "Skoru yükselten neredeyse yalnızca metindeki kelimeler. Bağlantılarda ve gönderende güçlü bir risk işareti bulunmadı. Sıradan hesap ve kargo bildirimleri de bu yüzden yüksek puan alabiliyor.";
   }
@@ -78,12 +84,23 @@ function reassuring({ modules: { url, header } }) {
   return points;
 }
 
+// Only the Chrome extension knows the company's domains.
+const COMPANY = {
+  verified: (d) => `Gönderen şirketinizden: ${d} adresi Gmail'in kimlik doğrulamasından geçti. Bu yüzden metindeki kelimelerin skora etkisi dörtte bire indirildi. Bağlantı uyarıları tam ağırlıkla sayılır, çünkü gerçek bir çalışanın hesabı da ele geçirilmiş olabilir.`,
+  unverified: (d) => `Gönderen adresi ${d} alan adını kullanıyor, ancak bunun gerçek olduğu doğrulanamadı. Adres taklit edilebildiği için skor düşürülmedi.`,
+  related: (d) => `Gönderen, ${d} ile aynı ana alan adını kullanıyor ama ayarlardaki adresle birebir aynı değil. Skor değişmedi. Bu adres de şirketinizinse ayarlara ekleyin.`,
+  forged: (d) => `Gönderen adresi ${d} alan adını kullanıyor, ancak Gmail'in kimlik doğrulamasını geçemedi.`,
+  lookalike: (d) => `Gönderen şirketinizden değil, ama adı veya alan adı ${d} ile karıştırılabilir.`,
+  external: () => "Bu e-posta şirketinizin dışından geldi.",
+};
+
 function unchecked({ source, modules: { content, header } }) {
   const items = [];
   if (!content.available) items.push("E-postanın metni: çok kısa ya da dili desteklenmiyor. Skora katılmadı.");
-  if (source === "gmail") {
-    items.push("Gönderenin gerçekliği: SPF, DKIM, DMARC ve Reply-To bilgisi Gmail sayfasından okunamıyor. Gmail'de e-postanın üç nokta menüsünden “Orijinali göster”i açarak bakabilirsiniz.");
-  } else if (!["spf", "dkim", "dmarc"].some((k) => header.details[k] && header.details[k] !== "unknown")) {
+  const known = ["spf", "dkim", "dmarc"].some((k) => header.details[k] && header.details[k] !== "unknown");
+  if (!known && source === "gmail") {
+    items.push("Gönderenin gerçekliği: SPF, DKIM, DMARC ve Reply-To bilgisi okunamadı. Gmail'de e-postanın üç nokta menüsünden “Orijinali göster”i açarak bakabilirsiniz.");
+  } else if (!known) {
     items.push("Gönderenin gerçekliği: SPF, DKIM ve DMARC sonucu yok.");
   }
   items.push("Ekler ve bağlantıların açtığı sayfalar: hiçbiri açılmaz.");
@@ -103,8 +120,9 @@ function steps(category) {
 export function explain(result) {
   const reasons = result.reasons.map((r) => ({ ...r, why: TEXT[r.code] ?? "" }));
   return {
-    headline: HEADLINE[result.category],
+    headline: result.category === "Legitimate" && result.company?.status === "verified" ? "Risk düzeyi düşük" : HEADLINE[result.category],
     summary: summarize(result),
+    company: result.company ? COMPANY[result.company.status](result.company.domain) : "",
     scored: reasons.filter((r) => !r.code.startsWith("cue_")),
     cues: reasons.filter((r) => r.code.startsWith("cue_")),
     reassuring: reassuring(result),

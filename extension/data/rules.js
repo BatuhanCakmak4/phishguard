@@ -127,18 +127,6 @@ export default {
   "you",
   "your"
  ],
- "blockTags": [
-  "br",
-  "div",
-  "h1",
-  "h2",
-  "h3",
-  "h4",
-  "li",
-  "p",
-  "table",
-  "tr"
- ],
  "cues": [
   {
    "code": "urgency",

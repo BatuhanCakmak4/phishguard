@@ -16,7 +16,7 @@ from pathlib import Path
 
 import tldextract
 
-from phishguard import config, parsing
+from phishguard import config
 from phishguard.content import analyzer as content
 from phishguard.content import cues, preprocessing
 from phishguard.content.model import ContentModel
@@ -122,7 +122,6 @@ def build_rules() -> dict:
         },
         "placeholders": preprocessing.PLACEHOLDER_LABELS,
         "stopwords": sorted(preprocessing._STOPWORDS),
-        "blockTags": sorted(parsing._BLOCK_TAGS),
         "cues": [{"code": c, "title": t, "pattern": to_js(p)} for c, t, p in cues.CUES],
         "homoglyphs": {chr(k): v for k, v in url._HOMOGLYPHS.items()},
         "freeMail": sorted(header._FREE_MAIL),

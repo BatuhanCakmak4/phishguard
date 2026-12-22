@@ -1,39 +1,34 @@
-// The only file that talks to the network, and only to this computer.
-const SERVER = "http://127.0.0.1:8000";
-const NOT_RUNNING = "PhishGuard'a ulaşılamadı. Bilgisayarınızda PhishGuard'ı başlatıp yeniden deneyin.";
+// Runs the analysis. Nothing is sent anywhere: the extension has no permission to contact a server,
+// and the only file it fetches is its own model.
+import { analyze } from "./engine/detector.js";
+import { ContentModel } from "./engine/model.js";
+import { addAnalysis, getSettings } from "./store.js";
 
-async function check(email) {
-  // Make sure the program on this port is PhishGuard before handing it a private message.
-  let health;
-  try {
-    health = await (await fetch(`${SERVER}/api/health`, { signal: AbortSignal.timeout(5000) })).json();
-  } catch {
-    throw new Error(NOT_RUNNING);
-  }
-  if (typeof health?.model_loaded !== "boolean") throw new Error("8000 numaralı portta PhishGuard yerine başka bir program çalışıyor.");
+let loading = null;
+function loadModel() {
+  loading ??= fetch(chrome.runtime.getURL("data/model.json")).then((r) => r.json()).then((data) => new ContentModel(data));
+  loading.catch(() => { loading = null; });
+  return loading;
+}
+const openPage = (hash) => chrome.tabs.create({ url: chrome.runtime.getURL(`app.html${hash}`) });
 
-  let response;
-  try {
-    response = await fetch(`${SERVER}/api/analyze`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...email, source: "gmail" }),
-      signal: AbortSignal.timeout(30000),
-    });
-  } catch {
-    throw new Error(NOT_RUNNING);
-  }
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(typeof data.detail === "string" ? data.detail : `Analiz başarısız oldu (${response.status}).`);
-  }
-  // Servers from before the report page ignore "source" and store "manual".
-  if (data.source !== "gmail") return { result: data, url: null };
-  return { result: data, url: `${SERVER}/?gmail#report-${data.id}` };
+async function check(message) {
+  const [model, settings] = await Promise.all([loadModel(), getSettings()]);
+  const result = analyze(model, message, settings?.companyDomains ?? []);
+  return { result, id: await addAnalysis(result) };
 }
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
-  if (message?.type !== "check") return;
-  check(message.email).then(reply, (error) => reply({ error: error.message }));
-  return true; // reply is called later
+  if (message?.type === "check") {
+    check(message.email).then(reply, (error) => {
+      console.error(error);
+      reply({ error: "E-posta incelenirken bir hata oluştu." });
+    });
+    return true; // reply is called later
+  }
+  if (message?.type === "open") openPage(`#report-${Number(message.id)}`);
 });
+
+// Ask about company use once, also after an update from a version without settings.
+chrome.runtime.onInstalled.addListener(async () => { if (!(await getSettings())) openPage("#settings"); });
+chrome.action.onClicked.addListener(() => openPage("#history"));
