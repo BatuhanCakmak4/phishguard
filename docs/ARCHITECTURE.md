@@ -59,6 +59,20 @@ extension/
 
 Model ve kural tabloları Python tarafından dışa aktarılır, böylece iki sürüm aynı veriyi kullanır. `tests/test_extension_engine.py` iki sürümün sonuçlarını karşılaştırır ve üretilen dosyalar eskidiyse hata verir.
 
+## Bilgi işlem paneli
+
+```
+src/phishguard/panel/
+  app.py                    API: /api/v1 eklenti için, /api/panel oturum açan kullanıcı için
+  store.py                  SQLite: bildirimler, sayılar, kullanıcılar, anahtarlar
+  security.py               Parola özeti, anahtar üretimi, deneme sınırı
+  cli.py, demo.py           phishguard-panel serve, add-user, remove-user, demo
+  static/                   Sayfalar. safe.js bildirilen metni zararsız hâle getirir
+deploy/panel/               Docker ve HTTPS (Caddy) kurulumu
+```
+
+Panel, model ve analiz kodunu kullanmaz, tek başına kurulabilir. Ayrıntılar: [PANEL.md](PANEL.md), [PANEL_API.md](PANEL_API.md).
+
 ## Hibrit skor
 
 Her modülün 0–1 arası bir ağırlığı vardır. Ağırlık, o modülün tek başına verebileceği en yüksek risktir.
