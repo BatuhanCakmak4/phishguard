@@ -21,7 +21,7 @@ PhishGuard bir e-postanın metnini, bağlantılarını ve başlıklarını ayrı
 
 - [Ne yapar?](#ne-yapar)
 - [Kurulum](#kurulum)
-- [Gmail eklentisi](#gmail-eklentisi)
+- [Gmail ve Outlook eklentisi](#gmail-ve-outlook-eklentisi)
 - [Ekranlar](#ekranlar)
 - [Sistem nasıl çalışır?](#sistem-nasıl-çalışır)
 - [Naive Bayes, adım adım](#naive-bayes-adım-adım)
@@ -91,13 +91,13 @@ Komut satırından tek dosya analizi:
 .venv/bin/phishguard analyze mesaj.eml --json
 ```
 
-## Gmail eklentisi
+## Gmail ve Outlook eklentisi
 
-Chrome eklentisi, Gmail'de açık e-postanın üstüne **Kontrol et** düğmesi ekler. Model eklentinin içindedir: Python, Terminal veya sunucu gerekmez ve e-postalar bilgisayardan çıkmaz.
+Chrome eklentisi, Gmail'de veya tarayıcıdaki Outlook'ta açık e-postanın üstüne **Kontrol et** düğmesi ekler. Model eklentinin içindedir: Python, Terminal veya sunucu gerekmez ve e-postalar bilgisayardan çıkmaz.
 
 <p align="center"><img src="docs/images/gmail-extension.png" width="640" alt="E-postanın üstünde 88 puanlık sonuç ve gerekçeleri"></p>
 
-**Kurulum:** `chrome://extensions` adresini açın, **Geliştirici modu**nu etkinleştirin, **Paketlenmemiş öğe yükle** ile bu depodaki `extension` klasörünü seçin ve Gmail'i yenileyin.
+**Kurulum:** `chrome://extensions` adresini açın, **Geliştirici modu**nu etkinleştirin, **Paketlenmemiş öğe yükle** ile bu depodaki `extension` klasörünü seçin ve posta sayfasını yenileyin.
 
 **Neden? Açıklamayı aç** bağlantısı o e-postaya özel sayfayı açar: neden phishing olabilir, neden olmayabilir, ne yapmalı, neler incelenemedi. Araç çubuğundaki simge geçmişi ve ayarları açar.
 
@@ -123,7 +123,11 @@ Doğrulanmış bir çalışandan gelen e-postada bile bağlantı uyarıları tam
 
 - SPF, DKIM, DMARC ve Reply-To, Gmail'in "Orijinali göster" sayfasından okunur. Bu sayfa belgelenmiş bir arayüz değildir. Değişirse e-posta bu bilgiler olmadan incelenir ve açıklama sayfası bunu söyler.
 - Son 50 kontrol ve ayarlar yalnızca tarayıcıda saklanır. Geçmiş sayfasından silinebilir.
-- Gmail sayfa yapısını değiştirirse düğme kaybolabilir. İlgili seçiciler [`extension/extract.js`](extension/extract.js) ve [`extension/original.js`](extension/original.js) dosyalarının başındadır.
+- Outlook, SPF, DKIM, DMARC ve Reply-To bilgisini sayfada göstermez. Bu yüzden Outlook'ta hiçbir gönderen doğrulanmış sayılmaz ve şirket adresi skoru düşürmez. Taklit ve benzer alan adı uyarıları çalışır.
+- Outlook bazı gönderenlerin yalnızca adını gösterir. O zaman gönderen incelenmez ve kart bunu söyler.
+- Bilgisayara kurulan Outlook uygulamasında çalışmaz.
+- Outlook desteği gerçek bir hesapta değil, Outlook'u taklit eden test sayfasında denendi.
+- Gmail veya Outlook sayfa yapısını değiştirirse düğme kaybolabilir. İlgili seçiciler [`gmail.js`](extension/gmail.js), [`gmail-original.js`](extension/gmail-original.js) ve [`outlook.js`](extension/outlook.js) dosyalarının başındadır.
 - Analiz kodu JavaScript'e taşınmıştır. Testler aynı e-postalarda Python sürümüyle aynı sonucu verdiğini denetler. Şirket kuralları yalnızca eklentide vardır.
 - Modeli, kuralları veya ortak arayüz dosyalarını değiştirdikten sonra `python scripts/build_extension.py` çalıştırın.
 - İlk ekran görüntüsü, Gmail'i taklit eden test sayfasında alınmıştır.
@@ -457,7 +461,7 @@ src/phishguard/
   training/        Eğitim, ayar seçimi, metrikler
   storage/         SQLite geçmişi
   api/             FastAPI ve dashboard
-extension/         Gmail için Chrome eklentisi, kendi başına çalışır
+extension/         Gmail ve Outlook için Chrome eklentisi, kendi başına çalışır
 models/            Eğitilmiş model ve metrikler
 scripts/           README grafikleri, eklenti dosyalarını üretme
 tests/             Otomatik testler

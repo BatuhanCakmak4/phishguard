@@ -34,7 +34,7 @@ src/phishguard/
   training/             Eğitim, ayar seçimi, metrikler
   storage/              SQLite geçmişi
   api/                  FastAPI uygulaması ve statik arayüz
-extension/              Gmail için Chrome eklentisi (Manifest V3)
+extension/              Gmail ve Outlook için Chrome eklentisi (Manifest V3)
 models/                 Eğitilmiş model, eşikler, metrikler
 tests/                  Otomatik testler
 docs/                   Bu belgeler
@@ -44,7 +44,8 @@ docs/                   Bu belgeler
 
 ```
 extension/
-  extract.js, original.js   Açık e-postayı ve başlıklarını Gmail sayfasından okur
+  gmail.js, gmail-original.js, outlook.js   Açık e-postayı posta sayfasında bulur
+  extract.js              E-postanın HTML'ini metne ve bağlantılara çevirir
   content.js                Düğme ve sonuç kartı
   background.js             Analizi çalıştırır
   engine/                   Python modüllerinin JavaScript karşılığı ve company.js
@@ -81,7 +82,7 @@ Metin okunamadıysa (örneğin desteklenmeyen dil) ve diğer modüller de risk b
 - Gizlenmiş HTML öğeleri analizden önce atılır.
 - Sunucu varsayılan olarak `127.0.0.1` üzerinde çalışır ve oturum açma içermez. İnternete açılacaksa önüne kimlik doğrulama konmalıdır.
 - Sunucu yalnızca `127.0.0.1` ve `localhost` adlarına yanıt verir. Böylece bir web sitesi kendi alan adını bu bilgisayara yönlendirip geçmişteki e-postaları okuyamaz. Başka adlar `PHISHGUARD_ALLOWED_HOSTS` ile eklenir.
-- Gmail eklentisinin ağ izni yoktur, yalnızca `storage` iznini ister. Sonucu kapalı bir shadow root içinde metin düğümleriyle gösterir.
+- Eklentinin ağ izni yoktur, yalnızca `storage` iznini ister. Sonucu kapalı bir shadow root içinde metin düğümleriyle gösterir.
 - Eklentide şirket alan adına güvenmek için üç koşul birden aranır: birebir aynı alan adı, en üstte Gmail'in kendi `Authentication-Results` satırı ve o alan adını kapsayan DMARC veya DKIM `pass`. Yalnızca adresin aynı olması skoru düşürmez.
 - `models/*.joblib` pickle biçimindedir. Yalnızca kendi eğittiğiniz veya güvendiğiniz modeli yükleyin.
 
