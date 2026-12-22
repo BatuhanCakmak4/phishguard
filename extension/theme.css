@@ -20,4 +20,5 @@ label.row { cursor: pointer; }
   border-radius: 50%; background: #fff; }
 .row input[type=checkbox]:checked { background: var(--accent); }
 .row input[type=checkbox]:checked::before { transform: translateX(16px); background: var(--accent-ink); }
+input:disabled { opacity: .55; cursor: not-allowed; }
 @media (forced-colors: active) { .row input[type=checkbox] { appearance: auto; } }
