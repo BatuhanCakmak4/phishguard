@@ -1,0 +1,30 @@
+# See docs/PANEL.md. PANEL_DOMAIN comes from the .env file next to this one.
+services:
+  panel:
+    build:
+      context: ../..
+      dockerfile: deploy/panel/Dockerfile
+    restart: unless-stopped
+    environment:
+      PHISHGUARD_PANEL_HOSTS: ${PANEL_DOMAIN:?}
+      TZ: ${PANEL_TIMEZONE:-Europe/Istanbul}
+      FORWARDED_ALLOW_IPS: "*" # only Caddy can reach this port, nothing is published here
+    volumes:
+      - panel-data:/data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [panel]
+    environment:
+      PANEL_DOMAIN: ${PANEL_DOMAIN:?}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+volumes:
+  panel-data:
+  caddy-data:
